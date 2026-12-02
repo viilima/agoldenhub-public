@@ -56,3 +56,20 @@ test('stops while the page is hidden and catches up when it shows', async () => 
 	vi.advanceTimersByTime(TICK_MS * 5);
 	expect(clock.now).toBe(stoppedAt);
 });
+
+test('steps as often as its most eager holder asks', async () => {
+	const clock = await load();
+	clock.hold('history', true, 15_000);
+	const start = clock.now;
+	vi.advanceTimersByTime(TICK_MS * 3);
+	expect(clock.now).toBe(start);
+	clock.hold('random', true);
+	expect(vi.getTimerCount()).toBe(1);
+	vi.advanceTimersByTime(TICK_MS);
+	expect(clock.now).toBe(start + TICK_MS * 4);
+	clock.hold('random', false);
+	vi.advanceTimersByTime(TICK_MS * 5);
+	expect(clock.now).toBe(start + TICK_MS * 4);
+	vi.advanceTimersByTime(15_000);
+	expect(clock.now).toBe(start + TICK_MS * 4 + 15_000);
+});

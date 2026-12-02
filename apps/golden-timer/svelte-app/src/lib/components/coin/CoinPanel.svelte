@@ -230,12 +230,6 @@
 		font-size: 17px;
 		margin: 0;
 	}
-	.label {
-		font-size: 12px;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--muted);
-	}
 	.pick-with,
 	.call {
 		display: flex;

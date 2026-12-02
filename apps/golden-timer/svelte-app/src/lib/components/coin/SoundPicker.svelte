@@ -45,12 +45,6 @@
 		gap: 8px 10px;
 		font-size: 14px;
 	}
-	.label {
-		font-size: 12px;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--muted);
-	}
 	.name {
 		color: var(--muted);
 		min-width: 0;

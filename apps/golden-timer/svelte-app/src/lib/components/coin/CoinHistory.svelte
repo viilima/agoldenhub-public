@@ -1,14 +1,21 @@
 <script lang="ts">
-	// "Last 10 flips & rolls": newest first, each with its clock time and how long ago. One clock brings every "ago"
-	// up to date while the page shows; none runs while it is hidden.
+	// "Last 10 flips & rolls": newest first, each with its clock time and how long ago. The page's one clock brings every
+	// "ago" up to date every AGO_REFRESH_MS while this list is on the page and the page shows.
 	import { Card } from '@agoldenhub/svelte-components';
-	import { Clock } from './clock.js';
+	import { clock } from '#lib/state/index.js';
 	import { coin } from './coin.svelte.js';
 	import { agoText, clockText, entryKey, isRoll } from './model.js';
 	import { AGO_REFRESH_MS } from './presets.js';
 	import { chipLetter, texts } from './texts.js';
 
-	const clock = new Clock(AGO_REFRESH_MS);
+	const HOLDER = 'coin-history';
+
+	$effect(() => {
+		clock.hold(HOLDER, true, AGO_REFRESH_MS);
+		return () => {
+			clock.hold(HOLDER, false);
+		};
+	});
 
 	// a flip newer than the last tick is "just now", not in the future
 	const shownNow = $derived(Math.max(clock.now, coin.recent[0]?.t ?? 0));

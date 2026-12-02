@@ -26,7 +26,7 @@ All components are Svelte 5 (`$props`, snippets) and style themselves with the C
 
 ## Theme variables
 
-[theme.css](../src/theme.css) sets the variables on `:root` (Dark) and changes them under `html[data-agtheme='light']` and `html[data-agtheme='amoled']`. It also sets `box-sizing`, the body font and the page background. [page.css](../src/page.css), imported right after it, holds the page-wide rules every page shares: `[hidden]` wins over any `display`, the text helpers `.muted`, `.small` and `.bad` that components use, and slim scrollbars.
+[theme.css](../src/theme.css) sets the variables on `:root` (Dark) and changes them under `html[data-agtheme='light']` and `html[data-agtheme='amoled']`. It also sets `box-sizing`, the body font and the page background. [page.css](../src/page.css), imported right after it, holds the page-wide rules every page shares: `[hidden]` wins over any `display`, the text helpers `.muted`, `.small`, `.bad` and `.label` (a small upper-case caption) that components use, and slim scrollbars.
 
 | Variable  | Used for                                   | Dark      | Light     |
 | --------- | ------------------------------------------ | --------- | --------- |

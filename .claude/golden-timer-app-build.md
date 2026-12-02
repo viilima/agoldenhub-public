@@ -20,6 +20,7 @@ Working tree: clean; all gates green
 - Helpers (subagents): yes
 - Scope of the first version: main parts first (coin and dice, random timer, timers and presets, log and chart, settings); alarms, ringing while closed, bubble, widget, tray come next
 - Keep existing users' saved data and ids: yes (same `ff.*` keys; ids already match catalog `flipfuse`)
+- French coin words Face / Pile, "Pile ou face": confirmed
 - Look: the hub's (system font, shared theme); the app's fonts are not brought over
 - Share generic hub page code by moving it to a package: yes (no behaviour change for the hub)
 - Desktop: share the generic parts of the hub's main process (data folder, one copy, tray…) by moving them: yes
@@ -42,9 +43,7 @@ Working tree: clean; all gates green
 ## Features (what it is — what it saves — what it needs from the host)
 
 - [x] Page skeleton: tabs (`ff.tab`), bridge, host API (`bad6aad`)
-- [ ] Coin and dice + last-10 history: built and tested, not in App yet; left: use `clock` from `#lib/state`, `cryptoRandom` from `@agoldenhub/types`, Button `gold` for picked numbers, one `.label` rule (src/lib/styles/) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName` — page only
-- [ ] Random timer + time's-up engine `components/timesup/`: built and tested, not in App yet (render `<TimesUpOverlay />` once at the root, `<RandomPanel />` in the flip tab; Enter → `randomTimer.toggle()`, Space → coin `spaceKey`) — `ff.timer3`, `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2` — page only
-- Coin ↔ random timer: coin calls prop `oncallwon(): 'started' | 'ready' | 'busy'`; App wires it to `randomTimer.answerCall()`
+- [x] Coin and dice + last-10 history, random timer, time's-up overlay: on the coin page (App.svelte: Space flips, Enter starts/pauses the timer) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName`, `ff.timer3`, `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2`
 - [ ] Timers and presets (wave 2, after B; writes `ff.tlog`) — `ff.timer3`, `ff.tpresets`, `ff.tform`, `ff.tactive`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.fcats`, `ff.lunchCat`, `ff.notes` — page only
 - [ ] Timer log and chart (wave 3) — `ff.tlog`, `ff.groupDay`, `ff.histRange`, `ff.pieRange`, `ff.collapsed`, `ff.daynames` — page only
 - [ ] Settings (wave 3) — `ff.flash`, `ff.asound*`, `ff.avol`, `ff.awake`, `ff.tab`, `ff.d.*` — theme, text size
@@ -57,14 +56,12 @@ Working tree: clean; all gates green
 
 ## Open questions for the user
 
-- French coin words by the helper: Face / Pile, "Pile ou face": confirm
-
 - Release: Android refuses an update with a lower `versionCode`; this repo's CI run number must exceed the timer repo's last one before the first release.
 
 ## Not verified / known gaps
 
-- Pre-commit hook runs `npx vitest run` without `svelte-kit sync`: after `npm install` it fails with `$app/tsconfig` not found until `npx turbo run sync --filter='./apps/*/svelte-app'` (report it; not changed)
-
 - Android: toolchain in `nix/android` (docs/android-testing.md); timer APK builds; a full emulator run not yet seen to finish
+- AppImage (timer and hub): built, started headless (xvfb-run, `--ozone-platform=x11`), checked over CDP: page renders, flips saved across restarts, console clean. Page is still `file://` (Phase 6 moves it to `http://localhost:47813/`)
+- Android still skips `_app/` (AGP's `<dir>_*`), so `version.json` 404s there on focus (harmless)
 
-Last gates: none yet
+Last gates: lint, typecheck, test (30 tasks), check-format, root tsc: green

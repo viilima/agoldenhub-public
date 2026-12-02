@@ -1,6 +1,6 @@
 // What the coin and dice controls do: a flip, a roll, a best of 3, the user's call coming up, and the flip sound.
 // `random` (0 ≤ x < 1) can be passed in, so tests choose the result.
-import { sleep } from '@agoldenhub/types';
+import { cryptoRandom, sleep } from '@agoldenhub/types';
 import { type CallWonOutcome, type Result, coin } from './coin.svelte.js';
 import {
 	bestOfStep,
@@ -24,13 +24,6 @@ import { audio, loadSound, playFlipSound, readAsDataUrl } from './sound.js';
 
 /** the user's call came up: the random timer (App.svelte) starts, gets ready, or is busy */
 export type OnCallWon = () => CallWonOutcome;
-
-/** a fair random number from the system's secure source, as the earlier app drew it */
-export function rand(): number {
-	const value = new Uint32Array(1);
-	crypto.getRandomValues(value);
-	return (value[0] ?? 0) / 4294967296;
-}
 
 /** the user asked the system for less motion: flips and rolls land almost at once */
 function calm(): boolean {
@@ -59,7 +52,7 @@ function checkCall(side: Side, result: Result, oncallwon: OnCallWon): void {
 export async function flip(
 	oncallwon: OnCallWon,
 	quiet = false,
-	random: () => number = rand
+	random: () => number = cryptoRandom
 ): Promise<Side | null> {
 	if (coin.busy) return null;
 	coin.busy = true;
@@ -78,7 +71,7 @@ export async function flip(
 /** Rolls the die in use: it spins for ROLL_MS showing other numbers, then lands. Null when it could not roll. */
 export async function roll(
 	oncallwon: OnCallWon,
-	random: () => number = rand
+	random: () => number = cryptoRandom
 ): Promise<number | null> {
 	const sides = coin.dice.sides;
 	if (coin.busy || sides === 2) return null;
@@ -115,7 +108,7 @@ export async function roll(
 /** flips until one side has come up twice, showing the score as it goes; then checks the call against the winner */
 export async function bestOfThree(
 	oncallwon: OnCallWon,
-	random: () => number = rand
+	random: () => number = cryptoRandom
 ): Promise<Side | null> {
 	if (coin.busy || coin.bestOfRunning || coin.isDice) return null;
 	coin.bestOfRunning = true;
