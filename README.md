@@ -25,6 +25,8 @@ Free and open source. The downloads are built from the code in this repository b
 
 <sub>The screenshots are the app's own interface made from this code (the small _Web_ / _Android_ label next to its name is the preview mode they were taken in). The apps, versions and paths shown are made up (`C:\Users\You\…`).</sub>
 
+Screenshots of every other aGolden app: [docs/README.md](docs/README.md).
+
 ## First start
 
 The first time you open it (and once after an update), a short **Start setup** goes through every setting, one screen at a time. Nothing changes unless you change it; **Skip the start setup** leaves everything as it is, and Settings → Start setup → **Run the start setup again** shows it again. **Ask before quitting** (Settings, off) makes the X and Quit ask first.
