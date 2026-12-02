@@ -133,8 +133,8 @@
 			</li>
 		{/each}
 	</ul>
-	<div class="row">
-		<span class="hint gap">{texts.hint}</span>
+	<p class="hint">{texts.hint}</p>
+	<div class="row end">
 		<Button onclick={clearOthers}>{texts.clear}</Button>
 	</div>
 </Card>
@@ -210,8 +210,7 @@
 		border-radius: 6px;
 		padding: 2px 6px;
 	}
-	.hint.gap {
-		font-size: 0.82rem;
-		color: var(--dim);
+	.end {
+		justify-content: flex-end;
 	}
 </style>

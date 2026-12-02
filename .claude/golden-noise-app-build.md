@@ -3,7 +3,7 @@
 Hand-over note for whoever continues (skill: `create-agolden-app`). It lists what is left. Keep it near 50 lines: delete detail when a step is done.
 
 Branch: `app/golden-noise`
-Base: `app/golden-timer` (at `ea3e203`; user chose to build on the timer's shared work, so the timer merges first)
+Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the timer's shared work, so the timer merges first)
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
 Status: in progress
@@ -28,7 +28,7 @@ Working tree: the --warn theme colour is staged, waiting for helper tests to lan
 - [x] 1–3 Understand, questions, scaffold with identity
 - [x] 4 Page moves (dialog, toast, setup, danger, Claude, Updates/Display cards, Back stack, language, update prefs)
 - [ ] 5 Page: every feature written and committed; behaviour tests (helpers) left; aGoldenHub card / bar (Settings → aGoldenHub, bar off at first) not built yet
-- [ ] 6 Desktop: extract hub main-process code to a shared package, then `apps/golden-noise/desktop` (calls in docs/host-bridge.md); Android (helper, unbuilt: no Gradle/SDK, JDK 25)
+- [ ] 6 Desktop: extract hub main-process code to `@agoldenhub/desktop-kit` (2 moves done), then `apps/golden-noise/desktop` (calls in docs/host-bridge.md) — with helper; [x] Android built and started in the emulator
 - [ ] 7 Duplicate sweep · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
 
 ## Bugs found in the released app (fixed, for the report)
@@ -48,6 +48,6 @@ Working tree: the --warn theme colour is staged, waiting for helper tests to lan
 ## Not verified / known gaps
 
 - No visual check yet: the only allowed browser tool (Browser DevTools MCP) isn't connected here
-- Android: not built (no Gradle / SDK)
+- Android: built (debug APK, nix/android toolchain) and run on an Android 14 emulator: start setup, Make tab and History render; saving a file, Claude lookup, vault and updates not tried on the device
 
 Last gates: 2026-12-02, fdc1a7d, noise page lint/typecheck/test/build green, build/index.html 252 KB (+ lamejs.js 169 KB)
