@@ -1,8 +1,9 @@
 <script lang="ts">
-	// The Specs tab: the device, the level picker, Scan again (and the buttons other features add, `actions`), the scan's
-	// state, then the report at that level.
+	// The Specs tab: the device, the level picker, Scan again (and the buttons other features add, `actions`, with what
+	// they show under them, `below`), the scan's state, then the report at that level.
 	import { Button, Card, SegmentedControl } from '@agoldenhub/svelte-components';
 	import type { Snippet } from 'svelte';
+	import type { Report } from '#lib/contract/index.js';
 	import { scan } from './actions.js';
 	import Icon from './Icon.svelte';
 	import MinimalCard from './MinimalCard.svelte';
@@ -12,7 +13,17 @@
 	import SpecCard from './SpecCard.svelte';
 	import { texts } from './texts.js';
 
-	let { actions, onlevel }: { actions?: Snippet; onlevel?: (level: Level) => void } = $props();
+	interface Props {
+		/** buttons other features add beside Scan again */
+		actions?: Snippet;
+		/** what shows under the buttons, inside the card (the saved files' note) */
+		below?: Snippet;
+		onlevel?: (level: Level) => void;
+		/** a scan started here brought a report */
+		onscanned?: (report: Report) => void;
+	}
+
+	let { actions, below, onlevel, onscanned }: Props = $props();
 
 	// the control takes text values: each level as its digit
 	const options = LEVELS.map((level) => ({
@@ -53,10 +64,18 @@
 	/>
 	<div class="acts">
 		{@render actions?.()}
-		<Button variant="ghost" disabled={report.scanning} onclick={() => void scan()}>
+		<Button
+			variant="ghost"
+			disabled={report.scanning}
+			onclick={() =>
+				void scan().then((read) => {
+					if (read) onscanned?.(read);
+				})}
+		>
 			{texts.scanAgain}
 		</Button>
 	</div>
+	{@render below?.()}
 </Card>
 
 {#if statusText}<p class="msg" role="status">{statusText}</p>{/if}

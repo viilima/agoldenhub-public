@@ -6,7 +6,8 @@ const en = {
 	specs: 'Specs',
 	settings: 'Settings',
 	display: 'Display',
-	claude: 'Claude'
+	claude: 'Claude',
+	reports: 'Saved reports'
 };
 
 const fr: typeof en = {
@@ -14,7 +15,8 @@ const fr: typeof en = {
 	specs: 'Specs',
 	settings: 'Réglages',
 	display: 'Affichage',
-	claude: 'Claude'
+	claude: 'Claude',
+	reports: 'Rapports enregistrés'
 };
 
 export const texts = isFrench ? fr : en;

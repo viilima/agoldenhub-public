@@ -6,9 +6,16 @@
 	import { onMount } from 'svelte';
 	import { call, hasHost } from '#lib/bridge.js';
 	import { claudeKey, ExplainButton, ExplainCard } from '#lib/components/explain/index.js';
+	import {
+		afterScan,
+		ExportButtons,
+		levelChanged,
+		SavedNote
+	} from '#lib/components/exports/index.js';
 	import { report, ReportPanel, scan } from '#lib/components/report/index.js';
 	import { SettingsPage } from '#lib/components/settings/index.js';
 	import { walkthrough } from '#lib/components/setup/index.js';
+	import type { Report } from '#lib/contract/index.js';
 	import { installHostApi } from '#lib/host.js';
 	import { hostInfo, hubBar, type Tab, tabs, toast, updater } from '#lib/state/index.js';
 	import { texts } from '#lib/texts.js';
@@ -36,7 +43,10 @@
 						openCheck = setTimeout(() => void updater.check(false), OPEN_CHECK_DELAY_MS);
 				})
 				.catch(() => undefined);
-		void scan();
+		// a new or changed device: auto-save (when it is on) saves a report by itself
+		void scan().then((read) => {
+			if (read) void afterScan(read);
+		});
 		return () => {
 			clearTimeout(openCheck);
 			stopHost();
@@ -55,8 +65,14 @@
 		}}
 	/>
 	<section hidden={tabs.current !== 'main'} aria-label={texts.specs}>
-		<ReportPanel>
-			{#snippet actions()}<ExplainButton />{/snippet}
+		<ReportPanel
+			onlevel={levelChanged}
+			onscanned={(read: Report) => {
+				void afterScan(read);
+			}}
+		>
+			{#snippet actions()}<ExportButtons /><ExplainButton />{/snippet}
+			{#snippet below()}<SavedNote />{/snippet}
 		</ReportPanel>
 		<ExplainCard />
 	</section>

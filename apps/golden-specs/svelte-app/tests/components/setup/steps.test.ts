@@ -5,15 +5,16 @@ afterEach(() => {
 	delete window.HUBW;
 });
 
-test('Claude, Display, aGoldenHub, the save folder (inside the app only); Updates only inside the app', () => {
+test('the Settings cards in order; the save folder and Updates only inside the app', () => {
 	expect(settingsSteps().map((s) => s.title)).toEqual([
 		'Claude',
+		'Saved reports',
 		'Display',
 		'aGoldenHub',
 		'Where files are saved'
 	]);
-	expect(settingsSteps()[3]?.ready?.()).toBe(false);
+	expect(settingsSteps()[4]?.ready?.()).toBe(false);
 	window.HUBW = { call: () => Promise.resolve({}) };
-	expect(settingsSteps()[3]?.ready?.()).toBe(true);
-	expect(settingsSteps()).toHaveLength(5);
+	expect(settingsSteps()[4]?.ready?.()).toBe(true);
+	expect(settingsSteps()).toHaveLength(6);
 });
