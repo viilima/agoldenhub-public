@@ -9,6 +9,7 @@ nix develop ./nix/android --option extra-platforms i686-linux -c nix/android/try
 ```
 
 - `--option extra-platforms i686-linux`: nixpkgs' build-tools need one 32-bit library (`ncurses5`). Leave it out once `extra-platforms = i686-linux` is in `/etc/nix/nix.conf`.
+- The app: its folder name under `apps/` (`golden-timer`) or the folder itself (`apps/golden-timer/`). Before building it runs `npm install` when `node_modules` is older than `package-lock.json` or lacks the app's link, as after a pull or merge that adds a workspace (else the page build fails with `failed to resolve import "@agoldenhub/…"`).
 - The device: `ANDROID_SERIAL` if set, else the one device `adb` sees (a phone with USB debugging works too), else the `agolden-34` emulator, created once in `~/.android/avd` and started headless on port 5554 (`emulator-5554`, 2 GB, software GPU; KVM needed). It keeps running between tries.
 - The APK is the debug build (`assembleDebug`, the SDK's debug key), so no release keystore is needed. It installs over an earlier debug copy, not over a release one signed with the real key: uninstall that first.
 - What it leaves in `apps/<app>/android/app/build/try/`: `screen.png`, `logcat.txt` (the app's process and any crash), `console.txt` (the page's console messages from the WebView), `emulator.log`. It exits 1 when the APK doesn't build, install or keep running.
