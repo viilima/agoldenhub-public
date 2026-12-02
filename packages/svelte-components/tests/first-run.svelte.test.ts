@@ -1,47 +1,57 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { firstRun } from '#lib/components/setup/firstRun.svelte.js';
-import { walkthrough } from '#lib/components/setup/walkthrough.svelte.js';
-import { hub } from '#lib/state/index.js';
+import { firstRun } from '../src/first-run.svelte.js';
+import { Walkthrough } from '../src/walkthrough.svelte.js';
+import { STEPS, answer } from './setup-steps.svelte.js';
 
+const KEY = 'test-setup-done';
 const veiled = (): boolean => document.documentElement.classList.contains('agsu-wait');
+
+class Host {
+	/** an error instead of an answer: no app to answer (a plain browser) */
+	error = $state<string | null>(null);
+}
+const host = new Host();
+const walkthrough = new Walkthrough({
+	doneKey: KEY,
+	steps: STEPS,
+	noAnswer: () => host.error !== null
+});
 let stop: (() => void) | undefined;
 
 /** runs firstRun the way SetupCard does: while a component is being set up */
 function run(): void {
 	stop = $effect.root(() => {
-		firstRun();
+		firstRun(walkthrough);
 	});
 	flushSync();
 }
 
 beforeEach(() => {
 	vi.useFakeTimers();
-	vi.stubGlobal('scrollTo', vi.fn());
 	localStorage.clear();
-	hub.drawn = false;
-	hub.error = null;
+	answer.came = false;
+	host.error = null;
 	document.documentElement.classList.add('agsu-wait');
 });
 afterEach(() => {
 	stop?.();
 	walkthrough.close();
 	vi.useRealTimers();
-	vi.unstubAllGlobals();
 });
 
 test('already done: the page shows at once and the setup stays shut', () => {
-	localStorage.setItem('ag-setup-done', '1');
+	localStorage.setItem(KEY, '1');
 	run();
 	expect(veiled()).toBe(false);
 	expect(walkthrough.isOpen).toBe(false);
 });
 
-test('waits for the app list, then opens with every group', () => {
+test('waits for the app rows, then opens with every group', () => {
 	run();
 	expect(walkthrough.isOpen).toBe(false);
 	expect(veiled()).toBe(true);
-	hub.drawn = true;
+	answer.came = true;
 	flushSync();
 	expect(walkthrough.isOpen).toBe(true);
 	expect(walkthrough.steps.map((step) => step.title)).toContain('General');
@@ -49,21 +59,21 @@ test('waits for the app list, then opens with every group', () => {
 
 test('no app to answer (an error): opens without the app rows', () => {
 	run();
-	hub.error = 'Open this inside the aGoldenHub app.';
+	host.error = 'Open this inside the app.';
 	flushSync();
 	expect(walkthrough.isOpen).toBe(true);
 	expect(walkthrough.steps.map((step) => step.title)).not.toContain('General');
 });
 
-test('opens only once, even when the list comes again', () => {
+test('opens only once, even when the answer comes again', () => {
 	run();
-	hub.drawn = true;
+	answer.came = true;
 	flushSync();
 	walkthrough.close();
 	localStorage.clear();
-	hub.drawn = false;
+	answer.came = false;
 	flushSync();
-	hub.drawn = true;
+	answer.came = true;
 	flushSync();
 	expect(walkthrough.isOpen).toBe(false);
 });

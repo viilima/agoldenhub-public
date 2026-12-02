@@ -1,6 +1,6 @@
 # @agoldenhub/svelte-components
 
-Reusable Svelte 5 components (button, card, modal, confirm dialog, switch, segmented control, tabs, toast, text-size toast, pull-to-refresh, settings row, spinner, progress bar), the `PressToConfirm` and `ToastState` runes helpers and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
+Reusable Svelte 5 components (button, card, modal, confirm dialog, switch, segmented control, tabs, toast, text-size toast, pull-to-refresh, settings row, spinner, progress bar), the first-run start setup (`Walkthrough`, `SetupScreen`, `SetupCard`), the `PressToConfirm` and `ToastState` runes helpers and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
 
 ## Use it from another workspace
 
@@ -10,7 +10,7 @@ Add `"@agoldenhub/svelte-components": "*"` to `dependencies`. Import the theme o
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
 	import '@agoldenhub/svelte-components/theme.css';
-	import '@agoldenhub/svelte-components/page.css'; // [hidden], .muted / .small / .bad, slim scrollbars
+	import '@agoldenhub/svelte-components/page.css'; // [hidden], .muted / .small / .bad, slim scrollbars, the start setup's wait
 </script>
 ```
 
@@ -30,7 +30,7 @@ Every component, its props and snippets, and the CSS variables: [docs/components
 
 ## What belongs here
 
-Generic UI with no knowledge of aGoldenHub's data or hosts: no imports from `apps/*`, no `window.HUBW`, no app state. A component that needs the app list or a host call stays in [apps/app-store/svelte-app/src/lib/components](../../apps/app-store/svelte-app/src/lib/components/).
+Generic UI with no knowledge of aGoldenHub's data or hosts: no imports from `apps/*`, no `window.HUBW`, no app state. What an app does differently (its words, its steps, its storage key, a host call) is passed in as a prop or an option. Page code without markup comes from [@agoldenhub/page](../page/README.md), which this package may import (never the other way round). A component that needs the app list or a host call stays in [apps/app-store/svelte-app/src/lib/components](../../apps/app-store/svelte-app/src/lib/components/).
 
 ## Commands
 

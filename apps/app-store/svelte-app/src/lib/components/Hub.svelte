@@ -10,13 +10,13 @@
 		prepareHub,
 		runHub
 	} from '#lib/components/hub/index.js';
-	import { walkthrough } from '#lib/components/setup/index.js';
+	import { texts, walkthrough } from '#lib/components/setup/index.js';
+	import { SetupScreen } from '@agoldenhub/svelte-components';
 	import AppsTab from './AppsTab.svelte';
 	import CheckProgress from './CheckProgress.svelte';
 	import Dialog from './Dialog.svelte';
 	import NameBar from './NameBar.svelte';
 	import SettingsTab from './SettingsTab.svelte';
-	import SetupScreen from './setup/SetupScreen.svelte';
 	import Tabs from './Tabs.svelte';
 	import Toast from './Toast.svelte';
 
@@ -44,7 +44,7 @@
 <UpdateLog />
 <PullToCheck />
 {#if walkthrough.isOpen}
-	<SetupScreen {walkthrough} />
+	<SetupScreen {walkthrough} {texts} />
 {/if}
 
 <style>
