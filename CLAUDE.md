@@ -155,7 +155,7 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 - **Desktop layers**: `base → platform → core → actions → shell`; a folder imports only from layers below it, through their barrels; importing a file starts nothing. Full rules: [architecture.md](packages/desktop/docs/architecture.md#layer-rules).
 - **Untrusted values**: everything from the other side of the host bridge, from disk or from GitHub is `unknown` until narrowed with the guards in `@agoldenhub/types` (or `argStr` / `argBool` in desktop call handlers).
 - **Hosts decide, the page shows**: version comparison, the app list and anything touching the machine belong to the hosts; the page renders the `status` answer.
-- Don't hand-edit generated folders: `apps/app-store/svelte-app/build`, `packages/desktop/{out,page}`, `apps/*/{windows,linux-appimage}/{out,dist}`, `apps/*/windows/native`, `packages/types/dist`.
+- Don't hand-edit generated folders: `apps/*/svelte-app/build`, `packages/desktop/{out,page}`, `packages/desktop-kit/out`, `apps/*/desktop/out`, `apps/*/{windows,linux-appimage}/{out,dist}`, `apps/*/windows/native`, `packages/types/dist`.
 
 ## Pre-commit
 

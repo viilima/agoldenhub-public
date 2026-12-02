@@ -14,6 +14,8 @@ bun.lockb
 /apps/*/windows/page/
 /apps/*/linux-appimage/page/
 /packages/desktop/out/
+/packages/desktop-kit/out/
+/apps/*/desktop/out/
 /packages/desktop/page/
 /apps/*/windows/out/
 /apps/*/windows/dist/

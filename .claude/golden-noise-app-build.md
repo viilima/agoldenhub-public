@@ -6,7 +6,7 @@ Branch: `app/golden-noise`
 Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the timer's shared work, so the timer merges first)
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
-Status: in progress
+Status: done (keep this note until the branch is merged)
 Working tree: clean
 
 ## Resume
@@ -27,9 +27,9 @@ Working tree: clean
 
 - [x] 1–3 Understand, questions, scaffold with identity
 - [x] 4 Page moves (dialog, toast, setup, danger, Claude, Updates/Display cards, Back stack, language, update prefs)
-- [ ] 5 Page: all features + tests done; left: Settings → aGoldenHub card / bar (pieces in packages), Settings rows for tray / Ask before quitting / Start at sign-in (host supports them; hub's TrayRows not shared yet)
+- [x] 5 Page: every feature, Settings → aGoldenHub card / bar, the desktop window rows; 1553 tests repo-wide
 - [x] 6 Desktop: hub main-process code shared as `@agoldenhub/desktop-kit` (10 moves, hub unchanged); `apps/golden-noise/desktop` answers every call; AppImage built and probed (scratch HOME). Android built, started in emulator
-- [ ] 7 Duplicate sweep · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
+- [x] 7 Duplicate sweep · [x] 8 Gates · [x] 9 Review (2 fresh reviewers; all 🟡 and 🔵 fixed but one, below) · [x] 10 Docs · [x] 11 Hand-over
 
 ## Bugs found in the released app (fixed, for the report)
 
@@ -41,7 +41,7 @@ Working tree: clean
 
 ## Shared work
 
-- [ ] Not moved: hub TrayRows, NameBar (decide with the desktop extraction)
+- [x] TrayRows shared; NameBar stays in the hub (bound to its own status and check button)
 - Timer branch: builds on the same hub code; it should rebase on these moves rather than redo them
 
 ## Open questions for the user
@@ -53,4 +53,12 @@ Working tree: clean
 - No visual check yet: the only allowed browser tool (Browser DevTools MCP) isn't connected here
 - Android: built (debug APK, nix/android toolchain) and run on an Android 14 emulator: start setup, Make tab and History render; saving a file, Claude lookup, vault and updates not tried on the device
 
-Last gates: 2026-12-02, 4a1c577, lint/typecheck/test all green (1503 tests), noise AppImage built
+Last gates: 2026-12-02, lint / typecheck / test (1553) / check-format all green; noise builds; build/index.html 268 KB + lamejs.js 169 KB; aGoldenNoise.AppImage 126 MB
+
+## Left as known debt
+
+- Hub download: only the first redirect is checked for https (moved unchanged; changing it changes the hub). SHA-256 still protects the file
+- Hub, Windows: Uninstall never removes its login item (not changed: hub behaviour)
+- Android twins (Danger, MainActivity bridge, update install) duplicated per app: no shared Gradle module yet
+- code/actions.ts imports sound/actions.ts directly (a barrel import would cycle; written in the page README)
+- hub/apps.ts imports the hub page's catalog.json (one list, read at build time) — flagged by the checker on purpose
