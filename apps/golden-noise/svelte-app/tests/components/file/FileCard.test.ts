@@ -105,6 +105,20 @@ test('an Other length over the longest becomes the longest', async () => {
 	expect(prefs.hours).toBe(48);
 });
 
+test('an Other length over the longest shows the longest, even when that is already the length', async () => {
+	prefs.setHours(48);
+	render(FileCard);
+	await fireEvent.change(screen.getByLabelText('Other:'), { target: { value: '100' } });
+	expect(screen.getByLabelText('Other:')).toHaveValue(48);
+});
+
+test('an ignored Other length goes back to the length in use', async () => {
+	prefs.setHours(2.5);
+	render(FileCard);
+	await fireEvent.change(screen.getByLabelText('Other:'), { target: { value: '0.05' } });
+	expect(screen.getByLabelText('Other:')).toHaveValue(2.5);
+});
+
 test('a length under an hour is shown in minutes', () => {
 	prefs.setHours(0.5);
 	render(FileCard);

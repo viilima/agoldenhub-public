@@ -75,6 +75,8 @@
 			onchange={(event) => {
 				const hours = Number(event.currentTarget.value);
 				if (hours >= MIN_HOURS) prefs.setHours(hours);
+				// show the length in use: clamped, or the old one when this one was ignored
+				event.currentTarget.value = isPreset ? '' : String(prefs.hours);
 			}}
 			onkeydown={(event) => {
 				if (event.key === 'Enter') event.currentTarget.blur();
