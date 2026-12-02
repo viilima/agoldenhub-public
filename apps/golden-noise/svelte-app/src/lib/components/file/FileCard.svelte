@@ -63,6 +63,7 @@
 		<label for="custom-hours">{texts.other}</label>
 		<input
 			id="custom-hours"
+			class="field hours"
 			type="number"
 			min={MIN_HOURS}
 			max={MAX_HOURS}
@@ -139,14 +140,8 @@
 </Card>
 
 <style>
-	input {
+	.hours {
 		width: 6rem;
-		padding: 6px 8px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--card2);
-		color: var(--text);
-		font: inherit;
 	}
 	.bad {
 		color: var(--bad);

@@ -30,11 +30,3 @@
 	{/if}
 	<SetupCard {walkthrough} texts={setupTexts} />
 </div>
-
-<style>
-	.tab {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-</style>

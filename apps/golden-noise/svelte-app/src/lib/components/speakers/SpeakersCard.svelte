@@ -36,7 +36,7 @@
 	{/if}
 	<div class="row">
 		<input
-			class="name"
+			class="field name"
 			type="text"
 			placeholder={texts.namePlaceholder}
 			aria-label={texts.namePlaceholder}
@@ -82,11 +82,5 @@
 	.name {
 		flex: 1 1 12rem;
 		min-width: 0;
-		padding: 8px 10px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--card2);
-		color: var(--text);
-		font: inherit;
 	}
 </style>

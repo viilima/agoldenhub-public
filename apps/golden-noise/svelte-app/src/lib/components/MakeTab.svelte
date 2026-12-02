@@ -18,11 +18,6 @@
 </div>
 
 <style>
-	.tab {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
 	.lead {
 		margin: 0;
 		color: var(--muted);

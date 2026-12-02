@@ -114,6 +114,7 @@
 				<label>
 					{texts.fields[field]}
 					<input
+						class="field"
 						type="number"
 						min={RANGES[field].min}
 						max={RANGES[field].max}
@@ -186,13 +187,5 @@
 		gap: 3px;
 		font-size: 0.82rem;
 		color: var(--dim);
-	}
-	.edit input {
-		padding: 6px 8px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--card2);
-		color: var(--text);
-		font: inherit;
 	}
 </style>

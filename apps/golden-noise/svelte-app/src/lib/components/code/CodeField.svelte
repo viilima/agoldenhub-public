@@ -33,7 +33,7 @@
 
 <div class="row">
 	<input
-		class="code"
+		class="field code"
 		class:bad
 		type="text"
 		spellcheck="false"
@@ -81,16 +81,7 @@
 	.code {
 		flex: 1 1 16rem;
 		min-width: 0;
-		padding: 8px 10px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--card2);
-		color: var(--text);
-		font:
-			0.9rem ui-monospace,
-			monospace;
-	}
-	.code.bad {
-		border-color: var(--bad);
+		font-family: ui-monospace, monospace;
+		font-size: 0.9rem;
 	}
 </style>

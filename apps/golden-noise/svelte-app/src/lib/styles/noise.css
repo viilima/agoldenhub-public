@@ -32,3 +32,21 @@ p.hint {
 .row .gap {
 	flex: 1;
 }
+/* a text, number or select field */
+.field {
+	padding: 8px 10px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--card2);
+	color: var(--text);
+	font: inherit;
+}
+.field.bad {
+	border-color: var(--bad);
+}
+/* a tab's cards, one under the other */
+.tab {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}

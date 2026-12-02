@@ -70,6 +70,7 @@
 <ClaudeCard claudeKey={claudeKey()} {heading}>
 	<SettingRow title={texts.model}>
 		<select
+			class="field"
 			aria-label={texts.model}
 			value={speakers.model}
 			onchange={(event: Event & { currentTarget: HTMLSelectElement }) => {
@@ -90,13 +91,5 @@
 		align-items: center;
 		gap: 4px;
 		font-size: 0.86rem;
-	}
-	select {
-		padding: 6px 8px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
-		background: var(--card2);
-		color: var(--text);
-		font: inherit;
 	}
 </style>
