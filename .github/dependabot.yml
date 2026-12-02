@@ -1,0 +1,57 @@
+# Dependabot version updates: docs/monorepo.md#dependency-versions
+# GitHub reads this file from the default branch (main) only; pull requests target main.
+version: 2
+updates:
+  # actions pinned to a commit SHA: Dependabot updates the SHA and its `# vX.Y.Z` comment together
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: CI
+
+  # every third-party npm version lives in the root package.json (workspaces say "*")
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # an update joins the first group it matches, so the lockstep groups come first
+    groups:
+      # WebdriverIO packages are pinned to one exact version: bump them together
+      wdio:
+        patterns: ['@wdio/*', 'webdriverio']
+      # @vitest/coverage-v8 requires the exact same vitest version
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+      # every other minor and patch update in one pull request; each major on its own
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: Dependencies
+
+  # Android Gradle Plugin (apps/app-store/android/build.gradle); Gradle itself is pinned in build.yml and nix/android
+  - package-ecosystem: gradle
+    directory: /apps/app-store/android
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: Android
+
+  # the pinned Android toolchain (nix/android/flake.lock)
+  - package-ecosystem: nix
+    directory: /nix/android
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: Android
