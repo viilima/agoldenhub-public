@@ -278,13 +278,16 @@ test('a failed file explains its code', () => {
 	expect(screen.getByRole('alert')).toHaveTextContent('The drive is full. Nothing was saved.');
 });
 
-test('a failure with an unknown code says something went wrong', () => {
-	making.outcome = { kind: 'failed', code: 'Open this inside the aGoldenNoise app.' };
-	render(FileCard);
-	expect(screen.getByRole('alert')).toHaveTextContent(
-		'Something went wrong while making the file. Nothing was saved.'
-	);
-});
+test.each(['Open this inside the aGoldenNoise app.', 'loop'])(
+	'a failure with code "%s" says something went wrong',
+	(code) => {
+		making.outcome = { kind: 'failed', code };
+		render(FileCard);
+		expect(screen.getByRole('alert')).toHaveTextContent(
+			'Something went wrong while making the file. Nothing was saved.'
+		);
+	}
+);
 
 test('the outcome follows the state as it changes', () => {
 	render(FileCard);
