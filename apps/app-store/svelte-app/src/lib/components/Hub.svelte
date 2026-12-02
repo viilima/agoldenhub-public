@@ -12,7 +12,7 @@
 	} from '#lib/components/hub/index.js';
 	import { walkthrough } from '#lib/components/setup/index.js';
 	import { report } from '#lib/report.js';
-	import { veil } from '@agoldenhub/page';
+	import { veil } from '@agoldenhub/page-parts';
 	import { errorMessage } from '@agoldenhub/types';
 	import { SetupScreen } from '@agoldenhub/page-parts';
 	import { Button } from '@agoldenhub/svelte-components';

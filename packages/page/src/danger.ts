@@ -1,6 +1,6 @@
 // Settings → Danger zone, the host's half: what the app's host says it can do (reset, uninstall) and asking it to do
 // that. Every aGolden host speaks the same: Android's AGDanger (Danger.java) and the desktop's trayOpt
-// (packages/desktop-kit/src/shell/danger.ts). The card is DangerZone in @agoldenhub/svelte-components.
+// (packages/desktop-kit/src/shell/danger.ts). The card is DangerZone in @agoldenhub/page-parts (which re-exports this).
 import { isRecord } from '@agoldenhub/types';
 
 export type DangerAction = 'reset' | 'uninstall' | 'uninstallAll';

@@ -1,8 +1,8 @@
 // First paint, before any component shows (imported first by src/routes/+layout.svelte): the saved theme goes on
-// <html>, and the app's screen waits for the start setup (only the first time and once after an update), both from
-// @agoldenhub/page. The key is the one @agoldenhub/page-parts' start setup keeps
-// "done" in, written out so nothing else loads first.
-import { paintSavedTheme, paintSetupWait } from '@agoldenhub/page';
+// <html> (@agoldenhub/page), and the first time the app's screen stays hidden until the start setup is up
+// (@agoldenhub/page-parts; "done" is kept in `ag-setup-done`, the released apps' key).
+import { paintSavedTheme } from '@agoldenhub/page';
+import { veilFirstOpen } from '@agoldenhub/page-parts';
 
 paintSavedTheme();
-paintSetupWait('ag-setup-done');
+veilFirstOpen();

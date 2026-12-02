@@ -10,7 +10,6 @@ export { default as Modal } from './Modal.svelte';
 export { PressToConfirm } from './press-to-confirm.svelte.js';
 export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as PullToRefresh } from './PullToRefresh.svelte';
-export { default as RollingBar, type RollingItem } from './RollingBar.svelte';
 export { default as SegmentedControl } from './SegmentedControl.svelte';
 export { default as SettingRow } from './SettingRow.svelte';
 export { default as Slider, type SliderMark } from './Slider.svelte';

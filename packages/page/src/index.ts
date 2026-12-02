@@ -4,7 +4,6 @@ export { goBack, onBack } from './back.js';
 export { isFrench } from './language.js';
 export { CHECK_ON_OPEN_KEY, INSTALL_NOW_KEY, updates } from './updates.svelte.js';
 export { read, readJson, remove, write, writeJson } from './storage.js';
-export { isSetupDone, markSetupDone, paintSetupWait, veil } from './setup-wait.js';
 export { textSize } from './textsize.svelte.js';
 export { theme } from './theme.svelte.js';
 export {
