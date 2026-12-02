@@ -26,12 +26,18 @@ jobs:
       # fails unless every app's package.json has the same valid semver version
       - name: Version
         run: node version.mjs
+      # turbo's local cache (.turbo/cache) carried between runs: the newest run's cache is restored
+      - name: Cache turbo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: 'npm'
-      # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
-      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - run: npm clean-install --no-audit --no-fund
       - name: Lint
         run: npm run lint

@@ -7,6 +7,17 @@ dist/
 .envrc
 .claude/skills/create-agolden-app/evals
 coverage/
+<<<<<<< HEAD
 
 # git worktrees (one per agent, see CLAUDE.md)
 .worktrees/
+||||||| 45d349f
+=======
+
+# git worktrees (one per agent, see CLAUDE.md)
+.worktrees/
+*.jks
+
+# Turborepo
+.turbo
+>>>>>>> refs/heads/v2.0.0

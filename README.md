@@ -60,19 +60,19 @@ The first time you open it (and once after an update), a short **Start setup** g
 
 ### Windows 10 / 11 (64-bit)
 
-1. Download **`aGoldenHub.exe`** from the [latest release](https://github.com/SirGoldenTaco/agoldenhub-public/releases/latest).
+1. Download **`aGoldenHub.exe`** from the [latest release](https://github.com/viilima/agoldenhub-public/releases/latest).
 2. Run it. Nothing to install.
 3. The file isn't code-signed (that costs money every year), so Windows may say _"Windows protected your PC"_: click **More info → Run anyway**. To be sure the file is really built from this code, see [Checking it yourself](#checking-it-yourself).
 
 ### Linux (64-bit)
 
-1. Download **`aGoldenHub.AppImage`** from the [latest release](https://github.com/SirGoldenTaco/agoldenhub-public/releases/latest).
+1. Download **`aGoldenHub.AppImage`** from the [latest release](https://github.com/viilima/agoldenhub-public/releases/latest).
 2. Make it runnable: right-click → Properties → _Allow executing file as program_, or `chmod +x aGoldenHub.AppImage`.
 3. Open it. Nothing to install, no administrator rights. Keep it anywhere, for example in `~/Applications` with the apps it installs. If it doesn't open, start it from a terminal to see why; some systems need FUSE 2 for AppImages (Ubuntu 24.04 or newer: `sudo apt install libfuse2t64`).
 
 ### Android 10 or newer
 
-1. Download **`aGoldenHub.apk`** from the [latest release](https://github.com/SirGoldenTaco/agoldenhub-public/releases/latest) on your phone.
+1. Download **`aGoldenHub.apk`** from the [latest release](https://github.com/viilima/agoldenhub-public/releases/latest) on your phone.
 2. Open it and allow your browser to install apps when Android asks.
 3. Install. Updates come from this repo only.
 
@@ -126,9 +126,9 @@ That's the complete list of addresses in the code. There's no account, no ads, n
 - **Built by GitHub:** every release is made by GitHub Actions from this code ([`.github/workflows/build.yml`](.github/workflows/build.yml)), on GitHub's own machines; nothing is uploaded by hand. Each release names the commit and links to the exact build.
 - **Signed attestations:** GitHub signs a record of which build made each file. With the [GitHub CLI](https://cli.github.com):
   ```
-  gh attestation verify aGoldenHub.exe -R SirGoldenTaco/agoldenhub-public
-  gh attestation verify aGoldenHub.apk -R SirGoldenTaco/agoldenhub-public
-  gh attestation verify aGoldenHub.AppImage -R SirGoldenTaco/agoldenhub-public
+  gh attestation verify aGoldenHub.exe -R viilima/agoldenhub-public
+  gh attestation verify aGoldenHub.apk -R viilima/agoldenhub-public
+  gh attestation verify aGoldenHub.AppImage -R viilima/agoldenhub-public
   ```
 - **SHA-256 and VirusTotal:** every release lists each file's SHA-256 and links its VirusTotal scan (about 70 antivirus engines).
 - **Antivirus warnings:** a few antivirus engines may flag the Windows `.exe` because it downloads and installs other apps and updates itself. Its build attestation and SHA-256 above show it is exactly the file GitHub built from this code. The false positive has been reported.
