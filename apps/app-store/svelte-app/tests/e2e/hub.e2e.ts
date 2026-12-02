@@ -61,6 +61,12 @@ describe('aGoldenHub page', () => {
 			await groupButton('Screens', 'Settings').click();
 			await groupButton('Theme', label).click();
 			await expect($('html')).toHaveAttribute('data-agtheme', name);
+			// saved, and given Chrome time to commit it: headless Chrome under load can drop a localStorage write
+			// that a reload follows right away (not the app's doing: a real restart is seconds later)
+			await browser.waitUntil(
+				async () => (await browser.execute(() => localStorage.getItem('agolden-theme'))) === name
+			);
+			await browser.pause(500);
 			await browser.refresh();
 			await expect($('html')).toHaveAttribute('data-agtheme', name);
 		});

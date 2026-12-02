@@ -23,7 +23,7 @@ In a plain browser (`npm run dev`) the page renders, but there is no host: every
 
 - Config: [wdio.conf.ts](wdio.conf.ts). Browsers: `E2E_BROWSERS` (comma-separated, default `chrome,firefox`; also `msedge`, `safari`), headless, English, 420 px wide. WebdriverIO downloads the matching chromedriver / geckodriver on first run into its cache. The `geckodriver` and `edgedriver` npm packages' own install scripts are denied (`allowScripts`), so `npm install` downloads nothing.
 - Specs: `tests/e2e/*.e2e.ts` (Mocha, `expect` from `@wdio/globals`), typechecked by [tests/e2e/tsconfig.json](tests/e2e/tsconfig.json) and not run by `npm run test`.
-- The host: [tests/e2e/host.ts](tests/e2e/host.ts) `openHub(answers)` installs a fake `window.HUBW` as an init script (before the page's own script), answering each call from `answers`, clears `localStorage` and loads the page; `hostCalls()` lists the calls the page made. The status data comes from [tests/data.ts](tests/data.ts) (`app`, `hubInfo`), shared with the unit tests.
+- The host: [tests/e2e/host.ts](tests/e2e/host.ts) `openHub(answers)` installs a fake `window.HUBW` as an init script (before the page's own script), answering each call from `answers`, and loads the page in a new browser session (so nothing an earlier test stored carries over). Browsers run one at a time (`maxInstances: 1` in [wdio.conf.ts](wdio.conf.ts)): side by side, headless Chrome sometimes lost `localStorage` across a reload; `hostCalls()` lists the calls the page made. The status data comes from [tests/data.ts](tests/data.ts) (`app`, `hubInfo`), shared with the unit tests.
 - One browser, a spec at a time: `E2E_BROWSERS=firefox npx wdio run wdio.conf.ts --spec tests/e2e/hub.e2e.ts` in this folder, after a build.
 
 ## Layout

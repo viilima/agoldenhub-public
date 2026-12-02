@@ -17,12 +17,12 @@ interface FakeHostWindow {
 	e2eCalls?: Call[];
 }
 
-let removeHost: (() => Promise<void>) | undefined;
-
 /** Opens the page with a fresh device (nothing stored but "start setup done") and a desktop host answering `answers`. */
 export async function openHub(answers: Answers): Promise<void> {
-	await removeHost?.();
-	const script = await browser.addInitScript((json: string) => {
+	// a new browser, so nothing an earlier test stored (the theme, the list from last time) carries over. Clearing
+	// localStorage in the old one isn't enough: under load Chrome can still commit an earlier page's write after it.
+	await browser.reloadSession();
+	await browser.addInitScript((json: string) => {
 		const table = JSON.parse(json) as Partial<Record<string, unknown>>;
 		const page = window as FakeHostWindow;
 		const calls: Call[] = [];
@@ -36,14 +36,7 @@ export async function openHub(answers: Answers): Promise<void> {
 		// the start setup would cover the screen
 		localStorage.setItem('ag-setup-done', '1');
 	}, JSON.stringify(answers));
-	removeHost = () => script.remove();
 	await browser.url(PAGE_URL);
-	// what an earlier test stored (the theme, the list from last time) must not carry over
-	await browser.execute(() => {
-		localStorage.clear();
-		localStorage.setItem('ag-setup-done', '1');
-	});
-	await browser.refresh();
 }
 
 /** the names of the host calls the page made since it was last loaded, in order */

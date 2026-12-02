@@ -46,7 +46,8 @@ export const config: WebdriverIO.Config = {
 	runner: 'local',
 	tsConfigPath: fileURLToPath(new URL('./tests/e2e/tsconfig.json', import.meta.url)),
 	specs: ['./tests/e2e/**/*.e2e.ts'],
-	maxInstances: 4,
+	// one browser at a time: run side by side, headless Chrome sometimes loses localStorage across a reload
+	maxInstances: 1,
 	capabilities: browsers.map(capability),
 	logLevel: 'warn',
 	waitforTimeout: 5000,
