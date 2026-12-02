@@ -14,6 +14,7 @@ Root
 - [CHANGELOG.md](CHANGELOG.md): user-facing history, newest first.
 - [RELEASE-NOTES.md](RELEASE-NOTES.md): the text at the top of the next GitHub release.
 - [docs/monorepo.md](docs/monorepo.md): workspace dependencies, turbo tasks, caching, env vars, the pre-commit hook, adding a workspace.
+- [docs/android-testing.md](docs/android-testing.md): the pinned Android toolchain (`nix/android`) and trying an app's APK in an emulator.
 - [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
 
 apps/app-store/svelte-app (`@agoldenhub/app-store-svelte-app`): the page
