@@ -54,7 +54,11 @@ jobs:
         with:
           team: ${{ vars.TURBO_TEAM }}
       - name: Build the page
-        run: npm clean-install --no-audit --no-fund && npx turbo run build
+        run: |
+          # asserting our package-lock is generated and working.
+          npm clean-install --no-audit --no-fund
+          npx turbo run build
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

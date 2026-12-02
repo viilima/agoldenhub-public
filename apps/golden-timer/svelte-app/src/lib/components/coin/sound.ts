@@ -136,18 +136,3 @@ export function builtinCoin(c: AudioContext): void {
 	ping(c, out, start, base, 0.2, 0.8);
 	for (const [delay, volume, decay] of BOUNCES) ping(c, out, start + delay, base, volume, decay);
 }
-
-/** reads a picked file as a data URL */
-export function readAsDataUrl(file: Blob): Promise<string> {
-	return new Promise((resolve, reject) => {
-		const reader = new FileReader();
-		reader.onload = () => {
-			if (typeof reader.result === 'string') resolve(reader.result);
-			else reject(new Error('not a data URL'));
-		};
-		reader.onerror = () => {
-			reject(reader.error ?? new Error('unreadable'));
-		};
-		reader.readAsDataURL(file);
-	});
-}

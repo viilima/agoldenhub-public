@@ -23,6 +23,6 @@ fi
 # 2. The root *.mjs files (and each page's vite.config.mjs).
 npx tsc -p tsconfig.json
 
-# 3. Lint, typecheck and tests of the workspaces changed since main (cached; turbo builds
-#    their dependencies first).
+# 3. Lint, typecheck and tests of the workspaces changed since main, one turbo task each (cached; turbo builds
+#    their dependencies and syncs the pages first).
 npx turbo run lint typecheck test --affected --output-logs=errors-only --log-order=grouped

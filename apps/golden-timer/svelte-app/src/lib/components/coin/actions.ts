@@ -1,5 +1,6 @@
 // What the coin and dice controls do: a flip, a roll, a best of 3, the user's call coming up, and the flip sound.
 // `random` (0 ≤ x < 1) can be passed in, so tests choose the result.
+import { readAsDataUrl } from '@agoldenhub/page';
 import { cryptoRandom, sleep } from '@agoldenhub/types';
 import { type CallWonOutcome, type Result, coin } from './coin.svelte.js';
 import {
@@ -20,7 +21,7 @@ import {
 	SOUND_MAX_BYTES
 } from './presets.js';
 import type { DieRoll, Side } from './saved.js';
-import { audio, loadSound, playFlipSound, readAsDataUrl } from './sound.js';
+import { audio, loadSound, playFlipSound } from './sound.js';
 
 /** the user's call came up: the random timer (App.svelte) starts, gets ready, or is busy */
 export type OnCallWon = () => CallWonOutcome;
@@ -174,10 +175,8 @@ export async function pickSound(file: File): Promise<void> {
 		coin.soundError = 'tooBig';
 		return;
 	}
-	let dataUrl: string;
-	try {
-		dataUrl = await readAsDataUrl(file);
-	} catch {
+	const dataUrl = await readAsDataUrl(file);
+	if (dataUrl === null) {
 		coin.soundError = 'notSaved';
 		return;
 	}

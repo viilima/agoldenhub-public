@@ -111,3 +111,19 @@ test('no more than ten sounds', async () => {
 	expect(sounds.add('one more', 'data:more')).toBe(false);
 	expect(sounds.list).toHaveLength(10);
 });
+
+test('storage too full for the next sound: it still rings, and the old copy is not left in ff.asound', async () => {
+	const sounds = await load();
+	await sounds.load(memory([sound('a'), sound('big')]));
+	expect(localStorage.getItem('ff.asound')).toBe(sound('a').data);
+	const setItem = Storage.prototype.setItem.bind(localStorage);
+	vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+		if (key === 'ff.asound') throw new DOMException('full', 'QuotaExceededError');
+		setItem(key, value);
+	});
+	sounds.setNext('big');
+	expect(sounds.next).toBe('big');
+	expect(sounds.current()).toBe(sound('big').data);
+	expect(localStorage.getItem('ff.asound')).toBeNull();
+	vi.restoreAllMocks();
+});

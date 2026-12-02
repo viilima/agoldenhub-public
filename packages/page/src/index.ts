@@ -1,3 +1,4 @@
+export { readAsDataUrl } from './files.js';
 // The way in to this package: page code every aGolden page shares that needs the DOM but draws nothing.
 export { goBack, onBack } from './back.js';
 export { HUB_BAR_KEY, hubBar } from './hubbar.svelte.js';

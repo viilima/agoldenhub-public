@@ -13,8 +13,7 @@ bun.lockb
 /apps/*/svelte-app/build/
 /apps/*/windows/page/
 /apps/*/linux-appimage/page/
-/packages/desktop/out/
-/packages/desktop-kit/out/
+/packages/*/out/
 /apps/*/desktop/out/
 /packages/desktop/page/
 /apps/*/windows/out/

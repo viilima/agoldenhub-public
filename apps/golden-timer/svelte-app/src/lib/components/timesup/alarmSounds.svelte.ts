@@ -6,6 +6,7 @@ import { fixNext, followingSound, moveSound, soundId, withLegacySound } from './
 import { cryptoRandom } from '@agoldenhub/types';
 import {
 	type AlarmSound,
+	isSoundData,
 	NEXT_KEY,
 	ORDER_KEY,
 	parseNext,
@@ -39,9 +40,14 @@ class AlarmSounds {
 		return this.list.length === 1 ? first.name : texts.sounds(this.list.length);
 	}
 
-	/** the sound file that rings now (a data: URL), or null for the beeps */
+	/** the sound file that rings now (a data: URL), or null for the beeps. Once the list is read it is the one to trust:
+	 * the copy in `ff.asound` may not have fitted in storage (sounds are up to 3 MB). */
 	current(): string | null {
-		return read(SOUND_KEY);
+		if (!this.ready) {
+			const kept = read(SOUND_KEY);
+			return kept && isSoundData(kept) ? kept : null;
+		}
+		return this.list.find((each) => each.id === this.next)?.data ?? null;
 	}
 
 	/** Reads the list (once, at start). The one sound the earlier app kept before lists becomes the list. */
@@ -65,6 +71,8 @@ class AlarmSounds {
 		const sound = this.list.find((each) => each.id === id) ?? this.list[0];
 		if (sound) {
 			if (read(SOUND_KEY) !== sound.data) write(SOUND_KEY, sound.data);
+			// storage full: no copy rather than the previous sound's (the page rings from the list either way)
+			if (read(SOUND_KEY) !== sound.data) remove(SOUND_KEY);
 			write(SOUND_NAME_KEY, sound.name);
 		} else {
 			remove(SOUND_KEY);

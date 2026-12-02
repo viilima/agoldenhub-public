@@ -135,12 +135,19 @@ export async function cancel(): Promise<SaveAnswer> {
 	return {};
 }
 
+/**
+ * Handles whose descriptor abandonSync closed behind their back: kept so garbage collection never collects them, as
+ * that would close the same descriptor number again (EBADF, or by then another file's).
+ */
+const closedBehind: FileHandle[] = [];
+
 /** The app is quitting with a file half written: closed and deleted now (synchronous: the process ends next). */
 export function abandonSync(): void {
 	const s = current;
 	if (!s) return;
 	current = null;
 	s.stop = true;
+	closedBehind.push(s.fh);
 	try {
 		fsSync.closeSync(s.fh.fd);
 	} catch {}

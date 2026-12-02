@@ -1,7 +1,7 @@
 // `turbo gen app`: scaffolds a new app as apps/<name>/{svelte-app,android,linux-appimage,windows}, the same four
 // folders apps/app-store has: a SvelteKit page, and three minimal shells (a window / WebView) that show its build.
 // Templates: templates/app/. How to use it: CLAUDE.md#starting-a-new-app.
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { PlopTypes } from '@turbo/gen';
@@ -30,6 +30,10 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 		return '*';
 	});
 
+	/** what a name and a title may be: they end up in paths, package names, a command line and the templates */
+	const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+	const TITLE = /^[A-Za-z][A-Za-z0-9]*$/;
+
 	plop.setGenerator('app', {
 		description: 'A new app: apps/<name>/{svelte-app,android,linux-appimage,windows}',
 		prompts: [
@@ -38,7 +42,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 				name: 'name',
 				message: 'Folder and package name (kebab-case, e.g. golden-notes):',
 				validate: (input: string) =>
-					/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(input)
+					NAME.test(input)
 						? true
 						: 'lowercase letters, digits and single dashes, starting with a letter'
 			},
@@ -49,12 +53,16 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 				default: (answers: { name: string }) =>
 					(plop.getHelper('pascalCase') as (s: string) => string)(answers.name),
 				validate: (input: string) =>
-					/^[A-Za-z][A-Za-z0-9]*$/.test(input) ? true : 'letters and digits, starting with a letter'
+					TITLE.test(input) ? true : 'letters and digits, starting with a letter'
 			}
 		],
 		actions: [
 			(answers) => {
-				const dir = path.join(rootOf(answers), 'apps', (answers as { name: string }).name);
+				// checked again here: answers given with --args may not go through the prompts' validate
+				const { name, title } = answers as { name: string; title: string };
+				if (!NAME.test(name)) throw new Error(`not a name: ${name}`);
+				if (!TITLE.test(title)) throw new Error(`not a title: ${title}`);
+				const dir = path.join(rootOf(answers), 'apps', name);
 				if (fs.existsSync(dir)) throw new Error(`${dir} already exists`);
 				return `apps/${(answers as { name: string }).name}/ is free`;
 			},
@@ -96,12 +104,18 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 			(answers) => {
 				const root = rootOf(answers);
 				execSync('npm install --no-audit --no-fund', { cwd: root, stdio: 'inherit' });
-				execSync(
-					`npx prettier --write --log-level warn apps/${(answers as { name: string }).name} turbo.json tsconfig.json`,
-					{
-						cwd: root,
-						stdio: 'inherit'
-					}
+				execFileSync(
+					'npx',
+					[
+						'prettier',
+						'--write',
+						'--log-level',
+						'warn',
+						`apps/${(answers as { name: string }).name}`,
+						'turbo.json',
+						'tsconfig.json'
+					],
+					{ cwd: root, stdio: 'inherit', shell: process.platform === 'win32' }
 				);
 				return 'npm install and prettier: the new workspaces are linked and formatted';
 			}

@@ -11,6 +11,12 @@ declare global {
 		HUBA?: AndroidHost;
 		/** Android: the answer to call number `id` (HUBA) */
 		hubDone?: (id: number, ok: boolean, text: string) => void;
+		/** Android: a tap on the floating bubble stops the timer `id` ('random' or a timer's id) */
+		ffStopFromBubble?: (id: string) => void;
+		/** Android: Dismiss on the alarm notification ends what was due up to `upTo` (epoch ms; now when missing); returns how many */
+		ffDismissDone?: (upTo?: number) => number;
+		/** Android: back from the notification settings, asks `notifications` again */
+		ffNotifCheck?: () => void;
 	}
 }
 

@@ -23,6 +23,7 @@ export { default as Slider, type SliderMark } from './Slider.svelte';
 export { default as Spinner } from './Spinner.svelte';
 export { default as Switch } from './Switch.svelte';
 export { default as Tabs } from './Tabs.svelte';
+export { default as TextSizeControl } from './TextSizeControl.svelte';
 export { default as TextSizeToast } from './TextSizeToast.svelte';
 export { default as TextInput } from './TextInput.svelte';
 export { default as Toast } from './Toast.svelte';

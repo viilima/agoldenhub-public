@@ -182,7 +182,11 @@ class CoinState {
 	/** the result line and die face for the coin or die in use, before anything is thrown */
 	#showIdle(): void {
 		if (this.dice.sides === COIN) {
-			this.result = { kind: 'side', side: this.coin.hist.at(-1) ?? 'H' };
+			const side = this.coin.hist.at(-1) ?? 'H';
+			this.result = { kind: 'side', side };
+			// the coin shows the side its line names (it is turned only when it shows the other one)
+			const face = side === 'T' ? 180 : 0;
+			if (((this.coinTurn % 360) + 360) % 360 !== face) this.coinTurn = face;
 			return;
 		}
 		const last = lastRoll(this.dice);

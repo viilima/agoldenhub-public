@@ -16,7 +16,7 @@ const task = signed ? ':app:assembleRelease' : ':app:assembleDebug';
 
 if (!signed) {
 	console.warn(
-		'apk: no release key (set KS_PATH, KS_PASS and KS_ALIAS): building a DEBUG apk instead.\n' +
+		'apk: no release key (set KS_PATH and KS_PASS; KS_ALIAS unless it is agoldenpublic): building a DEBUG apk instead.\n' +
 			"     It is signed with the SDK's debug key: it installs on a test phone, not over a copy from GitHub."
 	);
 }

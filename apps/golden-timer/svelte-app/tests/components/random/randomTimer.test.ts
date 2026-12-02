@@ -47,10 +47,11 @@ test('start picks a length in the range and counts down from timestamps', async 
 		endAt: NOW + 180_000,
 		remain: 0,
 		total: 180_000,
-		log: null,
+		log: timer.logId,
 		owner: null,
 		rounds: 1
 	});
+	expect(timer.logId).toMatch(/^[0-9a-z]+$/);
 });
 
 test('when the time is up it rings through time’s up and forgets ff.rnd', async () => {
@@ -274,4 +275,38 @@ test('the clock only ticks while it runs', async () => {
 	const paused = clock.now;
 	vi.advanceTimersByTime(TICK_MS * 5);
 	expect(clock.now).toBe(paused);
+});
+
+test('each run is one entry in the timer log: paused, +1 min, then finished when it rings', async () => {
+	const { timer } = await load();
+	const { timerLog } = await import('#lib/state/index.js');
+	timer.start(NOW, () => 0);
+	const id = timer.logId;
+	expect(timerLog.get(id)).toMatchObject({
+		src: 'random',
+		label: 'Random timer',
+		cat: 'random',
+		dur: 90_000,
+		status: 'running'
+	});
+	timer.pause(NOW + 10_000);
+	expect(timerLog.get(id)?.status).toBe('paused');
+	timer.addMinute(NOW + 20_000);
+	timer.resume(NOW + 30_000);
+	expect(timerLog.get(id)).toMatchObject({ status: 'running', dur: 150_000, pausedMs: 20_000 });
+	await vi.advanceTimersByTimeAsync(140_000 + 30_000);
+	expect(timer.phase).toBe('ringing');
+	expect(timerLog.get(id)).toMatchObject({ status: 'completed', ran: 150_000 });
+	expect(timer.logId).toBeNull();
+	timer.stop();
+	expect(timerLog.get(id)?.status).toBe('completed');
+});
+
+test('stopped before it rang: its entry is cancelled', async () => {
+	const { timer } = await load();
+	const { timerLog } = await import('#lib/state/index.js');
+	timer.start(NOW, () => 0);
+	const id = timer.logId;
+	timer.stop(NOW + 5000);
+	expect(timerLog.get(id)).toMatchObject({ status: 'cancelled', end: NOW + 5000, ran: 5000 });
 });

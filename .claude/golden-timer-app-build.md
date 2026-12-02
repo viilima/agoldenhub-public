@@ -1,58 +1,49 @@
 # aGoldenTimer app build
 
-Hand-over note for whoever continues (skill: `create-agolden-app`). It lists what is left. Keep it near 50 lines: delete detail when a step is done.
+Hand-over note for whoever continues (skill: `create-agolden-app`). It lists what is left. Keep it near 50 lines.
 
-Branch: `app/golden-timer`
-Base: `v2` (at `000b13b`; the generator commit `9604d55` is this branch's first)
-Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-timer`
-Source: `https://github.com/SirGoldenTaco/agoldentimer-public` (clone it again outside the repository; it is not kept)
-Status: in progress
-Working tree: clean; all gates green
+Branch: `app/golden-timer` · Base: `v2.0.0` (origin; merged in up to `3f62880`)
+Worktree: `/home/vii/repos/agoldenhub/.worktrees/app-golden-timer`
+Source: `https://github.com/SirGoldenTaco/agoldentimer-public` (clone again outside the repository if needed)
+Status: done (keep this note until the branch is merged) · Working tree: clean; whole-repository gates green
 
 ## Resume
 
-1. Go to the worktree, `git switch app/golden-timer`, `npm install`.
-2. `node .claude/skills/create-agolden-app/scripts/check-app.mjs golden-timer` and `git log --oneline -8`: believe them over this note, then fix the note.
+1. Go to the worktree, `npm install`, `node .claude/skills/create-agolden-app/scripts/check-app.mjs golden-timer`, `git log --oneline -8`: believe them over this note, then fix the note.
+2. Long turbo runs outlive a 2-minute shell cap here: run them detached and wait for a done file.
 3. Continue at the first unticked line below. Don't re-ask what Decisions answers.
 
-## Decisions (the user's answers; "default" = nobody answered, recommended option taken)
+## Decisions (the user's answers; "default" = recommended option taken)
 
 - Helpers (subagents): yes
-- Scope of the first version: main parts first (coin and dice, random timer, timers and presets, log and chart, settings); alarms, ringing while closed, bubble, widget, tray come next
-- Keep existing users' saved data and ids: yes (same `ff.*` keys; ids already match catalog `flipfuse`)
-- French coin words Face / Pile, "Pile ou face": confirmed
-- Look: the hub's (system font, shared theme); the app's fonts are not brought over
-- Share generic hub page code by moving it to a package: yes (no behaviour change for the hub)
-- Desktop: share the generic parts of the hub's main process (data folder, one copy, tray…) by moving them: yes
+- Keep existing users' saved data and ids: yes (`ff.*` keys; ids match catalog `flipfuse`); French coin words Face / Pile
+- Look: the hub's (system font, shared theme); generic hub code and main-process code shared by moving it (no hub behaviour change)
+- Updates left to aGoldenHub; hub bar and start setup kept; Android: all of the old Java ported
 - Versions continue at 1.4 (local `1.4.0`, Android `versionName "1.<run>"`)
+- Base merge: base's Vercel remote cache (CI, docs) won over the branch's `caching-for-turbo`; the branch's pre-commit hook won over base's
 
 ## Phases
 
-- [x] 1 Understand the app (inventory, feature list)
-- [x] 2 Questions asked
-- [x] 3 Branch, scaffold, wiring, identity
-- [x] 4 Shared first (page moves done; desktop moves are Phase 6)
-- [ ] 5 Page features (listed below)
-- [ ] 6 Hosts: desktop / Android
-- [ ] 7 Duplicate sweep
-- [ ] 8 Gates, whole repository
-- [ ] 9 Code review and fixes
-- [ ] 10 Docs
-- [ ] 11 Hand-over report
+- [x] 1–6 Understand, questions, scaffold, shared first, page features (all), hosts (desktop, Android)
+- [x] 7 Duplicate sweep: `DisplayRows` into `@agoldenhub/page-parts` (hub + timer); timer `ChartBox`, `CategoryDot`
+- [x] 8 Gates, whole repository (the page not looked at in a browser: no allowed browser tool connected)
+- [x] 9 Code review (3 fresh agents: timer page, shared packages + hub page, PC side) and fixes; one review round
+- [x] 10 Docs (no `update-docs` skill here: links in changed docs checked by script)
+- [x] 11 Hand-over report
 
-## Features (what it is — what it saves — what it needs from the host)
+## Left as debt (say so in the report)
 
-- [x] Page skeleton: tabs (`ff.tab`), bridge, host API (`bad6aad`)
-- [x] Coin and dice + last-10 history, random timer, time's-up overlay: on the coin page (App.svelte: Space flips, Enter starts/pauses the timer) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName`, `ff.timer3`, `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2`
-- [ ] Timers and presets (wave 2, after B; writes `ff.tlog`) — `ff.timer3`, `ff.tpresets`, `ff.tform`, `ff.tactive`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.fcats`, `ff.lunchCat`, `ff.notes` — page only
-- [ ] Timer log and chart (wave 3) — `ff.tlog`, `ff.groupDay`, `ff.histRange`, `ff.pieRange`, `ff.collapsed`, `ff.daynames` — page only
-- [ ] Settings (wave 3) — `ff.flash`, `ff.asound*`, `ff.avol`, `ff.awake`, `ff.tab`, `ff.d.*` — theme, text size
-- Later (scope): alarms `ff.alarms`, ring when closed, bubble, widget, tray, keep awake, pop up on top, start setup, danger zone, updates
+- Timer form fields (AlarmsCard, NewTimerCard, RandomPanel) keep their own compact input style; `TextInput` takes strings only. Moving them = widen `TextInput` to numbers + a look change
+- Android Java copies between hub and timer (`Danger.java`, parts of `MainActivity.java`): no shared Java module exists
+- `copy-page.mjs` in both timer shells: alike by design
+- check-app LOOK AT: words/presets files without a shape test; `CoinFace.svelte` has 7 fixed colours (the coin's metal); `@testing-library/user-event` is a dev dependency only (tests), not inlined
 
-## Shared work
+## Review findings left (reasons; say so in the report)
 
-- [ ] Desktop (Phase 6, user said share): data folder `~/aGolden/aGoldenTimer/Settings` (+ move from `%APPDATA%`/`~/.config`), one copy, page served at `http://localhost:47813/` (or `page-host.txt`) so old `localStorage` is found, `backgroundThrottling: false`, ≤1.3 migration (old `oldhome.js`)
-- Timer hosts reuse the hub's bridge names `HUBW` / `HUBA` (one shared preload)
+- Hub-only, older than this branch, not changed here (would change the hub): an empty desktop answer empties the app list and its cache (marked `test.fails` already); the Claude key is removed before the host confirms it kept it; `onProgress` takes host values unchecked; a stored text size outside the steps isn't clamped; the text size's reset is a click-only span (no keyboard)
+- `single.ts` force-close without a name in the pid file: kept, so a copy started by an older version can still be closed
+- `BAR_APPS` (hub bar) repeats the catalog's apps; `HUB_URL` owner SirGoldenTaco vs the hub's `viilima/<repo>` links: ask the user
+- 🔵 left: random timer "+1 min" uncapped; a live log entry can be dropped after 2000 newer ones; IndexedDB connections not closed; a ringing random timer isn't kept over a reload; CSV cells starting with = + - @ not escaped (user's own text, clipboard only); `App.test.ts`: the timer log and alarms are read once per file
 
 ## Open questions for the user
 
@@ -60,8 +51,9 @@ Working tree: clean; all gates green
 
 ## Not verified / known gaps
 
-- Android: toolchain in `nix/android` (docs/android-testing.md); timer APK builds; a full emulator run not yet seen to finish
-- AppImage (timer and hub): built, started headless (xvfb-run, `--ozone-platform=x11`), checked over CDP: page renders, flips saved across restarts, console clean. Page is still `file://` (Phase 6 moves it to `http://localhost:47813/`)
-- Android still skips `_app/` (AGP's `<dir>_*`), so `version.json` 404s there on focus (harmless)
+- The page in a browser (three themes, narrow window): not looked at this session
+- Timer page tests: per-test timeout 15 s (cold re-imports after `vi.resetModules()` took 6–10 s under parallel runs)
 
-Last gates: lint, typecheck, test (30 tasks), check-format, root tsc: green
+- Android not tried on the emulator: widget, bubble, flash, watchdog, Dismiss from the notification; release APK (needs the signing key)
+- Windows `.exe` builds; the Windows ≤1.3 import is unit-tested only. AppImage run headless with a throwaway HOME: OK
+- Android skips `_app/` (AGP's `<dir>_*`), so `version.json` 404s there on focus (harmless)

@@ -46,7 +46,10 @@ export interface AlarmSound {
 	readonly data: string;
 }
 
-/** the sound list as IndexedDB holds it; entries without an id or a sound are dropped */
+/** a stored sound file: only a data: URL is played (anything else could make the page fetch from elsewhere) */
+export const isSoundData = (value: string): boolean => value.startsWith('data:');
+
+/** the sound list as IndexedDB holds it; entries without an id or a sound (a data: URL) are dropped */
 export function parseSoundList(saved: unknown): AlarmSound[] {
 	if (!Array.isArray(saved)) return [];
 	const sounds: AlarmSound[] = [];
@@ -54,7 +57,7 @@ export function parseSoundList(saved: unknown): AlarmSound[] {
 		if (!isRecord(item)) continue;
 		const id = asString(item['id']);
 		const data = asString(item['data']);
-		if (id && data) sounds.push({ id, name: asString(item['name']), data });
+		if (id && isSoundData(data)) sounds.push({ id, name: asString(item['name']), data });
 	}
 	return sounds;
 }

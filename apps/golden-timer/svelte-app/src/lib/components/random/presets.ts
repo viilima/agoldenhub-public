@@ -27,3 +27,7 @@ export const ADD_MS = 60_000;
 export const CALLED_MS = 1400;
 /** the Start button gets the focus once the panel has scrolled into view */
 export const FOCUS_AFTER_MS = 500;
+
+/** its entries in the timer log: the name and category the earlier app saved them under (saved data, not words) */
+export const LOG_LABEL = 'Random timer';
+export const LOG_CATEGORY = 'random';

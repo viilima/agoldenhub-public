@@ -65,6 +65,8 @@ aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, se
 
 Bump it in the change that should be released: PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.0.0`). A push to `main` whose version is already released builds nothing. Android's `versionCode` stays the CI run number, so every APK installs over the one before.
 
+A planned release is gathered on a release branch named `release/v<version>` (`release/v2.1.0`), branched from `main`: the work for that version is merged into it, it is kept up to date with `main`, and one pull request takes it into `main`, whose push builds the release.
+
 ## CI
 
 Two workflows: one checks, the other releases.

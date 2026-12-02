@@ -13,6 +13,9 @@
 		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
 		"lint": "eslint ."
 	},
+	"dependencies": {
+		"@agoldenhub/golden-timer-desktop": "*"
+	},
 	"devDependencies": {
 		"@agoldenhub/desktop": "*",
 		"@agoldenhub/eslint-config": "*",
