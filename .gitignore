@@ -6,3 +6,4 @@ dist/
 *.exe
 .envrc
 .claude/skills/create-agolden-app/evals
+.worktrees
