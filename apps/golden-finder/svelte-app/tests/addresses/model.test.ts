@@ -359,3 +359,24 @@ describe('pageImages', () => {
 		expect(pageImages('<a href="/o.jpg">', 'not a base', 50)).toEqual([]);
 	});
 });
+
+describe('pageImages on hostile pages', () => {
+	test('tens of thousands of unclosed meta tags are read in a moment, not minutes', () => {
+		const html = '<meta content="x" '.repeat(20000);
+		const t0 = performance.now();
+		pageImages(html, 'https://example.com/', 12);
+		expect(performance.now() - t0).toBeLessThan(1500);
+	});
+	test('a very long run with no picture in it stays quick', () => {
+		const html = `"image": "https://${'a'.repeat(200000)}" https://${'b/'.repeat(100000)}`;
+		const t0 = performance.now();
+		pageImages(html, 'https://example.com/', 12);
+		expect(performance.now() - t0).toBeLessThan(1500);
+	});
+	test('the content of a meta tag may come before what it names', () => {
+		const html = '<meta content="https://i.example.org/a.jpg" property="og:image">';
+		expect(pageImages(html, 'https://example.com/', 5).map((p) => p.url)).toEqual([
+			'https://i.example.org/a.jpg'
+		]);
+	});
+});

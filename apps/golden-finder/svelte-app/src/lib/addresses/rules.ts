@@ -52,22 +52,30 @@ export const SIZE_QUERY_KEYS = [
 /** Bigger versions tried before the address itself. */
 export const MAX_UPGRADES = 3;
 
-/** `<meta property="og:image" content="…">` and twitter:image, attribute order either way. */
-export const META_IMAGE =
-	/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["'][^>]*>/gi;
-export const META_CONTENT = /content=["']([^"']+)["']/i;
-export const META_IMAGE_CONTENT_FIRST =
-	/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["']/gi;
-/** `<link rel="image_src" href="…">`. */
-export const LINK_IMAGE = /<link[^>]+rel=["']image_src["'][^>]*href=["']([^"']+)["']/gi;
+/*
+ * Reading a page: each tag is found first (no `<` inside, at most 4000 characters), then its attributes are looked at inside
+ * it. Patterns with two open-ended runs over a whole page (`<meta[^>]+…[^>]+…`) take cubic time on hostile HTML and
+ * would freeze the page; these stay linear.
+ */
+/** how much of a page is read at most */
+export const MAX_HTML = 3_000_000;
+export const META_TAG = /<meta\b[^<>]{0,4000}>/gi;
+/** a `<meta>` naming the page's picture: og:image or twitter:image, in either attribute order */
+export const META_IS_IMAGE =
+	/\s(?:property|name)=["'](?:og:image(?::secure_url|:url)?|twitter:image(?::src)?)["']/i;
+export const META_CONTENT = /\scontent=["']([^"']+)["']/i;
+/** `<link rel="image_src" href="…">` */
+export const LINK_TAG = /<link\b[^<>]{0,4000}>/gi;
+export const LINK_IS_IMAGE = /\srel=["']image_src["']/i;
+export const HREF = /\shref=["']([^"']+)["']/i;
 /** Picture addresses in JSON on the page, under keys sites use for them. */
 export const JSON_IMAGE =
-	/"(?:contentUrl|image|url|src|original|full|large|hd_url|file_url|large_file_url|source)"\s*:\s*"(https?:[^"]+?\.(?:jpe?g|png|webp|gif|avif)[^"]*)"/gi;
-/** Links straight to a picture file. */
-export const ANCHOR_IMAGE =
-	/<a[^>]+href=["']([^"']+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:\?[^"']*)?)["']/gi;
+	/"(?:contentUrl|image|url|src|original|full|large|hd_url|file_url|large_file_url|source)"\s*:\s*"(https?:[^"]{1,1500}?\.(?:jpe?g|png|webp|gif|avif)[^"]{0,1500})"/gi;
+/** Links straight to a picture file: an `<a>` tag, then its href. */
+export const ANCHOR_TAG = /<a\b[^<>]{0,4000}>/gi;
+export const HREF_IMAGE = /\shref=["']([^"']+\.(?:jpe?g|png|webp|gif|avif|bmp)(?:\?[^"']*)?)["']/i;
 /** `<img>` and `<source>` tags. */
-export const IMG_TAG = /<(?:img|source)[^>]+>/gi;
+export const IMG_TAG = /<(?:img|source)\b[^<>]{0,4000}>/gi;
 /** Attributes of an `<img>` that hold its address, the full-size ones first. */
 export const IMG_ATTRS = [
 	'data-full',
@@ -81,7 +89,7 @@ export const IMG_ATTRS = [
 ] as const;
 /** Any other picture address written out on the page, escaped (`https:\/\/…`) or not. */
 export const LOOSE_IMAGE =
-	/https?:\\?\/\\?\/[^\s"'<>\\)]+?\.(?:jpe?g|png|webp)(?:\?[^\s"'<>\\)]*)?/gi;
+	/https?:\\?\/\\?\/[^\s"'<>\\)]{1,1500}?\.(?:jpe?g|png|webp)(?:\?[^\s"'<>\\)]{0,1500})?/gi;
 /** Loose addresses read per page at most. */
 export const LOOSE_MAX = 400;
 /** Longer addresses are dropped. */

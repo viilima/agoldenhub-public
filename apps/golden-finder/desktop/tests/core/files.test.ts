@@ -114,6 +114,14 @@ describe('saveUrl', () => {
 		expect(await saveUrl(PIC, 'a.jpg', '')).toMatchObject({ name: 'a (2).jpg' });
 		expect(fs.readFileSync(path.join(M.dir, 'a.jpg'), 'utf8')).toBe('mine');
 	});
+	test("another program's unfinished download (a.jpg.part) is never touched", async () => {
+		fs.mkdirSync(M.dir, { recursive: true });
+		fs.writeFileSync(path.join(M.dir, 'a.jpg.part'), 'theirs');
+		serve(() => answer(200, {}, [bytesOf(2, 5)]));
+		expect(await saveUrl(PIC, 'a.jpg', '')).toEqual({ error: 'write' });
+		expect(fs.readFileSync(path.join(M.dir, 'a.jpg.part'), 'utf8')).toBe('theirs');
+		expect(list()).toEqual(['a.jpg.part']);
+	});
 	test('a private address, also after a redirect: bad-url, nothing written', async () => {
 		expect(await saveUrl('http://10.0.0.2/a.jpg', 'a.jpg', '')).toEqual({ error: 'bad-url' });
 		serve(() => redirect('http://127.0.0.1/a.jpg'));

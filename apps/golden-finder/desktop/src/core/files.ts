@@ -168,8 +168,10 @@ export async function saveUrl(url: string, name: string, referer: string): Promi
 			await res.body?.cancel().catch(() => {});
 			return { error: 'write' };
 		}
-		part = `${file}.part`;
-		const fh = await fs.open(part, 'wx');
+		// claimed like the file: a .part already there (another program's unfinished download) is never ours to remove
+		const tmp = `${file}.part`;
+		const fh = await fs.open(tmp, 'wx');
+		part = tmp;
 		try {
 			await bodyInto(res, fh, alive);
 		} finally {

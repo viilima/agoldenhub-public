@@ -1,6 +1,6 @@
 // Web addresses: which are pictures, which to skip, the bigger versions sites serve, and the pictures a page names.
 import {
-	ANCHOR_IMAGE,
+	ANCHOR_TAG,
 	BIG_BONUS,
 	BIG_HINT,
 	DISCORD_SIZE_KEYS,
@@ -12,14 +12,18 @@ import {
 	JSON_IMAGE,
 	JUNK,
 	KEEP_HOST,
-	LINK_IMAGE,
+	HREF,
+	HREF_IMAGE,
+	LINK_IS_IMAGE,
+	LINK_TAG,
 	LOOSE_IMAGE,
 	LOOSE_MAX,
+	MAX_HTML,
 	MAX_UPGRADES,
 	MAX_URL_LENGTH,
 	META_CONTENT,
-	META_IMAGE,
-	META_IMAGE_CONTENT_FIRST,
+	META_IS_IMAGE,
+	META_TAG,
 	SCORE,
 	SIZE_QUERY_KEYS,
 	SKIP_HOST,
@@ -197,6 +201,7 @@ function largestOf(srcset: string): string | null {
 
 /** Pictures named on a web page at `base`, likeliest full-size first, at most `per`. */
 export function pageImages(html: string, base: string, per: number): PageImage[] {
+	const page = html.slice(0, MAX_HTML);
 	const found = new Map<string, number>();
 	const put = (raw: string, score: number): void => {
 		let u: string;
@@ -209,21 +214,27 @@ export function pageImages(html: string, base: string, per: number): PageImage[]
 		found.set(u, Math.max(found.get(u) ?? 0, score));
 	};
 
-	for (const m of html.matchAll(META_IMAGE)) {
+	for (const m of page.matchAll(META_TAG)) {
+		if (!META_IS_IMAGE.test(m[0])) continue;
 		const c = META_CONTENT.exec(m[0]);
 		if (c?.[1]) put(c[1], SCORE.meta);
 	}
-	for (const m of html.matchAll(META_IMAGE_CONTENT_FIRST)) put(m[1] ?? '', SCORE.meta);
-	for (const m of html.matchAll(LINK_IMAGE)) put(m[1] ?? '', SCORE.link);
-	for (const m of html.matchAll(JSON_IMAGE)) {
+	for (const m of page.matchAll(LINK_TAG)) {
+		const h = LINK_IS_IMAGE.test(m[0]) ? HREF.exec(m[0]) : null;
+		if (h?.[1]) put(h[1], SCORE.link);
+	}
+	for (const m of page.matchAll(JSON_IMAGE)) {
 		const v = (m[1] ?? '')
 			.replace(/\\\//g, '/')
 			.replace(/\\u002[fF]/g, '/')
 			.replace(/\\u0026/g, '&');
 		put(v, SCORE.json);
 	}
-	for (const m of html.matchAll(ANCHOR_IMAGE)) put(m[1] ?? '', SCORE.anchor);
-	for (const m of html.matchAll(IMG_TAG)) {
+	for (const m of page.matchAll(ANCHOR_TAG)) {
+		const h = HREF_IMAGE.exec(m[0]);
+		if (h?.[1]) put(h[1], SCORE.anchor);
+	}
+	for (const m of page.matchAll(IMG_TAG)) {
 		const t = m[0];
 		const w = Number(/\swidth=["']?(\d+)/i.exec(t)?.[1] ?? 0);
 		for (const at of IMG_ATTRS) {
@@ -237,7 +248,7 @@ export function pageImages(html: string, base: string, per: number): PageImage[]
 		if (top) put(top, SCORE.srcset);
 	}
 	let n = 0;
-	for (const m of html.matchAll(LOOSE_IMAGE)) {
+	for (const m of page.matchAll(LOOSE_IMAGE)) {
 		if (n++ >= LOOSE_MAX) break;
 		put(m[0].replace(/\\\//g, '/'), SCORE.loose);
 	}
