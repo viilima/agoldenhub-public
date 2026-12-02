@@ -1,6 +1,6 @@
 # @agoldenhub/svelte-components
 
-Reusable Svelte 5 components (button, card, modal, switch, segmented control, tabs, toast, pull-to-refresh, settings row, spinner, progress bar), the `PressToConfirm` runes helper and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
+Reusable Svelte 5 components (button, card, modal, switch, segmented control, tabs, toast, pull-to-refresh, settings row, spinner, progress bar, text input, text size control), the `PressToConfirm` runes helper and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
 
 ## Use it from another workspace
 

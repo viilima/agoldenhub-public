@@ -60,6 +60,22 @@ describe('parseEntry / parseLog', () => {
 		expect(parseEntry({ id: 'x' })).toBeNull();
 		expect(parseEntry('x')).toBeNull();
 	});
+	test('a broken restoredAt or autoArch is dropped, so the entry still moves to the archive', () => {
+		const entry = parseEntry({
+			id: 'x',
+			start: T0,
+			end: T0 + 1000,
+			status: 'completed',
+			restoredAt: 'abc',
+			autoArch: 'yes'
+		});
+		expect(entry).not.toHaveProperty('restoredAt');
+		expect(entry).not.toHaveProperty('autoArch');
+		expect(parseEntry({ id: 'x', start: T0, restoredAt: T0 + 5 })).toHaveProperty(
+			'restoredAt',
+			T0 + 5
+		);
+	});
 	test('a log that is no list is empty; a long one keeps the newest LOG_CAP', () => {
 		for (const v of [null, 'x', {}, 5]) expect(parseLog(v)).toEqual([]);
 		const many = Array.from({ length: LOG_CAP + 3 }, (_, i) => ({ id: `e${i}`, start: T0 + i }));

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from '#lib/components/App.svelte';
 import { coin } from '#lib/components/coin/coin.svelte.js';
 import { randomTimer } from '#lib/components/random/index.js';
+import { timers } from '#lib/components/timers/index.js';
 import { timesUp } from '#lib/components/timesup/index.js';
 import { tabs } from '#lib/state/index.js';
 
@@ -17,7 +18,9 @@ beforeEach(() => {
 	localStorage.setItem('ff.autoOffV2', 'true');
 	// the start setup has been through (its own tests are @agoldenhub/page-parts')
 	localStorage.setItem('ag-setup-done', '1');
+	// state from the cleared storage (the timer log and alarms only read it once, and no test here counts them)
 	coin.load();
+	timers.load();
 	randomTimer.stop();
 	randomTimer.setAuto(false);
 	tabs.show('flip');

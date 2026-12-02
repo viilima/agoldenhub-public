@@ -116,7 +116,7 @@ export function ffStopFromBubble(id: unknown, now = Date.now()): void {
  * missing) and everything ringing: the random timer, the custom timers and the alarms. Returns how many it ended.
  */
 export function ffDismissDone(upTo?: unknown, now = Date.now()): number {
-	const until = asNumber(Number(upTo)) || now;
+	const until = asNumber(upTo) || now;
 	const due = dueBy(going(), until);
 	let ended = 0;
 	if (due.random) {

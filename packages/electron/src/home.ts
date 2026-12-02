@@ -1,8 +1,8 @@
 /* Where an aGolden app keeps its settings: ~/aGolden/<app>/Settings (C:\Users\<you>\aGolden\<app>\Settings on Windows),
  * wherever the .exe or AppImage itself sits, so it can be moved any time. <app> is the app's product name.
  * The first time, the folder the app used before (Electron's own: %APPDATA%\<app>, ~/.config/<app>) is copied there,
- * the copy is checked file by file, and only then is the old folder removed. If anything goes wrong the old folder
- * stays and is used for this run, and the move is tried again next start.
+ * the copy is checked file by file (same bytes), and only then is the old folder removed. If anything goes wrong the
+ * half-made copy is cleared, the old folder stays and is used for this run, and the move is tried again next start.
  *   useHome()   at the very top of the app's start(), before the single-instance claim (it reads userData) */
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,6 +65,15 @@ function empty(dir: string): boolean {
 	}
 }
 
+/** the two files hold the same bytes (also false when either can't be read) */
+function sameBytes(a: string, b: string): boolean {
+	try {
+		return fs.readFileSync(a).equals(fs.readFileSync(b));
+	} catch {
+		return false;
+	}
+}
+
 const same = (a: string, b: string): boolean =>
 	path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
@@ -90,8 +99,9 @@ export function moveInto(olds: readonly string[], now: string, at = new Date()):
 				});
 				const a = list(old),
 					b = list(now);
-				if (![...a].every(([f, size]) => b.get(f) === size))
-					throw new Error("the copy didn't match");
+				const copied = ([f, size]: [string, number]): boolean =>
+					b.get(f) === size && sameBytes(path.join(old, f), path.join(now, f));
+				if (![...a].every(copied)) throw new Error("the copy didn't match");
 				fs.writeFileSync(
 					path.join(now, MOVED_NOTE),
 					`Moved here from ${old} on ${at.toISOString()}\r\n`
@@ -101,6 +111,11 @@ export function moveInto(olds: readonly string[], now: string, at = new Date()):
 					fs.rmSync(old, { recursive: true, force: true, maxRetries: 3 });
 				} catch {}
 			} catch {
+				// `now` held nothing of its own (checked above): clear the half copy, so next start tries again
+				try {
+					fs.rmSync(now, { recursive: true, force: true, maxRetries: 3 });
+					fs.mkdirSync(now, { recursive: true });
+				} catch {}
 				use = old;
 			}
 		}

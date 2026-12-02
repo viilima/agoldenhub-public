@@ -9,7 +9,16 @@ test('English and French name every theme', () => {
 	}
 });
 
-test('French has its own words', () => {
-	expect(displayTexts(true).theme).toBe('Thème');
-	expect(displayTexts(false).theme).toBe('Theme');
+test('French has its own words for every row', () => {
+	const [en, fr] = [displayTexts(false), displayTexts(true)];
+	for (const key of [
+		'textSize',
+		'textSizeHint',
+		'smaller',
+		'bigger',
+		'resetSize',
+		'theme',
+		'themeHint'
+	] as const)
+		expect(fr[key], key).not.toBe(en[key]);
 });

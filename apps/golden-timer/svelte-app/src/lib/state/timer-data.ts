@@ -114,8 +114,12 @@ export function parseEntry(value: unknown): LogEntry | null {
 	const status = STATUSES.find((s) => s === value['status']) ?? 'completed';
 	const ran = value['ran'] === null || value['ran'] === undefined ? null : ms(value['ran']);
 	const restoredAt = time(value['restoredAt']);
+	// the optional fields are only added back when valid: an unchecked copy must not ride along in `...extras`
+	const extras = Object.fromEntries(
+		Object.entries(value).filter(([key]) => key !== 'autoArch' && key !== 'restoredAt')
+	);
 	return {
-		...value,
+		...extras,
 		id,
 		src: asString(value['src'], 'custom'),
 		label: asString(value['label']),

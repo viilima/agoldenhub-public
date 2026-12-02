@@ -247,7 +247,7 @@ export const recolorCategory = (list: readonly Category[], id: string): Category
 
 const csvCell = (value: string | number): string => {
 	const text = String(value);
-	return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+	return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 };
 const iso = (t: number | null): string => (t ? new Date(t).toISOString() : '');
 

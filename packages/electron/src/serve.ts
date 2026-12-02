@@ -6,9 +6,11 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { net, protocol } from 'electron';
 
-/** an address servePage() may answer: localhost or 127.0.0.1 with a port */
-export const isPageHost = (host: string): boolean =>
-	/^(localhost|127\.0\.0\.1):\d{1,5}$/.test(host);
+/** an address servePage() may answer: localhost or 127.0.0.1 with a port (1 to 65535) */
+export function isPageHost(host: string): boolean {
+	const port = /^(?:localhost|127\.0\.0\.1):(\d{1,5})$/.exec(host)?.[1];
+	return port !== undefined && Number(port) >= 1 && Number(port) <= 65535;
+}
 
 /**
  * The file under `root` an address asks for ('/' is index.html), or null: another host, outside `root`, or no such

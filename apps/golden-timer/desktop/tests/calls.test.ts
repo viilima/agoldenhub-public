@@ -59,7 +59,10 @@ test('raising twice keeps the first "before"; lowering without raising does noth
 	raise(win, true);
 	raise(win, false);
 	expect(s).toMatchObject({ max: true, top: false, shown: true });
-	raise(null, true);
+	// no window (yet, or any more): nothing to raise
+	expect(() => {
+		raise(null, true);
+	}).not.toThrow();
 });
 
 test('info says what this host can do', () => {

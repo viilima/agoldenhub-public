@@ -65,7 +65,8 @@ export function windowsPlaces(roaming: string, local: string, exe: string): stri
 
 /**
  * Windows: copies the old storage used last into userData, once, when this version has none of its own. Returns the
- * folder it came from, '' when nothing was copied.
+ * folder it came from, '' when nothing was copied. The files go to a staging folder first and only take their place
+ * once every one copied, so a copy that stops half way (a locked file) leaves nothing and is tried again next start.
  */
 export function bringOverWindows(
 	userData: string,
@@ -86,9 +87,18 @@ export function bringOverWindows(
 			}
 		}
 		if (!best) return '';
-		fs.mkdirSync(dest, { recursive: true });
-		for (const f of fs.readdirSync(best))
-			if (f !== 'LOCK') fs.copyFileSync(path.join(best, f), path.join(dest, f));
+		const staging = `${dest}.copying`;
+		fs.rmSync(staging, { recursive: true, force: true });
+		fs.mkdirSync(staging, { recursive: true });
+		try {
+			for (const f of fs.readdirSync(best))
+				if (f !== 'LOCK') fs.copyFileSync(path.join(best, f), path.join(staging, f));
+			fs.rmSync(dest, { recursive: true, force: true });
+			fs.renameSync(staging, dest);
+		} catch (error) {
+			fs.rmSync(staging, { recursive: true, force: true });
+			throw error;
+		}
 		fs.writeFileSync(
 			path.join(userData, NOTE),
 			`Timers, log and settings copied from ${best} on ${at.toISOString()}\r\n`
@@ -146,23 +156,30 @@ export function linuxItems(userData: string, dataHome: string): OldItems | null 
 				fs.copyFileSync(best + x, tmp + x);
 			} catch {}
 		}
-		const items: Record<string, string> = {};
-		const db = new DatabaseSync(tmp);
+		// a Map, so a key like __proto__ is kept as a key like any other
+		const items = new Map<string, string>();
 		try {
-			for (const row of db.prepare('SELECT key, value FROM ItemTable').all()) {
-				const v = row['value'];
-				items[String(row['key'])] =
-					typeof v === 'string'
-						? v
-						: v instanceof Uint8Array
-							? Buffer.from(v).toString('utf16le')
-							: String(v);
+			const db = new DatabaseSync(tmp);
+			try {
+				for (const row of db.prepare('SELECT key, value FROM ItemTable').all()) {
+					const v = row['value'];
+					items.set(
+						String(row['key']),
+						typeof v === 'string'
+							? v
+							: v instanceof Uint8Array
+								? Buffer.from(v).toString('utf16le')
+								: String(v)
+					);
+				}
+			} finally {
+				db.close();
 			}
 		} finally {
-			db.close();
+			// the copy of the old storage never stays behind, also when it isn't a database
 			for (const x of ['', '-wal', '-shm']) fs.rmSync(tmp + x, { force: true });
 		}
-		return Object.keys(items).length ? { from: best, items } : null;
+		return items.size ? { from: best, items: Object.fromEntries(items) } : null;
 	} catch {
 		return null;
 	}

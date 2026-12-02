@@ -27,7 +27,7 @@ Status: in progress · Working tree: see `git status`; last commit's gates green
 - [x] 1–6 Understand, questions, scaffold, shared first, page features (all), hosts (desktop, Android)
 - [x] 7 Duplicate sweep: `DisplayRows` into `@agoldenhub/page-parts` (hub + timer); timer `ChartBox`, `CategoryDot`
 - [ ] 8 Gates, whole repository (+ look at the page in the three themes, narrow window)
-- [ ] 9 Code review (fresh agent, `typescript-code-review` skill, files from `git diff --name-only 000b13b...HEAD`) and fixes
+- [x] 9 Code review (3 fresh agents: timer page, shared packages + hub page, PC side) and fixes; one review round
 - [ ] 10 Docs (`update-docs` skill, `check-links.mjs`)
 - [ ] 11 Hand-over report
 
@@ -37,6 +37,13 @@ Status: in progress · Working tree: see `git status`; last commit's gates green
 - Android Java copies between hub and timer (`Danger.java`, parts of `MainActivity.java`): no shared Java module exists
 - `copy-page.mjs` in both timer shells: alike by design
 - check-app LOOK AT: words/presets files without a shape test; `CoinFace.svelte` has 7 fixed colours (the coin's metal); `@testing-library/user-event` is a dev dependency only (tests), not inlined
+
+## Review findings left (reasons; say so in the report)
+
+- Hub-only, older than this branch, not changed here (would change the hub): an empty desktop answer empties the app list and its cache (marked `test.fails` already); the Claude key is removed before the host confirms it kept it; `onProgress` takes host values unchecked; a stored text size outside the steps isn't clamped; the text size's reset is a click-only span (no keyboard)
+- `single.ts` force-close without a name in the pid file: kept, so a copy started by an older version can still be closed
+- `BAR_APPS` (hub bar) repeats the catalog's apps; `HUB_URL` owner SirGoldenTaco vs the hub's `viilima/<repo>` links: ask the user
+- 🔵 left: random timer "+1 min" uncapped; a live log entry can be dropped after 2000 newer ones; IndexedDB connections not closed; a ringing random timer isn't kept over a reload; CSV cells starting with = + - @ not escaped (user's own text, clipboard only); `App.test.ts`: the timer log and alarms are read once per file
 
 ## Open questions for the user
 

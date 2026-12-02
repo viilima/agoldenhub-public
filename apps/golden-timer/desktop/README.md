@@ -14,8 +14,9 @@ aGoldenTimer's Electron main process and preload, which its [Windows](../windows
 
 1. `useHome('aGoldenTimer')`: data in `~/aGolden/aGoldenTimer/Settings` (where 1.3 kept it; Electron's default folder is moved there once).
 2. `claim()`: one copy at a time. Then no spell-check download, Ctrl + / − / 0 to the page.
-3. Windows: the storage of a version before 1.4 (`%APPDATA%` or `%LOCALAPPDATA%\aGoldenTimer.exe\EBWebView`, or `aGoldenTimer.exe.WebView2` beside the `.exe`) is copied into `userData` once, when this version has none, with the address its keys belong to in `page-host.txt`.
+3. Windows: the storage of a version before 1.4 (`%APPDATA%` or `%LOCALAPPDATA%\aGoldenTimer.exe\EBWebView`, or `aGoldenTimer.exe.WebView2` beside the `.exe`) is copied into `userData` once, when this version has none, with the address its keys belong to in `page-host.txt`. The files go to a staging folder first and take their place only once all of them copied, so a locked file leaves nothing behind and the copy is tried again next start.
 4. Once Electron is ready: the `timer` call channel; the page (the shell's `page/`, the [svelte-app](../svelte-app/README.md) build) is served at `http://localhost:47813/` (or `page-host.txt`'s address) and opened there, because the saved `localStorage` belongs to that address. The window keeps running at full speed while hidden (`backgroundThrottling: false`) and may play sound without a click first. Its place, size and the tray switches come from `attachTray` ([@agoldenhub/electron](../../../packages/electron/README.md)); the X hides it to the tray or quits (asking first when Ask before quitting is on).
+5. If any of this fails (or the page can't be opened), a message says why and the app ends: without a window it could neither be used nor shown again.
 
 ## Data on disk
 

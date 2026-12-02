@@ -6,14 +6,16 @@ import { afterAll, expect, test, vi } from 'vitest';
 vi.mock('electron', () => ({ net: {}, protocol: {} }));
 const { isPageHost, servedFile } = await import('../src/serve.js');
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agelectron-serve-'));
+// the served folder inside a folder of the test's own, next to a file it must never answer
+const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'agelectron-serve-'));
+const root = path.join(outer, 'page');
+fs.mkdirSync(root);
 fs.writeFileSync(path.join(root, 'index.html'), '<p>page');
 fs.mkdirSync(path.join(root, '_app'));
 fs.writeFileSync(path.join(root, '_app', 'version.json'), '{}');
 fs.writeFileSync(path.join(path.dirname(root), 'secret.txt'), 'no');
 afterAll(() => {
-	fs.rmSync(root, { recursive: true, force: true });
-	fs.rmSync(path.join(path.dirname(root), 'secret.txt'), { force: true });
+	fs.rmSync(outer, { recursive: true, force: true });
 });
 const HOST = 'localhost:47813';
 
@@ -47,7 +49,9 @@ test('only localhost or 127.0.0.1 with a port can be the page address', () => {
 		'example.com:80',
 		'localhost:47813/x',
 		' localhost:1',
-		'localhost:123456'
+		'localhost:123456',
+		'localhost:99999',
+		'localhost:0'
 	])
 		expect(isPageHost(h), h).toBe(false);
 });

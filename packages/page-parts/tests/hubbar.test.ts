@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { BAR_APPS, HUB_URL } from '../src/hubbar/apps.js';
 import HubBarView from '../src/hubbar/HubBar.svelte';
 import HubBarCard from '../src/hubbar/HubBarCard.svelte';
@@ -11,6 +11,9 @@ beforeEach(() => {
 	vi.useFakeTimers();
 });
 afterEach(() => {
+	// also when a test failed half way: the page shown again, window.open as it was
+	Reflect.deleteProperty(document, 'hidden');
+	vi.restoreAllMocks();
 	vi.useRealTimers();
 });
 
@@ -32,6 +35,7 @@ test('off until turned on; the choice is kept in ag-hubbar', () => {
 test('it moves on to the next app every few seconds, around the list, not while the page is hidden', () => {
 	const bar = new HubBar('aGoldenTimer', () => 0);
 	const stop = bar.start();
+	onTestFinished(stop);
 	const first = bar.current?.name;
 	vi.advanceTimersByTime(ROLL_MS);
 	expect(bar.current?.name).not.toBe(first);
@@ -42,7 +46,6 @@ test('it moves on to the next app every few seconds, around the list, not while 
 	Reflect.deleteProperty(document, 'hidden');
 	for (let i = 0; i < bar.apps.length; i++) bar.next();
 	expect(bar.current?.name).toBe(now);
-	stop();
 });
 
 test('shown: an app, "Get aGoldenHub" to its page, and ✕ hides it; the page leaves room for it', async () => {

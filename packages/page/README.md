@@ -14,7 +14,7 @@ Page code every aGolden page shares that needs the DOM but draws nothing. Compon
 
 ## What belongs here
 
-Code a second aGolden page would otherwise copy: it touches `window`, `document` or `localStorage`, knows no app (no app names, keys or words: those are passed in), and starts nothing when imported. A component goes to svelte-components; a pure helper with no DOM goes to types.
+Code a second aGolden page would otherwise copy: it touches `window`, `document` or `localStorage`, knows no app (no app names, keys or words: those are passed in), and starts nothing when imported, with one exception: `theme` paints the saved theme and follows the system's light/dark the moment it is imported, so the page never shows in the wrong colours. A component goes to svelte-components; a pure helper with no DOM goes to types.
 
 ## Commands
 

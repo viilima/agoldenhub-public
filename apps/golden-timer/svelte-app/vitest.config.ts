@@ -9,6 +9,9 @@ export default defineConfig({
 	test: {
 		include: ['tests/**/*.test.ts'],
 		environment: 'jsdom',
-		setupFiles: ['tests/setup.ts']
+		setupFiles: ['tests/setup.ts'],
+		// a file's first test imports the whole screen again after vi.resetModules(), compiling it cold: with every
+		// workspace's tests at once (the pre-commit hook, CI) that alone took 6 to 10 s, over Vitest's default 5 s
+		testTimeout: 15_000
 	}
 });

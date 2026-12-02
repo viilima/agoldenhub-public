@@ -2,7 +2,7 @@
 // (../windows, ../linux-appimage) calls start(). Importing any other file does nothing by itself.
 import path from 'node:path';
 import os from 'node:os';
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import {
 	attachTray,
 	claim,
@@ -18,7 +18,7 @@ import {
 	trayWritten,
 	useHome
 } from '@agoldenhub/electron';
-import { asString } from '@agoldenhub/types';
+import { asString, errorMessage } from '@agoldenhub/types';
 import { registerCalls } from './calls.js';
 import { bringOverWindows, linuxDone, linuxItems, pageHost, windowsPlaces } from './old-data.js';
 
@@ -76,7 +76,14 @@ function createWindow(pageUrl: string): void {
 			w.hide();
 		} else if (!okToQuit()) e.preventDefault();
 	});
-	void w.loadURL(pageUrl);
+	w.loadURL(pageUrl).catch(cannotStart);
+}
+
+/** Something the start needs failed: without a window the app can't be used (or even shown again), so it says why
+ * and ends, as aGoldenHub does. */
+function cannotStart(e: unknown): void {
+	dialog.showErrorBox(APP, `${APP} couldn't start: ${errorMessage(e)}`);
+	app.exit(1);
 }
 
 /**
@@ -143,6 +150,7 @@ export function start(): boolean {
 			return prepareTray().then(() => {
 				createWindow(pageUrl);
 			});
-		});
+		})
+		.catch(cannotStart);
 	return true;
 }

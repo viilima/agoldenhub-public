@@ -64,12 +64,13 @@ test('the sound list as the earlier app stored it', () => {
 	expect(parseSoundList(today)).toEqual(today);
 });
 
-test('the sound list drops entries without an id or a sound, and anything that is no list', () => {
+test('the sound list drops entries without an id or a data: sound, and anything that is no list', () => {
 	expect(
 		parseSoundList([
 			{ id: 'a', data: 'data:x' },
 			{ id: '', name: 'x', data: 'data:y' },
 			{ id: 'c', name: 'no sound' },
+			{ id: 'd', name: 'elsewhere', data: 'https://example.com/a.mp3' },
 			null,
 			'text',
 			[1]

@@ -58,7 +58,10 @@ export function startSync(): () => void {
 			const step = raiseStep(raised, ringing, wanted);
 			if (step === null) return;
 			raised = step;
-			raise(step).catch(() => undefined);
+			// one that failed is sent again at the next change, as changesOnly does
+			raise(step).catch(() => {
+				if (raised === step) raised = !step;
+			});
 		});
 	});
 }

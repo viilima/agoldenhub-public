@@ -36,46 +36,41 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Button, SettingRow, Switch } from '@agoldenhub/svelte-components';
+	import { isFrench } from '@agoldenhub/page';
+	import { trayTexts } from './trayTexts.js';
 
 	/** `onchange`: after a switch changed (the hub reads its status again) */
 	let { onchange }: { onchange?: () => void } = $props();
 
 	onMount(read);
 
-	const ROWS = [
-		[
-			'min',
-			'Minimize to the system tray',
-			'The minimize button hides the window next to the clock.'
-		],
-		[
-			'close',
-			'Close to the system tray',
-			'The X hides the window instead of quitting; quit from the icon next to the clock.'
-		],
-		['ask', 'Ask before quitting', "The X (when it doesn't close to the tray) and Quit ask first."]
-	] as const;
+	const texts = trayTexts(isFrench);
+	const KEYS: readonly TrayKey[] = ['min', 'close', 'ask'];
 
 	async function change(key: TrayKey, on: boolean): Promise<void> {
+		const was = tray[key];
 		tray[key] = on;
 		try {
 			takeTray(await window.trayOpt?.({ [key]: on }));
-		} catch {}
+		} catch {
+			// the desktop app didn't take it: the switch shows what it still does
+			tray[key] = was;
+		}
 		onchange?.();
 	}
 </script>
 
 <!-- the rows only the desktop app has: its window and tray (attachTray, @agoldenhub/electron, keeps them) -->
 {#if available()}
-	{#each ROWS as [key, title, hint] (key)}
-		<SettingRow line {title} {hint}>
+	{#each KEYS as key (key)}
+		<SettingRow line title={texts[key].title} hint={texts[key].hint}>
 			<Switch bind:checked={() => tray[key], (on) => change(key, on)} />
 		</SettingRow>
 	{/each}
 	{#if appDir}
-		<SettingRow line title="This app's folder" hint={appDir}>
+		<SettingRow line title={texts.folder} hint={appDir}>
 			<Button variant="mini" onclick={() => window.trayOpt?.({ __x: 'appdir', v: 'open' })}>
-				Open
+				{texts.open}
 			</Button>
 		</SettingRow>
 	{/if}

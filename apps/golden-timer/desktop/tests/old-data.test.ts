@@ -13,6 +13,7 @@ beforeEach(() => {
 	dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agtimer-old-'));
 });
 afterEach(() => {
+	vi.restoreAllMocks();
 	fs.rmSync(dir, { recursive: true, force: true });
 });
 const at = (...p: string[]) => path.join(dir, ...p);
@@ -53,6 +54,28 @@ test('Windows: the storage used last is copied in once, with the address its key
 	// never twice
 	fs.rmSync(copied, { recursive: true });
 	expect(bringOverWindows(data, [newer])).toBe('');
+});
+
+test('Windows: a copy that stops at a locked file leaves nothing, and the next start copies it all', () => {
+	const old = at('old');
+	put(path.join(old, '000005.ldb'), 'a');
+	put(path.join(old, '000007.log'), 'b');
+	const data = at('Settings');
+	const copyFileSync = fs.copyFileSync.bind(fs);
+	let copies = 0;
+	const spy = vi.spyOn(fs, 'copyFileSync').mockImplementation((from, to) => {
+		if (++copies === 2) throw new Error('EBUSY: locked');
+		copyFileSync(from, to);
+	});
+	expect(bringOverWindows(data, [old])).toBe('');
+	expect(fs.readdirSync(at('Settings', 'Local Storage'))).toEqual([]);
+	expect(fs.existsSync(at('Settings', NOTE))).toBe(false);
+	spy.mockRestore();
+	expect(bringOverWindows(data, [old])).toBe(old);
+	expect(fs.readdirSync(at('Settings', 'Local Storage', 'leveldb')).sort()).toEqual([
+		'000005.ldb',
+		'000007.log'
+	]);
 });
 
 test('Windows: nothing is copied over storage this version already has, or when there is none', () => {

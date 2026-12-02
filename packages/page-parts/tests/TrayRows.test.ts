@@ -67,6 +67,16 @@ test('what the desktop app answers wins over what was flipped', async () => {
 	await expect.poll(() => toggle('Ask before quitting')).toBeChecked();
 });
 
+test('a change the desktop app could not take is undone', async () => {
+	const trayOpt = desktop();
+	trayOpt.mockRejectedValueOnce(new Error('tray.json not written'));
+	render(TrayRows);
+	await expect.poll(() => toggle('Minimize to the system tray')).toBeChecked();
+	await userEvent.click(toggle('Minimize to the system tray'));
+	expect(trayOpt).toHaveBeenCalledWith({ min: false });
+	await expect.poll(() => toggle('Minimize to the system tray')).toBeChecked();
+});
+
 test('this copy’s folder, with a button that opens it', async () => {
 	const trayOpt = desktop();
 	render(TrayRows);

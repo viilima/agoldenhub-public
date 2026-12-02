@@ -29,14 +29,15 @@ test('the theme picker shows the current theme and sets a new one', async () => 
 
 test('A− / A+ change the text size; the percentage goes back to 100%', async () => {
 	const { container } = render(DisplayRows);
-	const percent = container.querySelector('.text-size .percent');
+	const percent = container.querySelector<HTMLElement>('.text-size .percent');
+	if (!percent) throw new Error('no percentage');
 	expect(percent).toHaveTextContent('100%');
 	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
 	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
 	expect(percent).toHaveTextContent('125%');
 	await userEvent.click(screen.getByRole('button', { name: 'Smaller text' }));
 	expect(percent).toHaveTextContent('110%');
-	if (percent) await userEvent.click(percent);
+	await userEvent.click(percent);
 	expect(textSize.zoom).toBe(1);
 	expect(percent).toHaveTextContent('100%');
 });

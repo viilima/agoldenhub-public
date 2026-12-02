@@ -11,6 +11,7 @@ beforeEach(() => {
 	dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agelectron-home-'));
 });
 afterEach(() => {
+	vi.restoreAllMocks();
 	fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -59,6 +60,31 @@ test('a copy that fails keeps the old folder in use for this run', () => {
 	expect(moveInto([at('old')], at('new'))).toBe(at('old'));
 	expect(fs.existsSync(at('old', 'Preferences'))).toBe(true);
 	expect(fs.existsSync(at('new', MOVED_NOTE))).toBe(false);
+});
+
+test('a copy that stops half way is cleared, and the next start moves everything', () => {
+	put(at('old', 'Preferences'), '{}');
+	put(at('old', 'Local Storage', 'leveldb', '000003.log'), 'timers');
+	vi.spyOn(fs, 'cpSync').mockImplementationOnce((src, dest) => {
+		put(path.join(String(dest), 'Preferences'), '{}');
+		throw new Error('file locked');
+	});
+	expect(moveInto([at('old')], at('new'))).toBe(at('old'));
+	expect(fs.readdirSync(at('new'))).toEqual([]);
+	expect(moveInto([at('old')], at('new'))).toBe(at('new'));
+	expect(fs.readFileSync(at('new', 'Local Storage', 'leveldb', '000003.log'), 'utf8')).toBe(
+		'timers'
+	);
+	expect(fs.existsSync(at('old'))).toBe(false);
+});
+
+test('a copied file of the right size but other bytes keeps the old folder', () => {
+	put(at('old', 'Preferences'), 'abc');
+	vi.spyOn(fs, 'cpSync').mockImplementationOnce((src, dest) => {
+		put(path.join(String(dest), 'Preferences'), 'xyz');
+	});
+	expect(moveInto([at('old')], at('new'))).toBe(at('old'));
+	expect(fs.readFileSync(at('old', 'Preferences'), 'utf8')).toBe('abc');
 });
 
 test("a new folder that can't be made gives ''", () => {

@@ -59,7 +59,7 @@ At run time the app uses `resources/native/aghelper.exe` when packaged, else `na
 
 ## Versions
 
-aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../../package.json). It is what `app.getVersion()` answers. [version.mjs](../../../version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
+aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../package.json). It is what `app.getVersion()` answers. [version.mjs](../../../version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
 
 Bump it in the change that should be released: PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.0.0`). A push to `main` whose version is already released builds nothing. Android's `versionCode` stays the CI run number, so every APK installs over the one before.
 

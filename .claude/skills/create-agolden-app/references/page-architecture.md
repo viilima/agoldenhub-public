@@ -77,7 +77,7 @@ export function canStart(running: number, max: number): boolean {
 Consequences worth holding to:
 
 - `model.ts` never reads the clock, `localStorage`, `window` or state. `now` is a parameter. That is what lets its tests be plain and fast.
-- No user-visible string in markup or logic: it comes from the feature's `texts.ts`, which holds both languages the way [the hub's](../../../../apps/app-store/svelte-app/src/lib/components/setup/texts.ts) does. Logic returns a key or a value, never a sentence.
+- No user-visible string in markup or logic: it comes from the feature's `texts.ts`, which holds both languages the way [the start setup's](../../../../packages/page-parts/src/setup/texts.ts) does. Logic returns a key or a value, never a sentence.
 - Numbers with a meaning (a limit, a delay, a step) are named constants in the data file, not literals in the logic.
 - **Saved data is untrusted data.** It was written by an older version, or by nothing, or the storage was full. `saved.ts` exports the type and one `parse…(value: unknown)` built from the `@agoldenhub/types` guards that returns a valid value or the default, never throws, and drops what it does not understand. Nothing else in the feature touches raw stored values.
 - Data the hosts also read (a list both the page and the main process need) is a JSON file in `static/`, with its type and parser in `contract/`, as the hub does with its catalog.
