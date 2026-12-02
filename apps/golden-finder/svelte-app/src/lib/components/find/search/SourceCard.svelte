@@ -44,7 +44,11 @@
 				/>
 			</div>
 		{/if}
-		<p class="status" role="status">{texts.status(statusOf(run))}</p>
+		{#if running}<p class="status">{texts.status(statusOf(run))}</p>{/if}
+		<!-- announced once per phase: "Searching…", then the final counts -->
+		<p class={running ? 'hidden' : 'status'} role="status">
+			{running ? texts.searching : texts.status(statusOf(run))}
+		</p>
 	{/if}
 </Card>
 
@@ -81,5 +85,13 @@
 		margin: 8px 0 0;
 		font-size: 0.85rem;
 		color: var(--muted);
+	}
+	.hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>

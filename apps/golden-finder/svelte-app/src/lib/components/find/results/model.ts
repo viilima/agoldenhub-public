@@ -78,9 +78,14 @@ export function emptyMessage(
 	return { key: 'none', small, deeper: depth !== 'deep' };
 }
 
-/** Save the best copy by itself at the end? Only when asked to, and only when it is bigger than the input. */
-export const shouldAutoSave = (save: boolean, best: Found | null, inPx: number): best is Found =>
-	save && !!best && isBigger(best, inPx);
+/** Save the best copy by itself at the end? Only when asked to, only when it is bigger than the input, and not when
+ *  it is already saved (or being saved). */
+export const shouldAutoSave = (
+	save: boolean,
+	best: Found | null,
+	inPx: number,
+	known = false
+): best is Found => save && !known && !!best && isBigger(best, inPx);
 
 /** What History keeps of a finished search. */
 export function historyEntryOf(
@@ -107,3 +112,23 @@ export function folderOf(path: string): string {
 
 /** The file name of a saved file's path. */
 export const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? '';
+
+/** Why a save failed, from the desktop app's error code. */
+export type SaveProblem =
+	| { readonly key: 'write' | 'badUrl' | 'tooBig' | 'network' | 'refused' }
+	| { readonly key: 'http'; readonly status: number };
+
+export function saveProblemOf(code: string): SaveProblem {
+	const http = /^http-(\d+)$/.exec(code);
+	if (http) return { key: 'http', status: Number(http[1]) };
+	if (code === 'write') return { key: 'write' };
+	if (code === 'bad-url') return { key: 'badUrl' };
+	if (code === 'too-big') return { key: 'tooBig' };
+	if (code === 'network') return { key: 'network' };
+	return { key: 'refused' };
+}
+
+/** After the desktop app's download failed with `code`, is fetching it the way it was found worth a try? Only when
+ *  the site refused it or couldn't be reached. */
+export const worthRefetching = (code: string): boolean =>
+	code === 'network' || /^http-\d+$/.test(code);

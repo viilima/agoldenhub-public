@@ -14,6 +14,8 @@ export interface FakeSpec {
 	readonly scene: number;
 	/** the enlarged check says it is blown up */
 	readonly soft?: boolean;
+	/** the canvas refuses to make a JPEG of it */
+	readonly noJpeg?: boolean;
 }
 
 export const specText = (spec: FakeSpec): string => JSON.stringify(spec);
@@ -59,13 +61,14 @@ export async function openFake(blob: Blob): Promise<Opened> {
 		w: asNumber(spec.w),
 		h: asNumber(spec.h),
 		scene: asNumber(spec.scene),
-		soft: spec.soft === true
+		soft: spec.soft === true,
+		noJpeg: spec.noJpeg === true
 	};
 	return {
 		w: s.w,
 		h: s.h,
 		mini: () => miniOfSpec(s),
-		jpeg: (long) => `data:image/jpeg;base64,${btoa(`${s.scene}@${long}`)}`,
+		jpeg: (long) => (s.noJpeg ? '' : `data:image/jpeg;base64,${btoa(`${s.scene}@${long}`)}`),
 		enlarged: () => (s.soft ? { e1: 0.2, fall: 0.2, soft: true } : { e1: 2, fall: 2, soft: false }),
 		release: () => {
 			released.count++;

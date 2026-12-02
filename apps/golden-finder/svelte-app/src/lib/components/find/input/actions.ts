@@ -52,18 +52,26 @@ export interface Origin {
 	readonly name?: string;
 }
 
-/** Reads a picture and makes it the one looked up; rejects (with the words to show) when it can't be. */
-export async function setInput(blob: Blob, origin: Origin = {}): Promise<void> {
+/** Reads a picture and makes it the one looked up; rejects (with the words to show) when it can't be. `load`: its
+ *  number (find.beginLoad); a picture overtaken by a newer one while it was read is dropped quietly. */
+export async function setInput(
+	blob: Blob,
+	origin: Origin = {},
+	load = find.beginLoad()
+): Promise<void> {
 	let pic: Opened;
 	try {
 		pic = await pictures.open(blob);
 	} catch {
+		if (!find.isLoad(load)) return;
 		throw new Error(texts.notPicture);
 	}
 	try {
+		if (!find.isLoad(load)) return;
 		if (!bigEnoughToLookUp(pic.w, pic.h)) throw new Error(texts.tooSmall);
 		const fp = fingerprintOf(pic.mini());
-		const send = pic.jpeg(SEND_LONG, SEND_QUALITY);
+		const send = pic.jpeg(SEND_LONG, SEND_QUALITY).split(',')[1] ?? '';
+		if (!send) throw new Error(texts.notPrepared);
 		stop();
 		find.setInput({
 			w: pic.w,
@@ -71,7 +79,7 @@ export async function setInput(blob: Blob, origin: Origin = {}): Promise<void> {
 			fp,
 			thumb: pic.jpeg(THUMB_LONG_SIDE, THUMB_QUALITY),
 			small: pic.jpeg(SMALL_LONG, THUMB_QUALITY),
-			b64: send.split(',')[1] ?? '',
+			b64: send,
 			url: origin.url ?? '',
 			page: origin.page ?? '',
 			name: origin.name ?? '',
@@ -98,12 +106,14 @@ async function bigOnPage(g: Grabbed & { ok: true }): Promise<boolean> {
 }
 
 /** The picture behind a link: a known bigger version of the address first, else the address; when it is a page, the
- *  first big enough picture on it. */
+ *  first big enough picture on it. Stops (null) once load `load` is overtaken. */
 async function pictureAt(
-	link: string
+	link: string,
+	load: number
 ): Promise<{ g: Grabbed & { ok: true }; url: string; page: string } | null> {
 	for (const v of upgrades(link)) {
 		const r = await grab({ url: v, max: LINK_GRAB_MAX });
+		if (!find.isLoad(load)) return null;
 		const kind = linkAnswerKind(r, v, link);
 		if (r.ok && kind === 'picture') return { g: r, url: r.url || v, page: '' };
 		if (r.ok && kind === 'page') {
@@ -111,6 +121,7 @@ async function pictureAt(
 			const html = new TextDecoder().decode(r.bytes.subarray(0, LINK_HTML_MAX));
 			for (const c of pageImages(html, page, LINK_PAGE_PICTURES)) {
 				const g = await grab({ url: c.url, max: LINK_GRAB_MAX, referer: page });
+				if (!find.isLoad(load)) return null;
 				if (g.ok && g.type.startsWith('image/') && (await bigOnPage(g))) {
 					return { g, url: g.url || c.url, page };
 				}
@@ -120,15 +131,22 @@ async function pictureAt(
 	return null;
 }
 
-/** Takes the picture a link points to (or shows). */
+/** Takes the picture a link points to (or shows). A picture brought in meanwhile wins: this one is then dropped. */
 export async function setInputFromLink(text: string): Promise<void> {
 	const link = linkIn(text);
 	if (!link) throw new Error(texts.notLink);
-	toast.show(texts.opening, OPENING_MS);
-	const found = await pictureAt(link);
-	toast.close();
-	if (!found) throw new Error(texts.noPictureAtLink);
-	await setInput(blobOf(found.g), { url: found.url, page: found.page, name: nameOfUrl(found.url) });
+	const load = find.beginLinkLoad();
+	try {
+		toast.show(texts.opening, OPENING_MS);
+		const found = await pictureAt(link, load);
+		if (!find.isLoad(load)) return;
+		toast.close();
+		if (!found) throw new Error(texts.noPictureAtLink);
+		const origin = { url: found.url, page: found.page, name: nameOfUrl(found.url) };
+		await setInput(blobOf(found.g), origin, load);
+	} finally {
+		find.endLinkLoad(load);
+	}
 }
 
 /** The chosen file (from Choose a picture). */
@@ -138,8 +156,9 @@ export function chooseFile(file: File | undefined): Promise<void> {
 	});
 }
 
-/** The link field's Find (or Enter). */
+/** The link field's Find (or Enter); nothing while a link loads. */
 export function goLink(): Promise<void> {
+	if (find.loading) return Promise.resolve();
 	return guarded(() => setInputFromLink(find.link));
 }
 

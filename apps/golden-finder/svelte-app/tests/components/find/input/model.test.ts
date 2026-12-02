@@ -26,6 +26,14 @@ test('a picture file by its type; by its name only for drops', () => {
 	expect(pictureFileOf([file('a.txt', '')], true)).toBe(null);
 });
 
+test('a link at the end of a sentence loses the punctuation', () => {
+	expect([
+		linkIn('Look at https://e.com/a.jpg.'),
+		linkIn('(see https://e.com/b?x=1)!'),
+		linkIn('[https://e.com/c],')
+	]).toEqual(['https://e.com/a.jpg', 'https://e.com/b?x=1', 'https://e.com/c']);
+});
+
 test('the first link in a text; none', () => {
 	expect([linkIn('see https://e.com/a.jpg here'), linkIn('nothing')]).toEqual([
 		'https://e.com/a.jpg',

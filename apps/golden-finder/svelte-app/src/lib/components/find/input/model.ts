@@ -5,6 +5,7 @@ import { fmtMP, fmtSize, type SizeUnits } from '#lib/match/index.js';
 import type { Input } from '../types.js';
 import {
 	LINK_IN_TEXT,
+	LINK_TAIL,
 	LINK_MIN_PX,
 	MIN_INPUT_PX,
 	NAME_SHOWN_MAX,
@@ -23,8 +24,9 @@ export function pictureFileOf<F extends { type: string; name: string }>(
 	return null;
 }
 
-/** The first web address in a text, or null. */
-export const linkIn = (text: string): string | null => LINK_IN_TEXT.exec(text)?.[0] ?? null;
+/** The first web address in a text (without the punctuation of the sentence around it), or null. */
+export const linkIn = (text: string): string | null =>
+	LINK_IN_TEXT.exec(text)?.[0].replace(LINK_TAIL, '') ?? null;
 
 /** A pasted text taken as a link: only when it is nothing but one. */
 export const pastedLink = (text: string): string | null =>

@@ -77,8 +77,11 @@ describe('needsPost', () => {
 			needsPost(true, answer([], { blocked: true }), true),
 			needsPost(true, answer([], { ok: false }), true),
 			needsPost(true, answer([]), false),
-			needsPost(true, null, true)
+			needsPost(true, null, false)
 		]).toEqual([false, false, false, false]);
+	});
+	test('the link search failed (its call threw) while the search runs: the picture is sent', () => {
+		expect(needsPost(true, null, true)).toBe(true);
 	});
 });
 
@@ -209,7 +212,7 @@ describe('bigEnough', () => {
 describe('chips', () => {
 	test('addresses found: ok with the counts', () => {
 		const chip = chipOf(answer(['a']), 2, 1);
-		expect([chip.state, chip.note && texts.note(chip.note)]).toEqual(['ok', '2 pictures, 1 pages']);
+		expect([chip.state, chip.note && texts.note(chip.note)]).toEqual(['ok', '2 pictures, 1 page']);
 	});
 	test('a robot check: ask', () => {
 		expect(chipOf(answer([], { blocked: true }), 3, 0)).toEqual({
@@ -241,6 +244,20 @@ describe('chips', () => {
 });
 
 describe('progress and status', () => {
+	test('one of a kind is said in the singular', () => {
+		const one = {
+			on: false,
+			stopped: false,
+			enginesLeft: 0,
+			doneImgs: 1,
+			donePages: 1,
+			found: [1]
+		};
+		expect(texts.status(statusOf(one))).toBe(
+			'Done. 1 picture checked, 1 page opened · 1 copy found.'
+		);
+		expect(texts.note({ key: 'counts', pictures: 1, pages: 2 })).toBe('1 picture, 2 pages');
+	});
 	test('a sliver while only the engines are asked', () => {
 		expect(progressPct(0, 50, 2, lim)).toBe(4);
 	});

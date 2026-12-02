@@ -19,6 +19,8 @@ export const LINK_HTML_MAX = 3e6;
 export const PICTURE_NAME = /\.(jpe?g|png|webp|gif|avif|bmp)$/i;
 /** the first web address in a text */
 export const LINK_IN_TEXT = /https?:\/\/[^\s<>"']+/;
+/** punctuation ending a sentence after a link, not part of it */
+export const LINK_TAIL = /[.,;:!?)\]]+$/;
 /** a pasted text that is only a web address */
 export const ONLY_LINK = /^https?:\/\/\S+$/;
 /** a text holding a web address somewhere */

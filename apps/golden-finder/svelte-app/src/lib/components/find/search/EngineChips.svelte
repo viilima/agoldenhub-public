@@ -29,6 +29,9 @@
 						size="small"
 						variant="ghost"
 						title={texts.openTitle}
+						aria-label={chip.state === 'ask'
+							? texts.openToAnswerLabel(optionTexts.engines[id].name)
+							: texts.openLabel(optionTexts.engines[id].name)}
 						onclick={() => {
 							showEngine(id);
 						}}
@@ -39,6 +42,7 @@
 						<Button
 							size="small"
 							variant="ghost"
+							aria-label={texts.retryLabel(optionTexts.engines[id].name)}
 							onclick={() => {
 								retry(id);
 							}}

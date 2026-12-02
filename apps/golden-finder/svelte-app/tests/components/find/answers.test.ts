@@ -56,7 +56,7 @@ test('a saved file; the clipboard keeps only a data: picture', () => {
 		path: '/a/b.jpg',
 		name: 'b.jpg'
 	});
-	expect(savedFileOf(null)).toEqual({ path: '', name: '' });
+	expect([savedFileOf(null), savedFileOf({ path: '', name: 'x.jpg' })]).toEqual([null, null]);
 	expect(clipOf({ image: 'https://e.com/a.png', text: 't' })).toEqual({ image: '', text: 't' });
 	expect(clipOf({ image: 'data:image/png;base64,AA' }).image).toBe('data:image/png;base64,AA');
 });

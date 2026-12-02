@@ -84,10 +84,22 @@ describe('before a picture', () => {
 			expect(toast.message).toBe("That doesn't look like a link.");
 		});
 		toast.close();
-		await fireEvent.click(screen.getByRole('button', { name: 'Look up this link' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Find this link' }));
 		await vi.waitFor(() => {
 			expect(toast.shown).toBe(true);
 		});
+	});
+
+	test('while a link loads, its Find is off and Enter does nothing', async () => {
+		const call = fakeHost();
+		call.mockImplementation(() => new Promise<unknown>(() => undefined));
+		render(FindTab);
+		const field = screen.getByRole('textbox', { name: "The picture's link" });
+		await fireEvent.input(field, { target: { value: 'https://e.com/a.jpg' } });
+		await fireEvent.keyDown(field, { key: 'Enter' });
+		expect(screen.getByRole('button', { name: 'Find this link' })).toBeDisabled();
+		await fireEvent.keyDown(field, { key: 'Enter' });
+		expect(callsOf(call, 'grab')).toHaveLength(1);
 	});
 
 	test('a picture dropped on the page is taken', async () => {
@@ -116,9 +128,12 @@ describe('the picture and its search', () => {
 		run.enginesLeft = 1;
 		render(FindTab);
 		expect(screen.getByText('Asking the search engines… 0 copies found')).toBeInTheDocument();
+		expect(screen.getByRole('status')).toHaveTextContent('Searching…');
 		await fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
 		expect(screen.getByRole('button', { name: 'Search again' })).toBeInTheDocument();
-		expect(screen.getByText('Stopped. 0 pictures checked · 0 copies found.')).toBeInTheDocument();
+		expect(screen.getByRole('status')).toHaveTextContent(
+			'Stopped. 0 pictures checked · 0 copies found.'
+		);
 	});
 
 	test("an engine's chip: what it gave, Open shows its window, Retry asks again", async () => {
@@ -127,8 +142,8 @@ describe('the picture and its search', () => {
 		run.setChip('bing', { state: 'bad', note: { key: 'refused', status: 403 } });
 		render(FindTab);
 		expect(screen.getByText('refused the search (error 403)')).toBeInTheDocument();
-		await fireEvent.click(screen.getByRole('button', { name: 'Open' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+		await fireEvent.click(screen.getByRole('button', { name: "Open Bing's results" }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Retry Bing' }));
 		expect(callsOf(call, 'engineShow')).toEqual([{ engine: 'bing' }]);
 		const jobs = callsOf(call, 'engineSearch');
 		expect([jobs.length, jobs[0]?.engine, 'post' in (jobs[0] ?? {})]).toEqual([1, 'bing', true]);
@@ -172,7 +187,10 @@ describe('the copies found', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Save it' }));
 		await fireEvent.click(await screen.findByRole('button', { name: 'Show in folder' }));
 		expect(callsOf(call, 'showPath')).toEqual([{ path: '/p/x.jpg' }]);
-		expect(screen.getAllByRole('button', { name: 'Saved ✓' })).toHaveLength(2);
+		expect(screen.getByRole('button', { name: 'Saved ✓' })).toBeDisabled();
+		expect(
+			screen.getByRole('button', { name: 'Saved ✓: 2000 × 2000 from i.example.com' })
+		).toBeDisabled();
 	});
 
 	test('a copy shown large, and closed again', async () => {

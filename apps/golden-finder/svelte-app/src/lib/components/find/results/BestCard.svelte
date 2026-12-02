@@ -50,7 +50,11 @@
 			<div class="kv">{facts}</div>
 			{#if view.note}<p class="hint">{texts.bestNote[view.note]}</p>{/if}
 			<div class="row">
-				<Button variant="gold" onclick={() => void save(best)}>
+				<Button
+					variant="gold"
+					disabled={!!saved || !!find.saving[best.url]}
+					onclick={() => void save(best)}
+				>
 					{saved ? texts.saved : texts.saveIt}
 				</Button>
 				{#if saved}

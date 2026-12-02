@@ -65,6 +65,13 @@ describe('setInput', () => {
 		expect([find.input, released.count]).toEqual([null, 1]);
 	});
 
+	test('a picture the canvas makes no JPEG of is refused, not sent empty', async () => {
+		await expect(setInput(pictureFile({ ...spec, noJpeg: true }))).rejects.toThrow(
+			"That picture couldn't be prepared for the search engines."
+		);
+		expect(find.input).toBe(null);
+	});
+
 	test('with "Start searching right away" on, the search starts', async () => {
 		fakeHost({ engineSearch: () => ({ ok: true, urls: [] }) });
 		options.set('auto', true);
@@ -103,6 +110,40 @@ describe('setInputFromLink', () => {
 		await setInputFromLink(page);
 		expect(find.input).toEqual(expect.objectContaining({ url: good, page }));
 		expect(callsOf(call, 'grab').at(-1)).toEqual(expect.objectContaining({ referer: page }));
+	});
+
+	test('a slow link answering after a drop leaves the dropped picture, and starts no search for it', async () => {
+		const url = 'https://cdn.example.com/slow.jpg';
+		let answer: (v: unknown) => void = () => undefined;
+		const call = fakeHost({ engineSearch: () => ({ ok: true, urls: [] }) });
+		call.mockImplementation((name: string) =>
+			name === 'grab'
+				? new Promise<unknown>((resolve) => {
+						answer = resolve;
+					})
+				: Promise.resolve({})
+		);
+		options.set('auto', true);
+		options.setEngine('google', true);
+		const slow = setInputFromLink(url);
+		expect(find.loading).toBe(true);
+		await dropped(transfer([pictureFile({ w: 800, h: 800, scene: 2 }, 'dropped.png')]));
+		const run = find.run;
+		answer(grabbedPicture(spec, url));
+		await slow;
+		expect([find.input?.name, find.run, find.loading]).toEqual(['dropped.png', run, false]);
+	});
+
+	test('a link loads: loading meanwhile, not after', async () => {
+		const url = 'https://cdn.example.com/x.jpg';
+		fakeHost({ grab: () => grabbedPicture(spec, url) });
+		const loading = setInputFromLink(url);
+		expect(find.loading).toBe(true);
+		await loading;
+		expect(find.loading).toBe(false);
+		fakeHost({ grab: () => ({ ok: false }) });
+		await expect(setInputFromLink(url)).rejects.toThrow();
+		expect(find.loading).toBe(false);
 	});
 
 	test('a link with no picture behind it says to save and drop it instead', async () => {
