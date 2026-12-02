@@ -1,9 +1,12 @@
 // The words of My speakers and Settings → Speakers, English and French. Data only.
+import type { ClaudeErrorCode } from '@agoldenhub/page';
 import { isFrench } from '#lib/state/language.js';
 import type { LimitedKey } from './presets.js';
 import type { Speaker } from './saved.js';
 
 type Confidence = NonNullable<Speaker['confidence']>;
+/** why Claude gave no answer, other than an HTTP status (claudeFailed / claudeReason) */
+type ClaudeWordedCode = Exclude<ClaudeErrorCode, `http:${number}`>;
 
 const en = {
 	heading: 'My speakers',
@@ -20,6 +23,17 @@ const en = {
 	found: (name: string) =>
 		`Found ${name}. Check the numbers against the box or manual: shops don't always list them right. Edit specs fixes any of them.`,
 	unreadable: "Claude's answer couldn't be read. Try again, or add them by hand.",
+	claudeErrors: {
+		'no-key': 'Add your Claude API key in the Settings tab first (or use Add by hand).',
+		offline: "Couldn't reach Claude. Check the internet connection.",
+		'bad-key': "That Claude API key isn't accepted. Check it in Settings → Claude.",
+		busy: 'Claude is busy right now. Try again in a minute.',
+		unreadable: "Claude's answer couldn't be read. Try again, or add them by hand."
+	} satisfies Record<ClaudeWordedCode, string>,
+	/** another HTTP status, with no reason given */
+	claudeFailed: (status: string) => `Claude couldn't answer (${status}).`,
+	/** the API's own reason (in English) */
+	claudeReason: (reason: string) => `${reason}`,
 	notFound: (name: string) =>
 		`No specs were found for “${name}”. Check the brand and model, or add them by hand.`,
 	inUse: ' · in use',
@@ -117,6 +131,16 @@ const fr: typeof en = {
 	found: (name: string) =>
 		`${name} trouvées. Vérifiez les chiffres sur la boîte ou le manuel : les boutiques se trompent parfois. Modifier corrige n'importe lequel.`,
 	unreadable: "La réponse de Claude n'a pas pu être lue. Réessayez, ou ajoutez-les à la main.",
+	claudeErrors: {
+		'no-key':
+			"Ajoutez d'abord votre clé d'API Claude dans l'onglet Réglages (ou utilisez Ajouter à la main).",
+		offline: 'Impossible de joindre Claude. Vérifiez la connexion internet.',
+		'bad-key': "Cette clé d'API Claude n'est pas acceptée. Vérifiez-la dans Réglages → Claude.",
+		busy: 'Claude est occupé en ce moment. Réessayez dans une minute.',
+		unreadable: "La réponse de Claude n'a pas pu être lue. Réessayez, ou ajoutez-les à la main."
+	},
+	claudeFailed: (status: string) => `Claude n'a pas pu répondre (${status}).`,
+	claudeReason: (reason: string) => `Claude n'a pas pu répondre : ${reason}`,
 	notFound: (name: string) =>
 		`Aucune caractéristique trouvée pour « ${name} ». Vérifiez la marque et le modèle, ou ajoutez-les à la main.`,
 	inUse: ' · utilisées',

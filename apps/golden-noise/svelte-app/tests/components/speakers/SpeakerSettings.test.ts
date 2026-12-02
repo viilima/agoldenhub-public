@@ -148,3 +148,13 @@ test('inside the start setup, the cards leave their headings out', async () => {
 	expect(tl.screen.queryByText('Speakers')).not.toBeInTheDocument();
 	expect(tl.screen.queryByText('Claude')).not.toBeInTheDocument();
 });
+
+test('in French, the Claude card is in French too', async () => {
+	document.documentElement.lang = 'fr';
+	try {
+		await show();
+		expect(tl.screen.getByPlaceholderText("Clé d'API Claude (sk-ant-…)")).toBeInTheDocument();
+	} finally {
+		document.documentElement.lang = '';
+	}
+});

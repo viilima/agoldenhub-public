@@ -18,6 +18,8 @@ export {
 export {
 	type Claude,
 	type ClaudeAnswer,
+	ClaudeError,
+	type ClaudeErrorCode,
 	type ClaudeHttpRequest,
 	type ClaudeHttpResponse,
 	type ClaudeOptions,
@@ -27,7 +29,12 @@ export {
 	claude,
 	fetchTransport
 } from './claude.js';
-export { ClaudeKey, type ClaudeKeyStore, localKeyStore } from './claude-key.svelte.js';
+export {
+	ClaudeKey,
+	type ClaudeKeyStatus,
+	type ClaudeKeyStore,
+	localKeyStore
+} from './claude-key.svelte.js';
 export {
 	type AndroidDanger,
 	type DangerAction,

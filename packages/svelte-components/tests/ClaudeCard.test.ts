@@ -2,6 +2,7 @@ import { ClaudeKey, localKeyStore } from '@agoldenhub/page';
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { claudeTexts } from '../src/claude-texts.js';
 import ClaudeCard from '../src/ClaudeCard.svelte';
 import { text } from './snippets.js';
 
@@ -51,4 +52,14 @@ test('a key from a store that answers later fills the field then', async () => {
 	await vi.waitFor(() => {
 		expect(field()).toHaveValue('sk-host');
 	});
+});
+
+test('in French: its words, and the line under the field from the key’s status', async () => {
+	const claudeKey = new ClaudeKey(localKeyStore(STORAGE_KEY));
+	render(ClaudeCard, { props: { claudeKey, texts: claudeTexts(true) } });
+	const french = screen.getByPlaceholderText("Clé d'API Claude (sk-ant-…)");
+	await userEvent.type(french, 'sk-3');
+	french.blur();
+	expect(screen.getByText('Clé enregistrée.')).toBeInTheDocument();
+	expect(screen.getByText(/^Pour utiliser Claude ici/)).toBeInTheDocument();
 });

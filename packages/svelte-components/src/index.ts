@@ -3,6 +3,7 @@ export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as ClaudeCard } from './ClaudeCard.svelte';
 export { default as ClaudeKeyField } from './ClaudeKeyField.svelte';
+export { claudeTexts, type ClaudeTexts } from './claude-texts.js';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { DangerCard } from './danger.svelte.js';
 export { type DangerTexts, dangerTexts } from './danger-texts.js';

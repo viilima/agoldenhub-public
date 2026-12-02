@@ -1,22 +1,26 @@
 <script lang="ts">
 	import type { ClaudeKey } from '@agoldenhub/page';
 	import { untrack } from 'svelte';
+	import { claudeTexts, type ClaudeTexts } from './claude-texts.js';
 
-	let { claudeKey }: { claudeKey: ClaudeKey } = $props();
+	interface Props {
+		claudeKey: ClaudeKey;
+		/** its words (`claudeTexts(french)`): English by default */
+		texts?: ClaudeTexts;
+	}
+
+	let { claudeKey, texts = claudeTexts(false) }: Props = $props();
 
 	// set once, when the key is there (at once, or when its store answers): the field keeps what was typed, while the
 	// saved key is the trimmed text
 	const storedKey = $derived(claudeKey.isLoaded ? untrack(() => claudeKey.value) : '');
-
-	const INTRO =
-		'To use Claude here, paste an API key from your own Claude Console account (console.anthropic.com). It stays on this device and is only sent to Anthropic; each answer costs a few cents on your account.';
 </script>
 
-<div class="intro">{INTRO}</div>
+<div class="intro">{texts.intro}</div>
 <div class="row">
 	<input
 		type="password"
-		placeholder="Claude API key (sk-ant-…)"
+		placeholder={texts.placeholder}
 		autocomplete="off"
 		value={storedKey}
 		onchange={(event) => {
@@ -24,7 +28,7 @@
 		}}
 	/>
 </div>
-<div class="message">{claudeKey.message}</div>
+<div class="message">{texts.status[claudeKey.status]}</div>
 
 <style>
 	.intro {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { type ClaudeTransport, claude } from '../src/claude.js';
+import { ClaudeError, type ClaudeTransport, claude } from '../src/claude.js';
 import { ClaudeKey, localKeyStore } from '../src/claude-key.svelte.js';
 
 const claudeKey = new ClaudeKey(localKeyStore('test.claude.key'));
@@ -187,6 +187,47 @@ describe('AGC.ask', () => {
 	])('other errors: the reason given (%j)', async (body, message) => {
 		respond(400, body);
 		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+	});
+});
+
+describe('error codes, for an app’s own words', () => {
+	const failing = (transport: ClaudeTransport, key = 'sk-x') =>
+		claude({ key: { value: key }, transport });
+	const status = (n: number, body: unknown = null) =>
+		failing(() => Promise.resolve({ status: n, body }));
+	/** what ask() threw, with its code and the API's reason */
+	const thrown = async (ai: ReturnType<typeof claude>) => {
+		const error: unknown = await ai.ask('app', {}).catch((e: unknown) => e);
+		return error instanceof ClaudeError ? { code: error.code, reason: error.reason } : error;
+	};
+
+	test.each([
+		['no key', failing(() => Promise.resolve({ status: 200, body: null }), ''), 'no-key'],
+		['no connection', failing(() => Promise.reject(new Error('gone'))), 'offline'],
+		['401', status(401), 'bad-key'],
+		['429', status(429), 'busy'],
+		['529', status(529), 'busy'],
+		['500', status(500), 'http:500']
+	])('%s: %s', async (_what, ai, code) => {
+		expect(await thrown(ai)).toEqual({ code, reason: '' });
+	});
+
+	test('another status keeps the API’s own reason', async () => {
+		expect(await thrown(status(400, { error: { message: 'max_tokens too big' } }))).toEqual({
+			code: 'http:400',
+			reason: 'max_tokens too big'
+		});
+	});
+
+	test('a tool input that isn’t there: unreadable', () => {
+		const ai = failing(() => Promise.resolve({ status: 200, body: null }));
+		let code = '';
+		try {
+			ai.tool({ content: [] });
+		} catch (e) {
+			if (e instanceof ClaudeError) code = e.code;
+		}
+		expect(code).toBe('unreadable');
 	});
 });
 

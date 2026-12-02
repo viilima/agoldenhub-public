@@ -32,6 +32,16 @@ describe('in localStorage (localKeyStore)', () => {
 		expect(key.message).toBe('Key saved.');
 	});
 
+	test('the line under the field is also a status the field can put in its own words', () => {
+		const key = load();
+		const seen = [key.status];
+		key.save('sk-2');
+		seen.push(key.status);
+		key.save('');
+		seen.push(key.status);
+		expect(seen).toEqual(['', 'saved', 'removed']);
+	});
+
 	test('saving nothing removes the key', () => {
 		localStorage.setItem(STORAGE_KEY, 'sk-1');
 		const key = load();
@@ -88,5 +98,6 @@ describe('a store that has to ask first (the host)', () => {
 		await vi.waitFor(() => {
 			expect(key.message).toBe("The key couldn't be saved.");
 		});
+		expect(key.status).toBe('saveFailed');
 	});
 });

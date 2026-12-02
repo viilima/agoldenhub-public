@@ -18,10 +18,20 @@ export const localKeyStore = (storageKey: string): ClaudeKeyStore => ({
 	}
 });
 
+/** what the line under the key field says: saved, removed, couldn't be saved, or nothing */
+export type ClaudeKeyStatus = 'saved' | 'removed' | 'saveFailed' | '';
+
+const ENGLISH: Record<ClaudeKeyStatus, string> = {
+	saved: 'Key saved.',
+	removed: 'Key removed.',
+	saveFailed: "The key couldn't be saved.",
+	'': ''
+};
+
 export class ClaudeKey {
 	value = $state('');
-	/** the line under the key field */
-	message = $state('');
+	/** the line under the key field, as a key the field puts in words (ClaudeKeyField's texts) */
+	status = $state<ClaudeKeyStatus>('');
 	/** false until the store has answered (at once for a store that answers right away) */
 	isLoaded = $state(false);
 	#store: ClaudeKeyStore;
@@ -42,21 +52,26 @@ export class ClaudeKey {
 			);
 	}
 
+	/** the line under the key field in English */
+	get message(): string {
+		return ENGLISH[this.status];
+	}
+
 	#receive(key: string): void {
 		this.isLoaded = true;
 		// a key typed before the store answered wins
 		if (this.#typed) return;
 		this.value = key;
-		this.message = key ? 'Key saved.' : '';
+		this.status = key ? 'saved' : '';
 	}
 
 	/** keeps what was typed (trimmed; empty removes the key) */
 	save(typed: string): void {
 		this.#typed = true;
 		this.value = typed.trim();
-		this.message = this.value ? 'Key saved.' : 'Key removed.';
+		this.status = this.value ? 'saved' : 'removed';
 		Promise.resolve(this.#store.save(this.value)).catch(() => {
-			this.message = "The key couldn't be saved.";
+			this.status = 'saveFailed';
 		});
 	}
 }

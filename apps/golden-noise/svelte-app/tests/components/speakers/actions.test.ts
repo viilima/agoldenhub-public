@@ -1,6 +1,6 @@
 import type { DesktopHost } from '@agoldenhub/page';
 import { isRecord } from '@agoldenhub/types';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { LIMITED_KEYS } from '#lib/components/speakers/presets.js';
 import type { Speaker } from '#lib/components/speakers/saved.js';
 
@@ -192,6 +192,54 @@ test('a refused key shows Claude’s reason', async () => {
 	await lookUp('MEVOSTO DS19');
 	expect(lookup.message).toBe("That Claude API key isn't accepted. Check it in Settings → Claude.");
 	expect(lookup.busy).toBe(false);
+});
+
+describe('Claude’s errors in the page’s language', () => {
+	afterEach(() => {
+		document.documentElement.lang = '';
+	});
+	/** the desktop app, the vault holding a key, Claude answering `status` with `body` */
+	const refusing = (status: number, body: unknown = {}) => {
+		window.HUBW = {
+			call: (name) =>
+				Promise.resolve(
+					name === 'vaultGet' ? { value: 'sk-test' } : { status, body: JSON.stringify(body) }
+				)
+		};
+	};
+
+	test.each([
+		[401, {}, "Cette clé d'API Claude n'est pas acceptée. Vérifiez-la dans Réglages → Claude."],
+		[529, {}, 'Claude est occupé en ce moment. Réessayez dans une minute.'],
+		[500, null, "Claude n'a pas pu répondre (500)."],
+		[400, { error: { message: 'bad model' } }, "Claude n'a pas pu répondre : bad model"]
+	])('in French, status %d', async (status, body, message) => {
+		document.documentElement.lang = 'fr';
+		refusing(status, body);
+		const { lookUp, lookup } = await loadWithKey();
+		await lookUp('MEVOSTO DS19');
+		expect(lookup.message).toBe(message);
+	});
+
+	test('in English, an API reason reads as before', async () => {
+		refusing(400, { error: { message: 'bad model' } });
+		const { lookUp, lookup } = await loadWithKey();
+		await lookUp('MEVOSTO DS19');
+		expect(lookup.message).toBe('bad model');
+	});
+
+	test('no connection, in French', async () => {
+		document.documentElement.lang = 'fr';
+		window.HUBW = {
+			call: (name) =>
+				name === 'vaultGet'
+					? Promise.resolve({ value: 'sk-test' })
+					: Promise.reject(new Error('gone'))
+		};
+		const { lookUp, lookup } = await loadWithKey();
+		await lookUp('MEVOSTO DS19');
+		expect(lookup.message).toBe('Impossible de joindre Claude. Vérifiez la connexion internet.');
+	});
 });
 
 test('"Look up again" replaces the same speakers, leaving the ones in use alone', async () => {

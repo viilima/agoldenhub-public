@@ -1,6 +1,6 @@
 // My speakers: look them up with Claude (through the host), add them by hand, use, edit, remove; the holds.
-import { claude } from '@agoldenhub/page';
-import { asNumber, asString, errorMessage, isRecord } from '@agoldenhub/types';
+import { claude, ClaudeError } from '@agoldenhub/page';
+import { asNumber, asString, errorMessage, isKeyOf, isRecord } from '@agoldenhub/types';
 import { call } from '#lib/bridge.js';
 import { holdToSpeakers } from '#lib/components/sound/actions.js';
 import { speakers, toast } from '#lib/state/index.js';
@@ -31,6 +31,14 @@ async function hostTransport({
 }
 
 const newId = (now: number): string => now.toString(36);
+
+/** why the lookup failed, in this page's language (Claude's errors by their code) */
+function failure(error: unknown): string {
+	if (!(error instanceof ClaudeError)) return errorMessage(error);
+	const { code, reason } = error;
+	if (isKeyOf(texts.claudeErrors, code)) return texts.claudeErrors[code];
+	return reason ? texts.claudeReason(reason) : texts.claudeFailed(code.replace(/^http:/, ''));
+}
 
 /** looks `name` up on the web (into an existing speaker: "Look up again") */
 export async function lookUp(
@@ -73,7 +81,7 @@ export async function lookUp(
 		lookup.message = texts.found(speaker.name);
 		holdToSpeakers();
 	} catch (error) {
-		lookup.message = errorMessage(error);
+		lookup.message = failure(error);
 	} finally {
 		lookup.busy = false;
 	}

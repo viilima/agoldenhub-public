@@ -1,0 +1,34 @@
+// The words of the Claude card and its key field (ClaudeCard, ClaudeKeyField), in English and French (the app picks
+// the language).
+import type { ClaudeKeyStatus } from '@agoldenhub/page';
+
+const ENGLISH = {
+	heading: 'Claude',
+	intro:
+		'To use Claude here, paste an API key from your own Claude Console account (console.anthropic.com). It stays on this device and is only sent to Anthropic; each answer costs a few cents on your account.',
+	placeholder: 'Claude API key (sk-ant-…)',
+	/** the line under the field, for each ClaudeKey status */
+	status: {
+		saved: 'Key saved.',
+		removed: 'Key removed.',
+		saveFailed: "The key couldn't be saved.",
+		'': ''
+	} satisfies Record<ClaudeKeyStatus, string>
+};
+
+const FRENCH: typeof ENGLISH = {
+	heading: 'Claude',
+	intro:
+		"Pour utiliser Claude ici, collez une clé d'API de votre propre compte Claude Console (console.anthropic.com). Elle reste sur cet appareil et n'est envoyée qu'à Anthropic ; chaque réponse coûte quelques centimes sur votre compte.",
+	placeholder: "Clé d'API Claude (sk-ant-…)",
+	status: {
+		saved: 'Clé enregistrée.',
+		removed: 'Clé retirée.',
+		saveFailed: "La clé n'a pas pu être enregistrée.",
+		'': ''
+	}
+};
+
+export type ClaudeTexts = typeof ENGLISH;
+
+export const claudeTexts = (french: boolean): ClaudeTexts => (french ? FRENCH : ENGLISH);

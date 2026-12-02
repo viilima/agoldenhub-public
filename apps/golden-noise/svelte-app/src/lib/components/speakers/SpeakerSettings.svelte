@@ -1,7 +1,15 @@
 <script lang="ts">
 	// Settings → Speakers (bass safety, keeping Randomize / Nudge safe, the per-setting holds) and Settings → Claude
 	// (the shared key card, with the lookup's model). Everything starts off.
-	import { ClaudeCard, SettingRow, Switch, Button, Card } from '@agoldenhub/svelte-components';
+	import {
+		ClaudeCard,
+		claudeTexts,
+		SettingRow,
+		Switch,
+		Button,
+		Card
+	} from '@agoldenhub/svelte-components';
+	import { isFrench } from '#lib/state/language.js';
 	import { speakers } from '#lib/state/index.js';
 	import { setAllHolds, setHold } from './actions.js';
 	import { claudeKey } from './key.js';
@@ -67,7 +75,7 @@
 	{/if}
 </Card>
 
-<ClaudeCard claudeKey={claudeKey()} {heading}>
+<ClaudeCard claudeKey={claudeKey()} {heading} texts={claudeTexts(isFrench)}>
 	<SettingRow title={texts.model}>
 		<select
 			class="field"

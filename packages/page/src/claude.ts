@@ -1,12 +1,34 @@
 /* Claude for an app, with the user's own Claude API key (console.anthropic.com). The key is sent only to
  * api.anthropic.com. `claude({ key, transport? })` gives:
  *   ready()             is there a key?
- *   ask(app, request)   one Messages API request -> the answer (JSON); throws with a readable message
+ *   ask(app, request)   one Messages API request -> the answer (JSON); throws a ClaudeError: English words in
+ *                       `message`, and a `code` an app can put in its own words
  *   text(answer) / tool(answer)   the answer's text / its tool input
  *   md(markdown)        the answer's light Markdown as blocks to draw
  * The key is a ClaudeKey (claude-key.svelte.ts); its field (Settings → Claude) is ClaudeKeyField in
  * @agoldenhub/svelte-components. The request goes out with fetch, or through the app's host (`transport`). */
 import { isRecord } from '@agoldenhub/types';
+
+/**
+ * Why Claude gave no answer: no key, no connection, the key refused, too busy, another HTTP status (`http:<status>`),
+ * or an answer whose tool input couldn't be read.
+ */
+export type ClaudeErrorCode =
+	'no-key' | 'offline' | 'bad-key' | 'busy' | `http:${number}` | 'unreadable';
+
+/** what ask() and tool() throw: `message` in English (as shown so far), `code` for an app's own words */
+export class ClaudeError extends Error {
+	readonly code: ClaudeErrorCode;
+	/** the API's own reason (its error message, in English), '' when it gave none */
+	readonly reason: string;
+
+	constructor(code: ClaudeErrorCode, message: string, reason = '') {
+		super(message);
+		this.name = 'ClaudeError';
+		this.code = code;
+		this.reason = reason;
+	}
+}
 
 /** a Messages API request, as it is sent */
 type ClaudeRequest = Record<string, unknown>;
@@ -86,7 +108,7 @@ const text = (answer: ClaudeAnswer): string =>
 
 const tool = (answer: ClaudeAnswer): Record<string, unknown> => {
 	for (const block of answer.content) if (block.type === 'tool_use') return block.input;
-	throw new Error("Claude's answer couldn't be read.");
+	throw new ClaudeError('unreadable', "Claude's answer couldn't be read.");
 };
 
 /** a piece of a line: plain, or **bold** */
@@ -142,7 +164,8 @@ export function claude({ key, transport = fetchTransport }: ClaudeOptions): Clau
 	const ready = (): boolean => !!key.value;
 
 	async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
-		if (!key.value) throw new Error('Add your Claude API key first (Settings → Claude).');
+		if (!key.value)
+			throw new ClaudeError('no-key', 'Add your Claude API key first (Settings → Claude).');
 		let response: ClaudeHttpResponse;
 		try {
 			response = await transport({
@@ -156,15 +179,24 @@ export function claude({ key, transport = fetchTransport }: ClaudeOptions): Clau
 				}
 			});
 		} catch {
-			throw new Error("Couldn't reach Claude. Check the internet connection.");
+			throw new ClaudeError('offline', "Couldn't reach Claude. Check the internet connection.");
 		}
 		const { status, body: answer } = response;
 		if (status === 401)
-			throw new Error("That Claude API key isn't accepted. Check it in Settings → Claude.");
+			throw new ClaudeError(
+				'bad-key',
+				"That Claude API key isn't accepted. Check it in Settings → Claude."
+			);
 		if (status === 429 || status === 529)
-			throw new Error('Claude is busy right now. Try again in a minute.');
-		if (status < 200 || status > 299)
-			throw new Error(errorReason(answer) || `Claude couldn't answer (${status}).`);
+			throw new ClaudeError('busy', 'Claude is busy right now. Try again in a minute.');
+		if (status < 200 || status > 299) {
+			const reason = errorReason(answer);
+			throw new ClaudeError(
+				`http:${status}`,
+				reason || `Claude couldn't answer (${status}).`,
+				reason
+			);
+		}
 		return { ...parseAnswer(answer), raw: answer };
 	}
 
