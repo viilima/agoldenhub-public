@@ -1,6 +1,7 @@
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.agolden.goldentimer'
+    // the released aGoldenTimer's Java package: widgets and alarms are stored by class name, so it must not change
+    namespace 'com.agolden.flipfuse'
     compileSdk 34
     defaultConfig {
         // the released aGoldenTimer's id and lowest Android (7): changing either drops existing installs
