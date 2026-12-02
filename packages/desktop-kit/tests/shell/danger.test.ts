@@ -8,7 +8,24 @@ const { root } = await vi.hoisted(async () => {
 	return { root: tempDir() };
 });
 /** what happened, in order: the hook before the exit, the exit */
-const M = vi.hoisted(() => ({ steps: [] as string[] }));
+const M = vi.hoisted(() => ({
+	steps: [] as string[],
+	/** the questions asked (their detail text) */
+	asked: [] as string[],
+	/** the titles of the command windows started after the quit */
+	windows: [] as string[],
+	/** Linux (true) or Windows */
+	lnx: true
+}));
+vi.mock('../../src/base/index.js', async (original) => {
+	const base = await original<typeof import('../../src/base/index.js')>();
+	return {
+		...base,
+		get LNX() {
+			return M.lnx;
+		}
+	};
+});
 vi.mock('electron', async () => {
 	const stub = (await import('../support/fixtures.js')).electronStub(root);
 	return {
@@ -24,7 +41,12 @@ vi.mock('electron', async () => {
 		// the page asking (the danger zone doesn't look at it)
 		webContents: { fromId: () => ({}) },
 		// the native "are you sure?" answered Yes
-		dialog: { showMessageBox: () => Promise.resolve({ response: 0, checkboxChecked: false }) }
+		dialog: {
+			showMessageBox: (options: { detail?: string }) => {
+				M.asked.push(options.detail ?? '');
+				return Promise.resolve({ response: 0, checkboxChecked: false });
+			}
+		}
 	};
 });
 // this app's file, and nothing really removed
@@ -34,9 +56,14 @@ vi.mock('../../src/platform/index.js', () => ({
 		portable: () => Promise.resolve('/apps/aGoldenX.exe')
 	}
 }));
-vi.mock('../../src/shell/remove.js', () => ({
-	afterQuit: () => undefined,
-	afterQuitFiles: () => undefined,
+vi.mock('../../src/shell/remove.js', async (original) => ({
+	plain: (await original<typeof import('../../src/shell/remove.js')>()).plain,
+	afterQuit: (title: string) => {
+		M.windows.push(title);
+	},
+	afterQuitFiles: (title: string) => {
+		M.windows.push(title);
+	},
 	cleanupNow: () => Promise.resolve(),
 	cmdPathsOk: () => true,
 	ownFolder: () => '',
@@ -49,6 +76,9 @@ afterAll(() => {
 });
 beforeEach(() => {
 	M.steps = [];
+	M.asked = [];
+	M.windows = [];
+	M.lnx = true;
 	vi.resetModules();
 	vi.useFakeTimers();
 });
@@ -124,4 +154,32 @@ describe('the app’s own folder', () => {
 	test('a folder named aGolden… elsewhere isn’t', async () => {
 		expect(await info(folder('elsewhere', 'aGoldenX'))).toMatchObject(withoutHome);
 	});
+});
+
+describe('the command window that finishes after the quit', () => {
+	test.each([
+		['reset', 'Resetting aGoldenX...'],
+		['uninstall', 'Removing aGoldenX...'],
+		['uninstallAll', 'Removing aGoldenX...']
+	])('Windows: %s says beforehand that a window titled "%s" opens', async (v, title) => {
+		M.lnx = false;
+		await ask(await wired(), v);
+		expect(M.asked[0]).toContain(
+			`A small black command window titled "${title}" will open for a few seconds after aGoldenX closes; that's normal.`
+		);
+		expect(M.windows).toEqual([title]);
+	});
+	test('Windows: Uninstall of an app with its own folder says it too', async () => {
+		M.lnx = false;
+		await ask(await wired({ home: () => folder('aGolden', 'aGoldenX') }), 'uninstall');
+		expect(M.asked[0]).toContain('titled "Removing aGoldenX..."');
+		expect(M.windows).toEqual(['Removing aGoldenX...']);
+	});
+	test.each(['reset', 'uninstall', 'uninstallAll'])(
+		'Linux has no such window and says nothing of one (%s)',
+		async (v) => {
+			await ask(await wired(), v);
+			expect(M.asked[0]).not.toContain('command window');
+		}
+	);
 });
