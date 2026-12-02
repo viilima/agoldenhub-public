@@ -1,4 +1,5 @@
-// The words of Length, File type and Create the file (@agoldenhub/i18n messages `noise_file_*`), read once when the page loads.
+// The words of Length, File type and Create the file (@agoldenhub/i18n messages `noise_file_*`), read once when the
+// page loads.
 import { m } from '@agoldenhub/i18n';
 
 /** what making a file can fail with that has its own words (the host's save codes, and the page's own) */

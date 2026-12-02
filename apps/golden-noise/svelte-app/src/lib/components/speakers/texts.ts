@@ -1,4 +1,5 @@
-// The words of My speakers and Settings → Speakers (@agoldenhub/i18n messages `noise_speakers_*`), read once when the page loads.
+// The words of My speakers and Settings → Speakers (@agoldenhub/i18n messages `noise_speakers_*`), read once when the
+// page loads.
 import { m } from '@agoldenhub/i18n';
 import type { ClaudeErrorCode } from '@agoldenhub/page';
 import type { LimitedKey } from './presets.js';

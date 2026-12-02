@@ -1,4 +1,5 @@
-// The words of the page's frame (tabs, the line under the title) (@agoldenhub/i18n messages `noise_app_*`), read once when the page loads.
+// The words of the page's frame (tabs, the line under the title) (@agoldenhub/i18n messages `noise_app_*`), read once
+// when the page loads.
 import { m } from '@agoldenhub/i18n';
 
 export const texts = {

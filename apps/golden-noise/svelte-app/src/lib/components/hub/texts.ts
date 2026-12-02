@@ -1,4 +1,5 @@
-// The words of Settings → aGoldenHub and the bar (the released app's; @agoldenhub/i18n messages `noise_hub_*`), read once when the page loads.
+// The words of Settings → aGoldenHub and the bar (the released app's; @agoldenhub/i18n messages `noise_hub_*`), read
+// once when the page loads.
 import { m } from '@agoldenhub/i18n';
 
 export const texts = {

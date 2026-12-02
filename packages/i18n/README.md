@@ -28,6 +28,8 @@ Why one message set for every page and shared package, and not one inlang projec
 - **Nothing extra at start-up.** Messages are compiled one module per message (`outputStructure: 'message-modules'`), and each page bundles only the messages it calls: aGoldenHub's build holds none of aGoldenNoise's words. Every message holds all its languages (the page is one file opened from `file://`: no per-language builds, no fetching).
 - **Owners keep their own files.** Each workspace's words are in their own file under `messages/`, with their own key prefix; adding an app adds a file and one line to `pathPattern`.
 
+Not here yet: aGoldenTimer's own words are still English / French objects in its `texts.ts` files, picked with `currentLocale() === 'fr'` (its `src/lib/texts.ts`), so they follow the same language; aGoldenHub's own screens have English words only. Moving them is adding their keys under `messages/golden-timer/` and `messages/app-store/`.
+
 The cost: changing any word rebuilds this package, so every page's cached tasks run again.
 
 ## Which language shows
