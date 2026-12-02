@@ -30,7 +30,7 @@
 		"lint": "turbo run lint",
 		"format": "prettier --write .",
 		"check-format": "prettier --check .",
-		"prepare": "git config core.hooksPath .githooks || true"
+		"prepare": "git config core.hooksPath .config/git-hooks || true"
 	},
 	"devDependencies": {
 		"@agoldenhub/desktop": "*",

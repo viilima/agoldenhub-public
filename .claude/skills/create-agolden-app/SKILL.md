@@ -81,7 +81,7 @@ If nobody can answer (you are running unattended), take the recommended option, 
 
 ## Phase 3: branch, scaffold, progress file
 
-1. **Somewhere safe to work.** The base is the branch you are on. Clean tree: `git switch -c app/<name>`. Tree with someone's uncommitted changes: tell the user in one sentence, then `git worktree add ../<repo>-<name> -b app/<name>` and work there (run `npm install` in it once). `git config core.hooksPath` must print `.githooks`; set it if not.
+1. **Somewhere safe to work.** The base is the branch you are on. Clean tree: `git switch -c app/<name>`. Tree with someone's uncommitted changes: tell the user in one sentence, then `git worktree add ../<repo>-<name> -b app/<name>` and work there (run `npm install` in it once). `git config core.hooksPath` must print `.config/git-hooks`; set it if not.
 2. **The scaffold is bare; fix that at the source.** `turbo gen app` gives a page with no tests, no `#lib` alias and no shared packages. Read [references/wiring.md](references/wiring.md): what every new app needs goes into the generator's templates first (one small commit), so the next app starts right; what is particular to this app is wired in the app.
 3. **Scaffold**: `npx turbo gen app --args <name> <Title>` (kebab-case folder name, product title; it refuses an existing folder, then runs `npm install` and Prettier).
 4. **Finish the wiring** from [references/wiring.md](references/wiring.md), including, for an existing app, its identity.

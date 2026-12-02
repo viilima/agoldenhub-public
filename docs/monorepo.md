@@ -138,13 +138,13 @@ Vitest already runs test files in parallel (`forks` pool, one worker per CPU cor
 
 ## Pre-commit hook
 
-[.githooks/pre-commit](../.githooks/pre-commit) runs before every commit:
+[/.config/git-hooks/pre-commit](../.config/git-hooks/pre-commit) runs before every commit:
 
 1. Prettier on the staged files. A file staged whole is formatted and staged again, so the commit holds the formatted text. A file only partly staged is checked, not written (staging it again would add the hunks left out on purpose): if it isn't formatted, the commit stops; run `npm run format` and stage it again. Files Prettier doesn't know are skipped.
 2. `tsc -p tsconfig.json` for the root `*.mjs` files.
 3. `turbo run lint typecheck test --affected`: lint, typecheck and tests of the workspaces changed since `main`, one cached turbo task each (their `^build` first).
 
-`npm install` turns it on: the root `prepare` script sets `git config core.hooksPath .githooks` (shared by all worktrees of the clone). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
+`npm install` turns it on: the root `prepare` script sets `git config core.hooksPath .config/git-hooks` (shared by all worktrees of the clone). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
 
 ## Environment variables
 

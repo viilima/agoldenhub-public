@@ -176,7 +176,7 @@ Agents never share a checkout: two sessions editing one folder mix their changes
   ```sh
   git worktree add -b test/e2e .worktrees/test-e2e release/v2.1.0   # from the release branch it lands in (packaging.md#versions)
   cd .worktrees/test-e2e && npm install                 # node_modules is per worktree
-  git config core.hooksPath .githooks                   # hooks too (see Pre-commit)
+  git config core.hooksPath .config/git-hooks                  # hooks too (see Pre-commit)
   ```
 
   Subagents started with the Agent tool get `isolation: "worktree"`. Run every command from the worktree's own folder; never `cd` back into another checkout.
@@ -195,4 +195,4 @@ Agents never share a checkout: two sessions editing one folder mix their changes
 
 ## Pre-commit
 
-- **Always configure githooks if fresh clone**: use `git config core.hooksPath .githooks` to set the correct githooks
+- **Always configure githooks if fresh clone**: use `git config core.hooksPath .config/git-hooks` to set the correct githooks
