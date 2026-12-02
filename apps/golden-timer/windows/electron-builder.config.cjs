@@ -11,8 +11,9 @@ module.exports = {
 		appId: 'ca.sirgoldentaco.agoldentimer.public',
 		productName: 'aGoldenTimer',
 		name: 'agoldentimer',
-		// the svelte-app build (scripts/copy-page.mjs); _app/ holds only its version file
-		files: ['page/**', '!page/_app']
+		// the svelte-app build (scripts/copy-page.mjs), with _app/version.json: SvelteKit reads it whenever the window
+		// gets the focus, and logs an error when it is missing
+		files: ['page/**']
 	}),
 	win: { target: [{ target: 'portable', arch: ['x64'] }] },
 	portable: { artifactName: 'aGoldenTimer.exe', unpackDirName: 'aGoldenTimer' }

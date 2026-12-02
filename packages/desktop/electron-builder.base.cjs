@@ -46,8 +46,9 @@ const base = desktopBase({
 	files: [
 		// the GitHub token CI writes into the app's folder (missing locally is fine)
 		'update-config.json',
-		// from this package: out/, preload.cjs, page/ without the parts the app doesn't load
-		'!node_modules/@agoldenhub/desktop/page/{_app,icon.ico}'
+		// from this package: out/, preload.cjs, page/ without the icon only electron-builder reads (page/_app/version.json
+		// stays: SvelteKit reads it whenever the window gets the focus, and logs an error when it is missing)
+		'!node_modules/@agoldenhub/desktop/page/icon.ico'
 	]
 });
 

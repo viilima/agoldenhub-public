@@ -10,7 +10,9 @@ export default defineConfig({
 		sveltekit({
 			adapter: adapter({ pages: 'build', assets: 'build' }),
 			router: { type: 'hash' },
-			output: { bundleStrategy: 'inline' }
+			output: { bundleStrategy: 'inline' },
+			// a page loaded from disk never changes under the app: no hourly look for a new version.json
+			version: { pollInterval: 0 }
 		})
 	],
 	// the one-file page has no place for separate assets: every imported image becomes a data: URI in it
