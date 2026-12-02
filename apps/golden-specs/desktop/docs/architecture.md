@@ -7,19 +7,19 @@ The main process in [src/](../src/), compiled to `out/`. Its layers and rules ar
 | Path                              | What                                                                                                                                                                                                                           |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [src/base/](../src/base/)         | the app's names (`APP_NAME`, `APP_ID`, `REPO`, `ASSET`, `ICON`), `state` (the window, quitting), the kit's helpers and trust checks                                                                                            |
-| [src/platform/](../src/platform/) | the kit's platform layer (one copy, own file, own folder, start at sign-in), `ownFile()` (the .exe / AppImage started at sign-in) and `portableFile()` (the downloaded file an update replaces)                                |
+| [src/platform/](../src/platform/) | the kit's `clean()`, `homeDir()` (the save folder's default), `portableFile()` (the downloaded file an update replaces); one copy, its own folder and start at sign-in run inside the kit's `startApp()`                       |
 | [src/core/](../src/core/)         | `collect` (the hardware report) and `words` (its tidying rules), `files` (saving under a free, safe name; is a path inside the save folder), `savedir` (the save folder), `github`, `page`, the kit's vault and Claude request |
 | [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `folder` (the folder picker and the "move them too?" question), `update` (its own updates)                                                                                      |
-| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's secure window, tray options, the X, a `--hidden` start)                                                                                                                       |
+| [src/shell/](../src/shell/)       | `start`: the kit's `startApp()` with this app's names, icon, window size                                                                                                                                                       |
 
 ## Start-up
 
-`start()` ([shell/start.ts](../src/shell/start.ts)), called by a shell's `main.ts` after `clean()`:
+`start()` ([shell/start.ts](../src/shell/start.ts)), called by a shell's `main.ts` after `clean()`, is the kit's `startApp()` ([what it does](../../../../packages/desktop-kit/docs/architecture.md#modules)) with this app's names (`APP_NAME`, `APP_ID`), `ICON`, `pageFile` (`page/index.html` in the shell's folder), the window (1100 × 980, at least 380 × 500), `state` and `registerCalls` (the `hub` channel). In order:
 
 1. `setupHome()` (kit): `~/aGolden/aGoldenSpecs/Settings` (`C:\Users\<you>\aGolden\aGoldenSpecs\Settings`) becomes `userData`; the first time, the old `%APPDATA%\aGoldenSpecs` / `~/.config/aGoldenSpecs` is copied there, checked, and removed. First, because the next step writes into `userData`.
 2. No spell-check download; Ctrl + / − / 0 to the page.
 3. `claim()`: one copy at a time. `setAppUserModelId(APP_ID)`.
-4. `registerCalls()`: the `hub` channel. Once Electron is ready, `createWindow()` ([shell/window.ts](../src/shell/window.ts)): the kit's `secureWindow()` (1100 × 980, at least 380 × 500, title aGoldenSpecs), the page from `page/index.html` in the shell's folder, the kit's `attach()` with Start at sign-in on `trayOpt` and the Danger zone on the app's own folder, and "This app's folder" (`appdir`) as that folder. Started with `--hidden`, the window is tucked away (tray or minimized).
+4. `registerCalls()`: the `hub` channel. Once Electron is ready and `tray.json` / `window.json` are read, the window: the kit's `secureWindow()`, the page from `page/index.html`, the kit's `attach()` with Start at sign-in on `trayOpt` and the Danger zone on the app's own folder, and "This app's folder" (`appdir`) as that folder. Started with `--hidden`, the window is tucked away (tray or minimized).
 5. Quit: waits for `tray.json`'s writes.
 
 ## Calls
