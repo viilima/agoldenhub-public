@@ -8,16 +8,17 @@ How the desktop apps go from source to `aGoldenHub.exe` / `aGoldenHub.AppImage`,
 
 1. `@agoldenhub/types` build: `tsc` → `packages/types/dist/`.
 2. `@agoldenhub/app-store-svelte-app` build: `vite build` → `apps/app-store/svelte-app/build/index.html` plus `static/` files.
-3. `@agoldenhub/desktop` build: `tsc` → `packages/desktop/out/` (with `.d.ts`, for the apps), then [scripts/copy-page.mjs](../scripts/copy-page.mjs): empties `page/`, copies `apps/app-store/svelte-app/build/` into it, and copies the app icons (`apps/app-store/svelte-app/src/lib/assets/apps/*.png`) to `page/apps/` (the page has them inlined; the tray menu and Linux app menu need files). It fails if the ui build is missing.
-4. The app's build: `tsc` → `apps/app-store/windows/out/main.js` (or `apps/app-store/linux-appimage/out/main.js`).
-5. The app's `dist`: `electron-builder --win` in [apps/app-store/windows](../../../apps/app-store/windows/README.md) (portable x64 → `apps/app-store/windows/dist/aGoldenHub.exe`) or `--linux` in [apps/app-store/linux-appimage](../../../apps/app-store/linux-appimage/README.md) (AppImage x64 → `apps/app-store/linux-appimage/dist/aGoldenHub.AppImage`).
+3. `@agoldenhub/desktop-kit` build: `tsc` → `packages/desktop-kit/out/`.
+4. `@agoldenhub/desktop` build: `tsc` → `packages/desktop/out/` (with `.d.ts`, for the apps), then [scripts/copy-page.mjs](../scripts/copy-page.mjs): empties `page/`, copies `apps/app-store/svelte-app/build/` into it, and copies the app icons (`apps/app-store/svelte-app/src/lib/assets/apps/*.png`) to `page/apps/` (the page has them inlined; the tray menu and Linux app menu need files). It fails if the ui build is missing.
+5. The app's build: `tsc` → `apps/app-store/windows/out/main.js` (or `apps/app-store/linux-appimage/out/main.js`).
+6. The app's `dist`: `electron-builder --win` in [apps/app-store/windows](../../../apps/app-store/windows/README.md) (portable x64 → `apps/app-store/windows/dist/aGoldenHub.exe`) or `--linux` in [apps/app-store/linux-appimage](../../../apps/app-store/linux-appimage/README.md) (AppImage x64 → `apps/app-store/linux-appimage/dist/aGoldenHub.AppImage`).
 
 ## electron-builder settings
 
 [electron-builder.base.cjs](../electron-builder.base.cjs) (exported as `@agoldenhub/desktop/electron-builder`) has two layers:
 
 - `desktopBase({ appId, productName, name, files? })`: what every desktop app shares: its ids, `files` (the app's `out/**/*.js`, minus sources, maps and types of any `@agoldenhub/*` package it ships), `directories`, `publish: null` (electron-builder never uploads; CI does), and `extraMetadata.name`, the plain name of the packaged app (package names are scoped, which electron-builder can't use for the Linux program or snap names). `files` adds patterns. Apps made by [`turbo gen app`](../../../CLAUDE.md#starting-a-new-app) use it directly, with `files: ['page/**']`; they list `@agoldenhub/desktop` as a devDependency, so none of the hub's code is packed.
-- `base`: aGoldenHub's, `desktopBase()` with the hub's names (`name: 'agoldenhub'`), plus `update-config.json` and this package's page (without `page/_app` and `page/icon.ico`). `pageFile(name)` gives the path of an icon in `page/`.
+- `base`: aGoldenHub's, `desktopBase()` with the hub's names (`name: 'agoldenhub'`), plus `update-config.json` and this package's page (without `page/icon.ico`; `page/_app/version.json` stays, because SvelteKit fetches it whenever the window gets the focus). `pageFile(name)` gives the path of an icon in `page/`.
 
 Each app's `electron-builder.config.cjs` spreads `base` and adds its target. Its `dist` script passes it with `--config` (electron-builder didn't pick the file up on its own):
 
@@ -32,15 +33,16 @@ Both keep `productName` `aGoldenHub`, so Electron's `userData` folder (where `hu
 
 `base.files` lists what is packed. The app's own folder gives `out/**/*.js` (its `main.js`) and `update-config.json` (GitHub token; CI writes it; missing locally is fine). Workspace packages come in as production dependencies under `node_modules/@agoldenhub/`:
 
-| Included                                                                     | Why                                                |
-| ---------------------------------------------------------------------------- | -------------------------------------------------- |
-| `desktop/out/**/*.js`, `desktop/preload.cjs`                                 | the main process and the page bridge               |
-| `desktop/page/index.html`, `page/*.json`, `page/icon.png`, `page/apps/*.png` | the page, `catalog.json` / `admin-can.json`, icons |
-| `types/dist/*.js`                                                            | `@agoldenhub/desktop`'s one runtime dependency     |
+| Included                                                                     | Why                                                                                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `desktop/out/**/*.js`                                                        | the main process                                                                                      |
+| `desktop/page/index.html`, `page/*.json`, `page/icon.png`, `page/apps/*.png` | the page, `catalog.json` / `admin-can.json`, icons                                                    |
+| `desktop-kit/out/**/*.js`, `desktop-kit/preload.cjs`                         | the shared main-process code (`@agoldenhub/desktop-kit`) and the page bridge every app's window loads |
+| `types/dist/*.js`                                                            | a runtime dependency of both                                                                          |
 
-Excluded from every workspace package: `src`, `.turbo`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `tests`, `docs`, `scripts`, `README.md`, `electron-builder.base.cjs`, every `*.map` / `*.d.ts`, and `page/_app` and `page/icon.ico`. A new runtime dependency on another workspace package must build to plain JS and stay within these rules.
+Excluded from every workspace package: `src`, `.turbo`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `tests`, `docs`, `scripts`, `README.md`, `electron-builder.base.cjs`, every `*.map` / `*.d.ts`, and `page/icon.ico`. A new runtime dependency on another workspace package must build to plain JS and stay within these rules.
 
-At run time the page and preload are found relative to the package ([base/index.ts](../src/base/index.ts)); `update-config.json` and the helper's development copy relative to `app.getAppPath()`, the app's folder.
+At run time the page is found relative to this package ([base/index.ts](../src/base/index.ts)) and the preload relative to the kit (`PRELOAD`, [desktop-kit base/index.ts](../../desktop-kit/src/base/index.ts)); `update-config.json` and the helper's development copy relative to `app.getAppPath()`, the app's folder.
 
 Outside the asar (Windows only):
 

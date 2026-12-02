@@ -59,21 +59,45 @@
 		},
 		"//#vitest:run": {
 			"outputs": [],
-			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
 		},
 		"//#vitest:coverage": {
 			"outputs": ["coverage/**"],
-			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
 		},
 		"//#vitest:bench": {
 			"cache": false,
-			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
 		},
 		"//#vitest:watch": {
 			"cache": false,
 			"persistent": true,
 			"interactive": true,
-			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
 		},
 		"start": {
 			"cache": false,

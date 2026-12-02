@@ -59,9 +59,8 @@ vi.mock('../../src/core/index.js', async () => {
 });
 vi.mock('../../src/platform/index.js', () => ({ linux: { launch: M.launch } }));
 vi.mock('../../src/actions/index.js', () => ({ iconPng: () => Promise.resolve(null) }));
-vi.mock('../../src/shell/tray-icon.js', () => ({ trayIcon: () => ({}) }));
 vi.mock('../../src/shell/window.js', () => ({ showWindow: M.showWindow }));
-vi.mock('../../src/shell/tray.js', () => ({ okToQuit: M.okToQuit }));
+vi.mock('@agoldenhub/desktop-kit/shell', () => ({ okToQuit: M.okToQuit, trayIcon: () => ({}) }));
 
 const { state } = await import('../../src/base/index.js');
 const { events } = await import('../../src/core/index.js');

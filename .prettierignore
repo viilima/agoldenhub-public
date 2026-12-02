@@ -10,8 +10,12 @@ bun.lockb
 /apps/*/android/
 
 # Build output
-/apps/app-store/svelte-app/build/
+/apps/*/svelte-app/build/
+/apps/*/windows/page/
+/apps/*/linux-appimage/page/
 /packages/desktop/out/
+/packages/desktop-kit/out/
+/apps/*/desktop/out/
 /packages/desktop/page/
 /apps/*/windows/out/
 /apps/*/windows/dist/

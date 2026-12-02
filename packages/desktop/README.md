@@ -1,6 +1,6 @@
 # @agoldenhub/desktop (packages/desktop)
 
-The Windows and Linux app's code: an Electron main process around the page from [apps/app-store/svelte-app](../../apps/app-store/svelte-app/README.md) (the same page the Android app shows). It finds the aGolden apps installed on this computer, asks GitHub for their newest releases, installs, updates, opens and uninstalls them, and adds a tray icon and update notifications. ES modules; the only runtime dependency besides Electron is [@agoldenhub/types](../types/README.md).
+The Windows and Linux app's code: an Electron main process around the page from [apps/app-store/svelte-app](../../apps/app-store/svelte-app/README.md) (the same page the Android app shows). It finds the aGolden apps installed on this computer, asks GitHub for their newest releases, installs, updates, opens and uninstalls them, and adds a tray icon and update notifications. ES modules; its runtime dependencies besides Electron are [@agoldenhub/desktop-kit](../desktop-kit/README.md) (what every aGolden desktop app shares) and [@agoldenhub/types](../types/README.md).
 
 It doesn't run or package on its own. Two apps do, each with a three-line `main.ts` that calls `clean()` then `start()` from here, and their own electron-builder target:
 

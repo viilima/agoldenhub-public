@@ -66,12 +66,38 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
 				globOptions: { dot: true },
 				abortOnFail: true
 			},
+			// the root files that know each page by name: the root Vitest run waits for its `svelte-kit sync`
+			// (its tsconfig extends a generated file), and the root typecheck covers its vite.config.mjs
+			(answers) => {
+				const root = rootOf(answers);
+				const name = (answers as { name: string }).name;
+				const turboFile = path.join(root, 'turbo.json');
+				const turbo = JSON.parse(fs.readFileSync(turboFile, 'utf8')) as {
+					tasks: Record<string, { dependsOn?: string[] }>;
+				};
+				for (const task of [
+					'//#vitest:run',
+					'//#vitest:watch',
+					'//#vitest:coverage',
+					'//#vitest:bench'
+				]) {
+					const deps = turbo.tasks[task]?.dependsOn;
+					if (!deps) throw new Error(`turbo.json: no dependsOn in ${task}`);
+					deps.push(`@agoldenhub/${name}-svelte-app#sync`);
+				}
+				fs.writeFileSync(turboFile, JSON.stringify(turbo, null, '\t') + '\n');
+				const tsFile = path.join(root, 'tsconfig.json');
+				const ts = JSON.parse(fs.readFileSync(tsFile, 'utf8')) as { include: string[] };
+				ts.include.push(`apps/${name}/svelte-app/vite.config.mjs`);
+				fs.writeFileSync(tsFile, JSON.stringify(ts, null, '\t') + '\n');
+				return 'turbo.json and tsconfig.json know the new page';
+			},
 			// links the four new workspaces (they're found by the "apps/*/*" workspace glob), then formats what was written
 			(answers) => {
 				const root = rootOf(answers);
 				execSync('npm install --no-audit --no-fund', { cwd: root, stdio: 'inherit' });
 				execSync(
-					`npx prettier --write --log-level warn apps/${(answers as { name: string }).name}`,
+					`npx prettier --write --log-level warn apps/${(answers as { name: string }).name} turbo.json tsconfig.json`,
 					{
 						cwd: root,
 						stdio: 'inherit'

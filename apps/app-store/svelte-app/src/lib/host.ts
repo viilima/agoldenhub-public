@@ -2,28 +2,11 @@
 // Nothing else in the page needs a window.* name.
 import { onCallDone } from '#lib/bridge.js';
 import { install, loadStatus, onProgress, updateAll } from '#lib/components/hub/index.js';
+import { goBack, onBack } from '@agoldenhub/page';
 import { tabs, textSize } from '#lib/state/index.js';
 
-const backHandlers: (() => boolean)[] = [];
-
-/**
- * Something that wants the phone's Back key (and the shell's Back) while it is on screen. The newest is asked first;
- * the answer true means it dealt with it. Returns what takes it away again.
- */
-export function onBack(handler: () => boolean): () => void {
-	backHandlers.push(handler);
-	return () => {
-		const index = backHandlers.lastIndexOf(handler);
-		if (index >= 0) backHandlers.splice(index, 1);
-	};
-}
-
-/** false: nothing is left to go back from (the phone then leaves the app) */
-function goBack(): boolean {
-	for (let index = backHandlers.length - 1; index >= 0; index--)
-		if (backHandlers[index]?.()) return true;
-	return false;
-}
+// the Back key stack is @agoldenhub/page's; features that want Back import onBack from here
+export { onBack };
 
 /** Before the first render. */
 export function installHostApi(): void {
@@ -42,19 +25,6 @@ export function installHostApi(): void {
 		tabs.show('apps');
 		return true;
 	});
-	// the desktop app takes Ctrl + / - / 0 before the page sees them and calls this instead (packages/desktop/src/shell/start.ts)
-	window.agTextSize = {
-		bigger: () => {
-			textSize.bigger();
-		},
-		smaller: () => {
-			textSize.smaller();
-		},
-		reset: () => {
-			textSize.reset();
-		},
-		key: (key) => textSize.handleShortcut(key)
-	};
-	textSize.apply();
-	textSize.listen();
+	// the saved text size, Ctrl + / - / 0 and the desktop app's window.agTextSize (@agoldenhub/page)
+	textSize.start();
 }

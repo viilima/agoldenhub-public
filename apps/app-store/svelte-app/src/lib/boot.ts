@@ -1,17 +1,7 @@
-// First paint, before any component shows (imported first by src/routes/+layout.svelte).
-// The saved theme goes on <html> so nobody sees the wrong one. The picker, and saving a new choice, are
-// src/lib/state/theme.svelte.ts. Without a saved choice: Light if the system is light, else Dark.
-let theme = '';
-try {
-	theme = localStorage.getItem('agolden-theme') || '';
-} catch {}
-if (theme !== 'dark' && theme !== 'light' && theme !== 'amoled')
-	theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-document.documentElement.setAttribute('data-agtheme', theme);
+// First paint, before any component shows (imported first by src/routes/+layout.svelte): the saved theme goes on
+// <html>, and the app's screen waits for the start setup (only the first time and once after an update), both from
+// @agoldenhub/page. The key is components/setup/walkthrough.ts's SETUP_DONE_KEY, written out so nothing else loads first.
+import { paintSavedTheme, paintSetupWait } from '@agoldenhub/page';
 
-// The app's screen stays hidden until the start setup is up (only the first time and once after an update);
-// src/lib/components/setup does the rest.
-try {
-	if (localStorage.getItem('ag-setup-done') !== '1')
-		document.documentElement.classList.add('agsu-wait');
-} catch {}
+paintSavedTheme();
+paintSetupWait('ag-setup-done');

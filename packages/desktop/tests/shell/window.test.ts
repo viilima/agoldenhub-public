@@ -63,7 +63,9 @@ vi.mock('../../src/core/index.js', () => ({
 	saveNow: M.saveNow,
 	ulog: M.ulog
 }));
-vi.mock('../../src/shell/tray.js', () => ({
+// the kit's secureWindow is the real one (what the page runs with); its tray is a stand-in
+vi.mock('@agoldenhub/desktop-kit/shell', async (load) => ({
+	...(await load<typeof import('@agoldenhub/desktop-kit/shell')>()),
 	attach: () => {},
 	close: M.trayWantsClose,
 	okToQuit: M.okToQuit

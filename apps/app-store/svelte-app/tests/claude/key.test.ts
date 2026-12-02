@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 // the key is read once, when the module loads: each test loads a fresh copy
-const load = async () => (await import('#lib/claude/key.svelte.js')).claudeKey;
+const load = async () => (await import('#lib/claude/key.js')).claudeKey;
 
 beforeEach(() => {
 	localStorage.clear();

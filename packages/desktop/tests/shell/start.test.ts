@@ -92,7 +92,9 @@ vi.mock('../../src/shell/window.js', () => ({
 	showWindow: () => {}
 }));
 vi.mock('../../src/shell/tray-menu.js', () => ({ createTray: M.createTray }));
-vi.mock('../../src/shell/tray.js', () => ({
+// the kit's text size keys are the real ones; its tray is a stand-in
+vi.mock('@agoldenhub/desktop-kit/shell', async (load) => ({
+	...(await load<typeof import('@agoldenhub/desktop-kit/shell')>()),
 	prepare: () => Promise.resolve(),
 	trayWritten: () => Promise.resolve()
 }));

@@ -17,6 +17,8 @@ export default defineConfig(({ command }) => {
 				adapter: adapter({ pages: 'build', assets: 'build' }),
 				router: { type: 'hash' },
 				output: { bundleStrategy: 'inline' },
+				// a page loaded from disk never changes under the app: no hourly look for a new version.json
+				version: { pollInterval: 0 },
 				// a <meta> Content-Security-Policy in index.html, for both hosts (docs/errors-and-csp.md)
 				csp: {
 					mode: 'hash',
@@ -28,8 +30,8 @@ export default defineConfig(({ command }) => {
 						'style-src': ['self', 'unsafe-inline'],
 						// every image is a data: URI in the build; dev serves them as files
 						'img-src': ['self', 'data:'],
-						// the only place the page itself sends anything (src/lib/claude/api.ts, Android and a plain browser; the desktop
-						// app sends it from its main process): the Claude key can go nowhere else
+						// the only place the page itself sends anything (src/lib/claude/api.ts, Android and a plain browser; the
+						// desktop app sends it from its main process): the Claude key can go nowhere else
 						'connect-src': ['https://api.anthropic.com', ...devConnect],
 						'base-uri': ['none'],
 						'form-action': ['none'],

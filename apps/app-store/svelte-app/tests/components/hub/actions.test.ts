@@ -14,7 +14,7 @@ import {
 	uninstall,
 	explainWhatsNew
 } from '#lib/components/hub/actions.js';
-import { claudeKey } from '#lib/claude/key.svelte.js';
+import { claudeKey } from '#lib/claude/index.js';
 import type { HubInfo } from '#lib/contract/index.js';
 import { checkScreen, hub, overlays, toastState } from '#lib/state/index.js';
 import {
