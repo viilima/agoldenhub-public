@@ -21,7 +21,7 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       # depth 2: turbo can compare against the parent commit
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       # fails unless every app's package.json has the same valid semver version
@@ -31,12 +31,12 @@ jobs:
       # skipped on fork pull requests (no OIDC token there): turbo then runs uncached
       - name: Turborepo remote cache
         if: github.event.pull_request.head.repo.fork != true
-        uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '26'
           cache: 'npm'
       - run: npm clean-install --no-audit --no-fund
       - name: Lint

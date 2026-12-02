@@ -25,7 +25,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the one version (semver, the same in every app's package.json); a release only when its tag is new
       - name: Version
         id: version
@@ -42,19 +42,19 @@ jobs:
     if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # the page (SvelteKit, apps/app-store/svelte-app -> apps/app-store/svelte-app/build/index.html) comes first: the APK and the .exe both ship it
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '26'
       - name: Build the page
         run: npm clean-install --no-audit --no-fund && npx turbo run build
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
         with:
           gradle-version: '8.9'
       - name: Signing key (the public editions' own)
@@ -151,7 +151,7 @@ jobs:
           } > release-body.md
           cat release-body.md
           exit 0
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             aGoldenHub.apk
@@ -174,15 +174,14 @@ jobs:
 
   linux:
     needs: [version, build]
-    needs: [version, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
+          node-version: '26'
       # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
-      - uses: rharkor/caching-for-turbo@v2
+      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
       - name: Build aGoldenHub.AppImage
         env:
           UPDATE_TOKEN: ''
@@ -191,7 +190,7 @@ jobs:
           npm install --no-audit --no-fund
           npm run dist:linux
           cp apps/app-store/linux-appimage/dist/aGoldenHub.AppImage aGoldenHub.AppImage
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: aGoldenHub.AppImage
       - name: Add it to the release (with its SHA-256, check and scan)
@@ -199,7 +198,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
-          R="${{ github.repository }}"; TAG="v${{ needs.version.outputs.version }}"
           R="${{ github.repository }}"; TAG="v${{ needs.version.outputs.version }}"
           gh release upload "$TAG" aGoldenHub.AppImage -R "$R"
           set +e
