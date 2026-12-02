@@ -1,5 +1,5 @@
 // The words of the page's frame (tabs, the line under the title), English and French. Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 
 const en = {
 	make: 'Make',

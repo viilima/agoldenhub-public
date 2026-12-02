@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One pair of speakers: what is known about them, what to keep within, and their buttons.
 	import { Button } from '@agoldenhub/svelte-components';
-	import { hz } from '#lib/components/sound/format.js';
+	import { hz } from '#lib/components/sound/data.js';
 	import { speakers } from '#lib/state/index.js';
 	import { editSpec, lookUp, remove, type SpecField, toggleEditing, use } from './actions.js';
 	import { lookup } from './lookup.svelte.js';

@@ -1,5 +1,5 @@
 // The words of the update line, English and French. Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 
 /** what an update can fail with that has its own words (the host's codes, and the page's own) */
 export type UpdateErrorCode =

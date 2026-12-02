@@ -1,9 +1,8 @@
 <script lang="ts">
 	// The Shape card (cuts, bass, middle, treble, steepness) and the Character card (width, room, warmth, lo-fi, loudness).
 	import { Card, SegmentedControl } from '@agoldenhub/svelte-components';
-	import { making } from '#lib/components/file/making.svelte.js';
-	import { outside } from '#lib/components/speakers/model.js';
-	import { texts as speakerTexts } from '#lib/components/speakers/texts.js';
+	import { making } from '#lib/components/file/data.js';
+	import { outside, speakerTexts } from '#lib/components/speakers/data.js';
 	import { sound, speakers } from '#lib/state/index.js';
 	import { change, toggleLock } from './actions.js';
 	import ParamSlider from './ParamSlider.svelte';

@@ -1,6 +1,7 @@
 // The sound's code: copy it, load one.
+// sound/actions.ts itself: sound/index.js would be a cycle (SoundCard shows CodeField, whose actions these are)
 import { change } from '#lib/components/sound/actions.js';
-import { making } from '#lib/components/file/making.svelte.js';
+import { making } from '#lib/components/file/data.js';
 import { toast } from '#lib/state/index.js';
 import { codeRead } from './model.js';
 import { texts } from './texts.js';

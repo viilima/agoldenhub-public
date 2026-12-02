@@ -2,10 +2,8 @@
 	// One setting's slider: its value, its lock (right-click / long-press), and with speakers in use the safe line, red
 	// when outside it.
 	import { Slider } from '@agoldenhub/svelte-components';
-	import { outside } from '#lib/components/speakers/model.js';
-	import { LIMITED_KEYS } from '#lib/components/speakers/presets.js';
-	import { texts as speakerTexts } from '#lib/components/speakers/texts.js';
-	import { making } from '#lib/components/file/making.svelte.js';
+	import { LIMITED_KEYS, outside, speakerTexts } from '#lib/components/speakers/data.js';
+	import { making } from '#lib/components/file/data.js';
 	import { sound, speakers } from '#lib/state/index.js';
 	import { change, toggleLock } from './actions.js';
 	import { formatValue } from './format.js';

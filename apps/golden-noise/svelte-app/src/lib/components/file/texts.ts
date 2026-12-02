@@ -1,5 +1,5 @@
 // The words of Length, File type and Create the file, English and French. Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 
 /** what making a file can fail with that has its own words (the host's save codes, and the page's own) */
 export type FileErrorCode = 'full' | 'toobig' | 'write' | 'open' | 'picker' | 'mp3';

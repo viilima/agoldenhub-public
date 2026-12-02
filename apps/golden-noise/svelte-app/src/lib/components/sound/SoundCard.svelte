@@ -4,9 +4,8 @@
 	import { isKeyOf } from '@agoldenhub/types';
 	import { CodeField } from '#lib/components/code/index.js';
 	import { listen, setVolume, toggle, Wave } from '#lib/components/listen/index.js';
-	import { making } from '#lib/components/file/making.svelte.js';
-	import { outside } from '#lib/components/speakers/model.js';
-	import { texts as speakerTexts } from '#lib/components/speakers/texts.js';
+	import { making } from '#lib/components/file/data.js';
+	import { outside, speakerTexts } from '#lib/components/speakers/data.js';
 	import { prefs, sound, speakers } from '#lib/state/index.js';
 	import {
 		chooseColor,

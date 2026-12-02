@@ -2,7 +2,7 @@
 // then writes that block again and again until the file is as long as asked. Each MP3 frame of the block stands on
 // the noise under it, which repeats exactly, so every repeat (and the end of the file back to its start) joins with no
 // gap. The encoder and the progress callback come in as arguments.
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import type { SoundParams } from '#lib/components/sound/data.js';
 import { type Random, render } from '#lib/engine/render.js';
 import { mp3Loop, mp3Plan, pcm16, wavHeader, wavPlan } from './model.js';
 import { FRAME, MP3_TAIL_FRAMES, MP3_WARM_FRAMES, SAMPLE_RATE } from './presets.js';

@@ -1,6 +1,6 @@
 // What's safe for a pair of speakers, worked out here from their specs (never made up by the AI), and keeping the
 // sound inside it. Pure.
-import { LOW_OFF, type SoundParams } from '#lib/components/sound/presets.js';
+import { LOW_OFF, type SoundParams } from '#lib/components/sound/data.js';
 import {
 	HIGH_REPORTED_BELOW,
 	LOW_BIGGEST,

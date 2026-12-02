@@ -9,8 +9,7 @@
 		Button,
 		Card
 	} from '@agoldenhub/svelte-components';
-	import { isFrench } from '#lib/state/language.js';
-	import { speakers } from '#lib/state/index.js';
+	import { isFrench, speakers } from '#lib/state/index.js';
 	import { setAllHolds, setHold } from './actions.js';
 	import { claudeKey } from './key.js';
 	import { LIMITED_KEYS, MODELS } from './presets.js';

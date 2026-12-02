@@ -1,6 +1,5 @@
 // The words of My speakers and Settings → Speakers, English and French. Data only.
-import type { ClaudeErrorCode } from '@agoldenhub/page';
-import { isFrench } from '#lib/state/language.js';
+import { type ClaudeErrorCode, isFrench } from '@agoldenhub/page';
 import type { LimitedKey } from './presets.js';
 import type { Speaker } from './saved.js';
 

@@ -4,7 +4,7 @@
 import { ClaudeKey, type ClaudeKeyStore } from '@agoldenhub/page';
 import { asString, isRecord } from '@agoldenhub/types';
 import { call, hasHost } from '#lib/bridge.js';
-import { store, stored } from '#lib/state/stored.js';
+import { store, stored } from '#lib/state/index.js';
 import { KEY_NAME } from './presets.js';
 
 const PLAIN_FIELD = 'spkKey';

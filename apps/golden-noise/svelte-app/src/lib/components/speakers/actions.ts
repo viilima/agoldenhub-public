@@ -2,7 +2,7 @@
 import { claude, ClaudeError } from '@agoldenhub/page';
 import { asNumber, asString, errorMessage, isKeyOf, isRecord } from '@agoldenhub/types';
 import { call } from '#lib/bridge.js';
-import { holdToSpeakers } from '#lib/components/sound/actions.js';
+import { holdToSpeakers } from '#lib/components/sound/index.js';
 import { speakers, toast } from '#lib/state/index.js';
 import { claudeKey } from './key.js';
 import { contentOf, MAX_TURNS, paused, question, readAnswer, request } from './lookup.js';

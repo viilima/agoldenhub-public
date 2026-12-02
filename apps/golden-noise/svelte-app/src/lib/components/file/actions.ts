@@ -1,10 +1,9 @@
 // Create the file: ask the host where, make the loop, hand it over, have the host write it as many times as the length
 // needs. Cancel stops at the next step and the host deletes what it began.
 import { errorMessage } from '@agoldenhub/types';
-import { codeOf } from '#lib/components/code/model.js';
+import { codeOf } from '#lib/components/code/index.js';
 import { listen, stop as stopListening } from '#lib/components/listen/index.js';
-import { soundName } from '#lib/components/sound/model.js';
-import { texts as soundTexts } from '#lib/components/sound/texts.js';
+import { soundName, soundTexts } from '#lib/components/sound/data.js';
 import { xorshift } from '#lib/engine/render.js';
 import { heardParams, prefs, sound } from '#lib/state/index.js';
 import { buildMp3, buildWav, type Step } from './build.js';

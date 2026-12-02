@@ -3,9 +3,8 @@
 	import { Button, Card, ProgressBar, SegmentedControl } from '@agoldenhub/svelte-components';
 	import { isKeyOf } from '@agoldenhub/types';
 	import { hasHost } from '#lib/bridge.js';
-	import { soundName } from '#lib/components/sound/model.js';
-	import { texts as soundTexts } from '#lib/components/sound/texts.js';
-	import { SAFE_BASS_LOW } from '#lib/components/speakers/presets.js';
+	import { soundName, soundTexts } from '#lib/components/sound/data.js';
+	import { SAFE_BASS_LOW } from '#lib/components/speakers/data.js';
 	import { hostInfo, prefs, sound, speakers } from '#lib/state/index.js';
 	import { cancel, make, show } from './actions.js';
 	import { making } from './making.svelte.js';

@@ -1,6 +1,6 @@
 // The filters that shape the noise: first-order shelves for the colour, biquads (RBJ cookbook) for the cuts and the
 // bass / middle / treble. Coefficients are [b0, b1, b2, a1, a2], already divided by a0. Pure functions.
-import { HIGH_OFF, LOW_OFF, type SoundParams } from '#lib/components/sound/presets.js';
+import { HIGH_OFF, LOW_OFF, type SoundParams } from '#lib/components/sound/data.js';
 
 export type Coefficients = readonly [number, number, number, number, number];
 

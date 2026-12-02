@@ -1,5 +1,5 @@
 // The words of Settings → aGoldenHub and the bar, English and French (the released app's). Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 
 const en = {
 	heading: 'aGoldenHub',

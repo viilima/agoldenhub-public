@@ -1,9 +1,8 @@
 // History: a sound is kept once it has stayed the same for a moment; picking one loads it exactly.
 import { Timer } from '@agoldenhub/types';
-import { change } from '#lib/components/sound/actions.js';
-import { soundName } from '#lib/components/sound/model.js';
-import { texts as soundTexts } from '#lib/components/sound/texts.js';
-import { making } from '#lib/components/file/making.svelte.js';
+import { change } from '#lib/components/sound/index.js';
+import { soundName, soundTexts } from '#lib/components/sound/data.js';
+import { making } from '#lib/components/file/data.js';
 import { sound, toast } from '#lib/state/index.js';
 import { history } from './history.svelte.js';
 import { SETTLE_MS } from './presets.js';

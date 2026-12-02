@@ -1,5 +1,5 @@
 // The words of History, English and French. Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 
 const en = {
 	heading: 'History',

@@ -8,7 +8,7 @@ import {
 	type SoundParams,
 	type Steep,
 	STEEPS
-} from '#lib/components/sound/presets.js';
+} from '#lib/components/sound/data.js';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const PREFIX = 'AGN1';

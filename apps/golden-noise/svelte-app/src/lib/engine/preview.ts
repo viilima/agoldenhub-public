@@ -1,6 +1,6 @@
 // What you hear in the app: 12 seconds made with every setting, played round and round by the audio system itself (it
 // never stutters). Changing a setting makes a new 12 seconds and fades over to it. Nothing starts until play().
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import type { SoundParams } from '#lib/components/sound/data.js';
 import { render, xorshift } from './render.js';
 
 /** seconds in the preview's loop */

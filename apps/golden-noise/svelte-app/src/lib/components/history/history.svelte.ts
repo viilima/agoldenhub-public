@@ -1,6 +1,6 @@
 // History: the list and which part of it shows. Saved in `agn.s` as `hist` and `histView`.
-import { store, stored } from '#lib/state/stored.js';
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import { store, stored } from '#lib/state/index.js';
+import type { SoundParams } from '#lib/components/sound/data.js';
 import { remember, signature } from './model.js';
 import { NAME_MAX, type HistoryView } from './presets.js';
 import { type HistoryEntry, parseHistory, parseView } from './saved.js';

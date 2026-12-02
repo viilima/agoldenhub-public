@@ -1,7 +1,6 @@
 // History as stored in `agn.s` (`hist`, `histView`), checked entry by entry.
 import { asBoolean, asNumber, asString, isRecord } from '@agoldenhub/types';
-import { parseParamsPartial } from '#lib/components/sound/saved.js';
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import { parseParamsPartial, type SoundParams } from '#lib/components/sound/data.js';
 import { type HistoryView, NAME_MAX, VIEWS } from './presets.js';
 
 export interface HistoryEntry {

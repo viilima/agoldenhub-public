@@ -1,8 +1,13 @@
 // My speakers and the speaker settings (Settings → Speakers). Saved in `agn.s`: `spk`, `spkOn`, `spkKeep`, `spkLock`,
 // `spkModel`, `safeBass`. The Claude key is not here: the host keeps it, encrypted (components/speakers/key.ts).
-import { type Limits, limitsOf } from '#lib/components/speakers/model.js';
-import { LIMITED_KEYS, type LimitedKey } from '#lib/components/speakers/presets.js';
-import { parseSpeakerSettings, type Speaker } from '#lib/components/speakers/saved.js';
+import {
+	LIMITED_KEYS,
+	type LimitedKey,
+	type Limits,
+	limitsOf,
+	parseSpeakerSettings,
+	type Speaker
+} from '#lib/components/speakers/data.js';
 import { store, stored } from './stored.js';
 
 const allHolds = (on: boolean): Record<LimitedKey, boolean> =>

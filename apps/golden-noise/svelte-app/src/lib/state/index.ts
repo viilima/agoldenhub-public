@@ -1,6 +1,6 @@
 // The way in to the page's shared state. Files in this folder import each other directly.
-import { heard as heardFrom } from '#lib/components/speakers/model.js';
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import { heard as heardFrom } from '#lib/components/speakers/data.js';
+import type { SoundParams } from '#lib/components/sound/data.js';
 import { prefs } from './prefs.svelte.js';
 import { sound } from './sound.svelte.js';
 import { speakers } from './speakers.svelte.js';
@@ -11,7 +11,7 @@ export { hostInfo, type Platform } from './host.svelte.js';
 export { DEFAULT_VOLUME, prefs } from './prefs.svelte.js';
 export { sound } from './sound.svelte.js';
 export { speakers } from './speakers.svelte.js';
-export { flush, STORED_KEY } from './stored.js';
+export { flush, store, stored, STORED_KEY } from './stored.js';
 export { type Tab, tabs, toast } from './ui.svelte.js';
 
 /** Everything saved in `agn.s`, once, before the first render. */

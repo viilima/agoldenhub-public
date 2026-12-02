@@ -1,13 +1,14 @@
 // History: which sound is which, keeping the list, describing an entry. Pure: the time comes in.
-import { db, hz } from '#lib/components/sound/format.js';
 import {
+	db,
 	DEFAULTS,
 	type Grain,
 	HIGH_OFF,
+	hz,
 	LOW_OFF,
 	RANDOM_KEYS,
 	type SoundParams
-} from '#lib/components/sound/presets.js';
+} from '#lib/components/sound/data.js';
 import { KEEP } from './presets.js';
 import type { HistoryEntry } from './saved.js';
 import type { HistoryTexts } from './texts.js';

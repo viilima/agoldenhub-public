@@ -1,9 +1,13 @@
 // The sound being made: its settings and which of them are locked (Randomize, Nudge and Reset leave a locked setting
 // alone). Saved in `agn.s` as `p` and `locks` ({ key: 1 }).
 import { isRecord } from '@agoldenhub/types';
-import type { Locks } from '#lib/components/sound/model.js';
-import { DEFAULTS, type ParamKey, type SoundParams } from '#lib/components/sound/presets.js';
-import { paramsFromStored } from '#lib/components/sound/saved.js';
+import {
+	DEFAULTS,
+	type Locks,
+	type ParamKey,
+	paramsFromStored,
+	type SoundParams
+} from '#lib/components/sound/data.js';
 import { store, stored } from './stored.js';
 
 function locksFromStored(raw: unknown): Partial<Record<ParamKey, boolean>> {

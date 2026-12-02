@@ -1,7 +1,7 @@
 // The noise itself. Every setting shapes the sound the same way all the way through: nothing rises, falls or wobbles
 // over time. The same code makes what you hear in the app and what goes in the file, so the file sounds like the
 // preview. Pure: the random numbers and the progress callback come in as arguments.
-import type { SoundParams } from '#lib/components/sound/presets.js';
+import type { SoundParams } from '#lib/components/sound/data.js';
 import { type Coefficients, filterChain } from './filters.js';
 
 /** Two ears of samples, −1…1 (backed by a plain ArrayBuffer, as Web Audio wants). */

@@ -1,5 +1,5 @@
 // The words of the sound's settings, English and French. Data only.
-import { isFrench } from '#lib/state/language.js';
+import { isFrench } from '@agoldenhub/page';
 import type { ColorId, Grain, NumberKey } from './presets.js';
 
 /** a colour's tilt rounded to the nearest multiple of 3 dB/oct, which has a hint */

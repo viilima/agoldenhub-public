@@ -2,7 +2,7 @@
 	// History: every sound settled on, newest first; ★ keeps one for good. Click one to load it.
 	import { Button, Card, SegmentedControl } from '@agoldenhub/svelte-components';
 	import { onMount } from 'svelte';
-	import { texts as soundTexts } from '#lib/components/sound/texts.js';
+	import { soundTexts } from '#lib/components/sound/data.js';
 	import { sound } from '#lib/state/index.js';
 	import { clearOthers, load, remove } from './actions.js';
 	import { history } from './history.svelte.js';

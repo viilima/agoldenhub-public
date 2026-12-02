@@ -1,7 +1,7 @@
 // What the sound's controls do: change the settings (through the state), keep held settings at the speakers' safe line,
 // and say so in the toast. Nothing changes while the file is being made.
-import { outside, held } from '#lib/components/speakers/model.js';
-import { making } from '#lib/components/file/making.svelte.js';
+import { outside, held } from '#lib/components/speakers/data.js';
+import { making } from '#lib/components/file/data.js';
 import { sound, speakers, toast } from '#lib/state/index.js';
 import type { Random } from '#lib/engine/render.js';
 import { applyFree, colorChange, nudge, randomize, resetValues } from './model.js';
