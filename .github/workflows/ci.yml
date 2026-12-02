@@ -3,6 +3,8 @@ name: CI
 # set up as in Turborepo's guide: https://turborepo.dev/docs/guides/ci-vendors/github-actions
 on:
   pull_request:
+    branches: ["main", "release/*"]
+    types: ["edited", "opened"]
   workflow_call:
   workflow_dispatch:
 permissions:
