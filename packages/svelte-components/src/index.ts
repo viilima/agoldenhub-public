@@ -1,6 +1,8 @@
 // The way in to this package: generic Svelte 5 components themed by theme.css (import that once, first).
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
+export { default as ClaudeCard } from './ClaudeCard.svelte';
+export { default as ClaudeKeyField } from './ClaudeKeyField.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { DangerCard } from './danger.svelte.js';
 export { type DangerTexts, dangerTexts } from './danger-texts.js';

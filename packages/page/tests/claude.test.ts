@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { AGC } from '#lib/claude/agc.js';
-import { claudeKey } from '#lib/claude/key.svelte.js';
+import { type ClaudeTransport, claude } from '../src/claude.js';
+import { ClaudeKey, localKeyStore } from '../src/claude-key.svelte.js';
+
+const claudeKey = new ClaudeKey(localKeyStore('test.claude.key'));
+const AGC = claude({ key: claudeKey });
 
 const plain = (text: string) => ({ bold: false, text });
 const bold = (text: string) => ({ bold: true, text });
@@ -182,5 +185,36 @@ describe('AGC.ask', () => {
 	])('other errors: the reason given (%j)', async (body, message) => {
 		respond(400, body);
 		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+	});
+});
+
+describe('a transport of the app’s own (its host sends the request)', () => {
+	const key = { value: 'sk-host' };
+
+	test('gets the same request, and its answer is read the same way', async () => {
+		const transport = vi.fn<ClaudeTransport>(() =>
+			Promise.resolve({ status: 200, body: { content: [{ type: 'text', text: ' hi ' }] } })
+		);
+		const viaHost = claude({ key, transport });
+		const answer = await viaHost.ask('app', { model: 'm' });
+		expect(viaHost.text(answer)).toBe('hi');
+		expect(transport).toHaveBeenCalledExactlyOnceWith({
+			url: 'https://api.anthropic.com/v1/messages',
+			body: JSON.stringify({ model: 'm' }),
+			headers: expect.objectContaining({ 'x-api-key': 'sk-host' }) as Record<string, string>
+		});
+	});
+
+	test('a transport that fails: no connection', async () => {
+		const viaHost = claude({ key, transport: () => Promise.reject(new Error('host gone')) });
+		await expect(viaHost.ask('app', {})).rejects.toThrow("Couldn't reach Claude.");
+	});
+
+	test('its error statuses read like fetch’s', async () => {
+		const viaHost = claude({
+			key,
+			transport: () => Promise.resolve({ status: 500, body: null })
+		});
+		await expect(viaHost.ask('app', {})).rejects.toThrow("Claude couldn't answer (500).");
 	});
 });

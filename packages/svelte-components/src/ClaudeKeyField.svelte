@@ -1,11 +1,15 @@
 <script lang="ts">
-	import { claudeKey } from './key.svelte.js';
+	import type { ClaudeKey } from '@agoldenhub/page';
+	import { untrack } from 'svelte';
+
+	let { claudeKey }: { claudeKey: ClaudeKey } = $props();
+
+	// set once, when the key is there (at once, or when its store answers): the field keeps what was typed, while the
+	// saved key is the trimmed text
+	const storedKey = $derived(claudeKey.isLoaded ? untrack(() => claudeKey.value) : '');
 
 	const INTRO =
 		'To use Claude here, paste an API key from your own Claude Console account (console.anthropic.com). It stays on this device and is only sent to Anthropic; each answer costs a few cents on your account.';
-
-	// set once: the field keeps what was typed, while the saved key is the trimmed text
-	const storedKey = claudeKey.value;
 </script>
 
 <div class="intro">{INTRO}</div>

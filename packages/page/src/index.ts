@@ -13,6 +13,19 @@ export {
 	savedTheme
 } from './themes.js';
 export {
+	type Claude,
+	type ClaudeAnswer,
+	type ClaudeHttpRequest,
+	type ClaudeHttpResponse,
+	type ClaudeOptions,
+	type ClaudeTransport,
+	type MdBlock,
+	type MdPart,
+	claude,
+	fetchTransport
+} from './claude.js';
+export { ClaudeKey, type ClaudeKeyStore, localKeyStore } from './claude-key.svelte.js';
+export {
 	type AndroidDanger,
 	type DangerAction,
 	type DangerBridge,

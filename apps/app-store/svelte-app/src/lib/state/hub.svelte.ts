@@ -7,7 +7,7 @@ import {
 	type HubInfo,
 	type InstallProgress
 } from '#lib/contract/index.js';
-import type { MdBlock } from '#lib/claude/agc.js';
+import type { MdBlock } from '@agoldenhub/page';
 import {
 	VIEWS,
 	type View,
