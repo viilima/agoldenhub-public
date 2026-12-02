@@ -15,7 +15,7 @@ module.exports = {
 		productName: 'aGoldenSpecs',
 		name: 'golden-specs',
 		files: [
-			// the svelte-app build (scripts/copy-page.mjs): index.html, lamejs.js and its licence; _app/ holds only its
+			// the svelte-app build (scripts/copy-page.mjs): index.html; _app/ holds only its
 			// version file
 			'page/**',
 			'!page/_app',
