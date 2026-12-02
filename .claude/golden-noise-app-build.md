@@ -7,7 +7,7 @@ Base: `app/golden-timer` (at `ea3e203`; user chose to build on the timer's share
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
 Status: in progress
-Working tree: clean
+Working tree: clean; noise page tests pass (63)
 
 ## Resume
 
@@ -42,10 +42,10 @@ Working tree: clean
 
 ## Features (what it is — what it saves — what it needs from the host)
 
-- [ ] Noise engine (DSP: source, filter chain, seamless loop, level) — none — page only
-- [ ] Sound settings: colours, texture, sliders, steepness, character, randomize / nudge / reset, locks — `agn.s` `p`, `locks`, `color`, `tone` — page only
+- [x] Noise engine (DSP) — `src/lib/engine/`
+- [ ] Sound settings (data, saved, model, state done; components left): colours, texture, sliders, steepness, character, randomize / nudge / reset, locks — `agn.s` `p`, `locks`, `color`, `tone` — page only
 - [ ] Listen preview + volume + waveform — `agn.s` `vol` — page only (Web Audio)
-- [ ] Sound codes (`AGN1-…`) — none — page only
+- [ ] Sound codes (`AGN1-…`) — model done and checked against the released app's code; field + paste-anywhere left
 - [ ] History and favorites — `agn.s` `hist`, `histView` — page only
 - [ ] Length, format, make the file (MP3 via lamejs / WAV), progress, cancel, show in folder — `agn.s` `hours`, `fmt` — host: save-begin/append/flush/end/cancel/show
 - [ ] Keep bass safe (no speakers) — `agn.s` `safeBass` — page only
@@ -55,7 +55,9 @@ Working tree: clean
 
 ## Shared work
 
-- [ ] Start setup, danger zone, updates card, dialogs, name bar → move from hub page to a package (check what the timer branch has first)
+- [x] Moved by a helper: ConfirmDialog, toast, start setup, danger zone → svelte-components / page
+- [ ] Still to move: Claude (agc, key with a pluggable store, key field), Settings cards (updates, display, tray, name bar)
+- Timer branch: it builds on the same hub code; it should rebase on these moves rather than redo them
 
 ## Open questions for the user
 
