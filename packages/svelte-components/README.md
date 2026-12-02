@@ -10,6 +10,7 @@ Add `"@agoldenhub/svelte-components": "*"` to `dependencies`. Import the theme o
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
 	import '@agoldenhub/svelte-components/theme.css';
+	import '@agoldenhub/svelte-components/page.css'; // [hidden], .muted / .small / .bad, slim scrollbars
 </script>
 ```
 

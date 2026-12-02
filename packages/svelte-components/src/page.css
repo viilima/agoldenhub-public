@@ -1,0 +1,47 @@
+/* Page-wide rules every aGolden page shares (import once, right after theme.css): the hidden attribute, the text
+   helpers components use, and slim scrollbars. Everything else is scoped in its component. */
+
+/* the hidden attribute wins over any display rule */
+[hidden] {
+	display: none !important;
+}
+
+/* ---- text helpers used across the components ---- */
+.muted {
+	color: var(--muted);
+}
+.small {
+	font-size: 13.5px;
+}
+.bad {
+	color: var(--bad);
+}
+
+/* ---- the whole page ---- */
+/* slim scrollbars that blend into the app instead of the white system ones */
+* {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(140, 148, 160, 0.38) transparent;
+}
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	background: rgba(140, 148, 160, 0.32);
+	border-radius: 8px;
+	border: 2px solid transparent;
+	background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: rgba(227, 179, 65, 0.75);
+	border: 2px solid transparent;
+	background-clip: padding-box;
+}
+::-webkit-scrollbar-button {
+	display: none;
+}
