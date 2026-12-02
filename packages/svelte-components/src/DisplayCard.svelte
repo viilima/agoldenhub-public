@@ -1,0 +1,114 @@
+<script lang="ts">
+	import { textSize, theme } from '@agoldenhub/page';
+	import type { Snippet } from 'svelte';
+	import Card from './Card.svelte';
+	import SegmentedControl from './SegmentedControl.svelte';
+	import SettingRow from './SettingRow.svelte';
+
+	interface Props {
+		/** false when the start setup shows its own title instead */
+		heading?: boolean;
+		/** the app's own display rows, above Text size */
+		children?: Snippet;
+	}
+
+	let { heading = true, children }: Props = $props();
+
+	const THEME_OPTIONS = [
+		{ value: 'dark', label: 'Dark' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'amoled', label: 'AMOLED' }
+	] as const;
+</script>
+
+<!-- Settings → Display: the app's own rows, the text size row and, under it, the Theme row (@agoldenhub/page's
+     textSize and theme, the same in every aGolden app) -->
+<Card heading={heading ? 'Display' : undefined} style="margin-top: 10px">
+	{@render children?.()}
+	<SettingRow
+		title="Text size"
+		hint="Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it."
+	>
+		<div class="agts">
+			<button
+				type="button"
+				aria-label="Smaller text"
+				onclick={() => {
+					textSize.smaller();
+				}}
+			>
+				A−
+			</button>
+			<!-- a plain span, as it has always been: a click shortcut next to the two buttons -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+			<span
+				class="v"
+				title="Back to 100%"
+				onclick={() => {
+					textSize.reset();
+				}}
+			>
+				{textSize.percent}
+			</span>
+			<button
+				type="button"
+				aria-label="Bigger text"
+				onclick={() => {
+					textSize.bigger();
+				}}
+			>
+				A+
+			</button>
+		</div>
+	</SettingRow>
+	<SettingRow title="Theme" hint="AMOLED is pure black: on a phone screen those pixels switch off.">
+		<SegmentedControl
+			variant="theme"
+			label="Theme"
+			options={THEME_OPTIONS}
+			value={theme.current}
+			onselect={(name: string) => {
+				theme.set(name);
+			}}
+		/>
+	</SettingRow>
+</Card>
+
+<style>
+	.agts {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		margin: 0;
+		padding: 6px 10px;
+		font:
+			600 13px/1.2 system-ui,
+			sans-serif;
+		width: max-content;
+		max-width: 100%;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: transparent;
+	}
+	button {
+		all: unset;
+		cursor: pointer;
+		min-width: 34px;
+		height: 30px;
+		padding: 0 8px;
+		border-radius: 999px;
+		text-align: center;
+		font-weight: 800;
+		color: #17120b;
+		background: linear-gradient(#f6cd70, #d49a3e);
+	}
+	button:active {
+		transform: scale(0.95);
+	}
+	.v {
+		min-width: 44px;
+		text-align: center;
+		color: var(--text);
+	}
+</style>

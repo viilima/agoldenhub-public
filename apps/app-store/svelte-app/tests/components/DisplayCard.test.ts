@@ -3,14 +3,12 @@ import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, test } from 'vitest';
 import DisplayCard from '#lib/components/DisplayCard.svelte';
-import { hub, textSize, theme } from '#lib/state/index.js';
+import { hub } from '#lib/state/index.js';
 
 beforeEach(() => {
 	localStorage.clear();
 	hub.drawn = false;
 	hub.setView('cards');
-	theme.set('dark');
-	textSize.reset();
 });
 
 test('the heading shows unless the start setup puts its own', () => {
@@ -41,35 +39,4 @@ test('the view switch shows the views and switches the list', async () => {
 	expect(hub.view).toBe('tiles');
 	expect(localStorage.getItem('hub.view')).toBe('tiles');
 	expect(tiles).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('the theme picker shows the current theme and sets a new one', async () => {
-	render(DisplayCard);
-	const themes = screen.getByRole('group', { name: 'Theme' });
-	expect(themes).toHaveClass('theme');
-	expect(within(themes).getByRole('button', { name: 'Dark' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-	await userEvent.click(within(themes).getByRole('button', { name: 'AMOLED' }));
-	expect(theme.current).toBe('amoled');
-	expect(document.documentElement.getAttribute('data-agtheme')).toBe('amoled');
-	expect(within(themes).getByRole('button', { name: 'AMOLED' })).toHaveAttribute(
-		'aria-pressed',
-		'true'
-	);
-});
-
-test('A− / A+ change the text size; the percentage goes back to 100%', async () => {
-	const { container } = render(DisplayCard);
-	const percent = container.querySelector('.agts .v');
-	expect(percent).toHaveTextContent('100%');
-	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
-	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
-	expect(percent).toHaveTextContent('125%');
-	await userEvent.click(screen.getByRole('button', { name: 'Smaller text' }));
-	expect(percent).toHaveTextContent('110%');
-	if (percent) await userEvent.click(percent);
-	expect(textSize.zoom).toBe(1);
-	expect(percent).toHaveTextContent('100%');
 });
