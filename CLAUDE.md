@@ -65,6 +65,7 @@ apps/golden-specs: aGoldenSpecs, its page and three platforms (the same layout a
 
 - [apps/golden-specs/README.md](apps/golden-specs/README.md): its workspaces side by side.
 - [apps/golden-specs/svelte-app/README.md](apps/golden-specs/svelte-app/README.md): the specs page (`@agoldenhub/golden-specs-svelte-app`).
+- [apps/golden-specs/svelte-app/docs/state.md](apps/golden-specs/svelte-app/docs/state.md): its state modules and the saved keys (`agoldenspecs:*`, `agc.key`), the released app's.
 - [apps/golden-specs/svelte-app/docs/host-bridge.md](apps/golden-specs/svelte-app/docs/host-bridge.md): every call between the specs page and its hosts (the `scan` report, saving, the save folder, Claude, updates), and the `window.*` functions they call.
 - [apps/golden-specs/desktop/README.md](apps/golden-specs/desktop/README.md): the specs app's main process both desktop shells run (`@agoldenhub/golden-specs-desktop`), commands, running the collector alone.
 - [apps/golden-specs/desktop/docs/architecture.md](apps/golden-specs/desktop/docs/architecture.md): its folders, start-up, every call and where it is handled, the collector's rules, data on disk matching the released app (`savedir.json`, `vault.json`).
