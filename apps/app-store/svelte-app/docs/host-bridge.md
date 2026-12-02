@@ -16,7 +16,7 @@ A plain browser has none of them; the page then shows "Open this inside the aGol
 
 ## Calling the host: `call(name, args)`
 
-[components/hub/bridge.ts](../src/lib/components/hub/bridge.ts) hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
+[components/hub/bridge.ts](../src/lib/components/hub/bridge.ts) is the hub's instance of the shared transport, `hostBridge` from [@agoldenhub/page](../../../../packages/page/README.md), with `HUBW` / `HUBA` as its hosts. It hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
 
 - Desktop: `HUBW.call` resolves with the handler's return value; an answer `{ error }` is turned into a rejection.
 - Android: each call gets an id; `HUBA.call(name, JSON.stringify(args), id)`; the host later runs `window.hubDone(id, ok, json)`, which resolves or rejects the waiting promise.
