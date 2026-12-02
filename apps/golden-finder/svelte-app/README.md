@@ -1,6 +1,6 @@
 # @agoldenhub/golden-finder-svelte-app (apps/golden-finder/svelte-app)
 
-aGoldenFinder's screen: a SvelteKit (Svelte 5) page built into one self-contained `build/index.html` ([vite.config.mjs](vite.config.mjs): static adapter, hash routing, everything inlined), the way [aGoldenHub's](../../app-store/svelte-app/README.md) is. Give it a picture and it finds the biggest, sharpest copy on the web with the search engines you switch on: Find, History, Settings. The desktop shells copy `build/` into their `page/` and load it with `loadFile()` (a `file://` page, as the released app was, so its saved settings are found). There is no Android version.
+aGoldenFinder's screen: a SvelteKit (Svelte 5) page built into one self-contained `build/index.html` ([vite.config.mjs](vite.config.mjs): static adapter, hash routing, everything inlined, and a Content-Security-Policy like the hub's: no web requests from the page itself, pictures from the web allowed for the large view), the way [aGoldenHub's](../../app-store/svelte-app/README.md) is. Give it a picture and it finds the biggest, sharpest copy on the web with the search engines you switch on: Find, History, Settings. The desktop shells copy `build/` into their `page/` and load it with `loadFile()` (a `file://` page, as the released app was, so its saved settings are found). There is no Android version.
 
 ## Commands
 
