@@ -1,64 +1,53 @@
 # aGoldenNoise app build
 
-Hand-over note for whoever continues (skill: `create-agolden-app`). It lists what is left. Keep it near 50 lines: delete detail when a step is done.
+Hand-over note for whoever continues (skill: `create-agolden-app`). It lists what is left. Keep it near 50 lines.
 
-Branch: `app/golden-noise`
-Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the timer's shared work, so the timer merges first)
-Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
-Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
-Status: done (keep this note until the branch is merged)
-Working tree: clean
+Branch: `app/golden-noise` · Worktree: `.worktrees/app-golden-noise`
+Base: `app/golden-timer` (timer merges first), plus `origin/v2.0.0` merged in up to `9e5fdea`
+Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone outside the repository; not kept)
+Status: done (keep this note until the branch is merged) · Working tree: clean
 
 ## Resume
 
-1. Go to the worktree, `git switch app/golden-noise`, `npm install`, `npx turbo run build --filter=@agoldenhub/types && npx turbo run sync --filter='./apps/*/svelte-app'`.
-2. `node .claude/skills/create-agolden-app/scripts/check-app.mjs golden-noise` and `git log --oneline -8`: believe them over this note, then fix the note.
-3. Continue at the first unticked line below. Don't re-ask what Decisions answers.
+1. In the worktree: `npm install`, `npx turbo run build --filter=@agoldenhub/types && npx turbo run sync --filter='./apps/*/svelte-app'`.
+2. `node .claude/skills/create-agolden-app/scripts/check-app.mjs golden-noise` and `git log --oneline -8`: believe them over this note.
 
-## Decisions (the user's answers; "default" = nobody answered, recommended option taken)
+## Decisions ("default" = nobody answered, recommended option taken)
 
 - Helpers: yes · Scope: everything · MP3: keep (lamejs, separate file next to index.html, LGPL licence beside it)
-- Base: on top of `app/golden-timer` · Look: default the hub's (system font, shared theme)
-- Desktop: share the hub's main-process code by moving it into a shared package (user, asked again)
-- Orange for "outside what's safe": add `--warn` to all themes (user)
-- Keep saved data and ids: default yes (`agn.s`, `ag-*` keys, vault `agn.spkKey`); Android `com.agolden.noise.public` (alias `agoldenpublic`, minSdk 26), desktop `ca.sirgoldentaco.agoldennoise.public`, data `~/aGolden/aGoldenNoise/Settings`; versions from 1.6
+- Base: on top of `app/golden-timer` · Look: the hub's (system font, shared theme) (default)
+- Desktop: hub main-process code moved into a shared package (user) · `--warn` orange in all themes (user)
+- Keep saved data and ids (default): `agn.s`, `ag-*` keys, vault `agn.spkKey`; Android `com.agolden.noise.public` (alias `agoldenpublic`, minSdk 26), desktop `ca.sirgoldentaco.agoldennoise.public`, data `~/aGolden/aGoldenNoise/Settings`; versions from 1.6
 
 ## Phases
 
-- [x] 1–3 Understand, questions, scaffold with identity
-- [x] 4 Page moves (dialog, toast, setup, danger, Claude, Updates/Display cards, Back stack, language, update prefs)
-- [x] 5 Page: every feature, Settings → aGoldenHub card / bar, the desktop window rows; 1553 tests repo-wide
-- [x] 6 Desktop: hub main-process code shared as `@agoldenhub/desktop-kit` (10 moves, hub unchanged); `apps/golden-noise/desktop` answers every call; AppImage built and probed (scratch HOME). Android built, started in emulator
-- [x] 7 Duplicate sweep · [x] 8 Gates · [x] 9 Review (2 fresh reviewers; all 🟡 and 🔵 fixed but one, below) · [x] 10 Docs · [x] 11 Hand-over
+- [x] 1–11 all done (page, desktop via `@agoldenhub/desktop-kit`, Android, sweep, gates, review, docs)
+
+## Before merging
+
+- `origin/v2.0.0` is ahead (`3f62880`) and `app/golden-timer` has 21 commits not here: merge the timer first, then merge its result here and rerun the gates
 
 ## Bugs found in the released app (fixed, for the report)
 
-- Desktop: 13 (save cancel/race/leftovers, unchecked update + bare cmd.exe, http-post redirects, no IPC checks, file:// navigation, autostart escaping, vault writes, % paths) — see commit 6369870
-- Hub (not changed): Windows Uninstall never removes its login item
-
-- "Lock all" (speaker holds) unlocked everything
-- Nudge's separate colour branch never ran (colour nudges like a slider, as released)
-
-## Shared work
-
-- [x] TrayRows shared; NameBar stays in the hub (bound to its own status and check button)
-- Timer branch: builds on the same hub code; it should rebase on these moves rather than redo them
+- Desktop: 13 (save cancel/race/leftovers, unchecked update + bare cmd.exe, http-post redirects, no IPC checks, file:// navigation, autostart escaping, vault writes, % paths) — commit 6369870
+- "Lock all" (speaker holds) unlocked everything · Nudge's colour branch never ran (colour nudges like a slider, as released)
 
 ## Open questions for the user
 
 - Release: Android refuses an update with a lower `versionCode`; this repo's CI run number must exceed the noise repo's last one.
 
-## Not verified / known gaps
+## Not verified
 
-- No visual check yet: the only allowed browser tool (Browser DevTools MCP) isn't connected here
-- Android: built (debug APK, nix/android toolchain) and run on an Android 14 emulator: start setup, Make tab and History render; saving a file, Claude lookup, vault and updates not tried on the device
+- No visual check: the only allowed browser tool (Browser DevTools MCP) isn't connected here
+- Android: debug APK built and run on an Android 14 emulator (setup, Make, History render); saving a file, Claude lookup, vault and updates not tried there
 
-Last gates: 2026-12-02, lint / typecheck / test (1553) / check-format all green; noise builds; build/index.html 268 KB + lamejs.js 169 KB; aGoldenNoise.AppImage 126 MB
+Last gates: 2026-12-02, check-format / lint / typecheck / test (2275) green; build/index.html 270 KB + lamejs.js 169 KB
 
-## Left as known debt
+## Known debt (checker LOOK AT lines with their reasons)
 
-- Hub download: only the first redirect is checked for https (moved unchanged; changing it changes the hub). SHA-256 still protects the file
-- Hub, Windows: Uninstall never removes its login item (not changed: hub behaviour)
+- Hub download: only the first redirect checked for https (moved unchanged); SHA-256 still protects the file
+- Hub, Windows: Uninstall never removes its login item (hub behaviour, not changed)
 - Android twins (Danger, MainActivity bridge, update install) duplicated per app: no shared Gradle module yet
-- code/actions.ts imports sound/actions.ts directly (a barrel import would cycle; written in the page README)
-- hub/apps.ts imports the hub page's catalog.json (one list, read at build time) — flagged by the checker on purpose
+- code/actions.ts imports sound/actions.ts directly (barrel would cycle) · hub/apps.ts reads the hub's catalog.json on purpose
+- texts.ts files: one parity test, tests/components/texts.test.ts · data.ts barrels, listen/updates state, state/language.ts: field holders or re-exports, nothing to test
+- lame.test.ts writes HTML from its own fixed string
