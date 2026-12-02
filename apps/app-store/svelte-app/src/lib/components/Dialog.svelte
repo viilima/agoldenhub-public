@@ -1,22 +1,16 @@
 <script lang="ts">
 	import { overlays } from '#lib/state/index.js';
-	import { Button, Modal } from '@agoldenhub/svelte-components';
-
-	// Cancel has the focus: Enter alone never turns anything on. After the pop-up has noted what had the focus before.
-	function focusFirst(button: HTMLElement) {
-		queueMicrotask(() => {
-			button.focus();
-		});
-	}
+	import { ConfirmDialog } from '@agoldenhub/svelte-components';
 </script>
 
 <!-- "Run <app> as administrator?" -->
 {#if overlays.adminQuestion}
 	{@const question = overlays.adminQuestion}
-	<Modal
+	<ConfirmDialog
 		title={`Run ${question.name} as administrator?`}
-		onclose={() => {
-			question.answer(false);
+		confirmText="Turn it on"
+		onanswer={(yes: boolean) => {
+			question.answer(yes);
 		}}
 	>
 		<div class="can">
@@ -46,24 +40,7 @@
 			<li>If it's already open, close it first: the next open is the one that asks.</li>
 		</ul>
 		<p class="muted small last">Turn it off any time on its card.</p>
-		{#snippet actions()}
-			<Button
-				onclick={() => {
-					question.answer(false);
-				}}
-				{@attach focusFirst}
-			>
-				Cancel
-			</Button><Button
-				variant="gold"
-				onclick={() => {
-					question.answer(true);
-				}}
-			>
-				Turn it on
-			</Button>
-		{/snippet}
-	</Modal>
+	</ConfirmDialog>
 {/if}
 
 <style>

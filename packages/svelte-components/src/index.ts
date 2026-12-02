@@ -1,6 +1,7 @@
 // The way in to this package: generic Svelte 5 components themed by theme.css (import that once, first).
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
+export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { default as Modal } from './Modal.svelte';
 export { PressToConfirm } from './press-to-confirm.svelte.js';
 export { default as ProgressBar } from './ProgressBar.svelte';
