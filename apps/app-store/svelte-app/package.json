@@ -1,0 +1,50 @@
+{
+	"name": "@agoldenhub/app-store-svelte-app",
+	"private": true,
+	"description": "The aGoldenHub screen: one self-contained index.html that the desktop and Android apps load from disk",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p tests/e2e",
+		"lint": "eslint .",
+		"sync": "svelte-kit sync",
+		"test": "svelte-kit sync && vitest run",
+		"e2e": "wdio run wdio.conf.ts"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@sveltejs/adapter-static": "*",
+		"@sveltejs/kit": "*",
+		"@sveltejs/vite-plugin-svelte": "*",
+		"@testing-library/jest-dom": "*",
+		"@testing-library/svelte": "*",
+		"@wdio/cli": "*",
+		"@wdio/globals": "*",
+		"@wdio/local-runner": "*",
+		"@wdio/mocha-framework": "*",
+		"@wdio/spec-reporter": "*",
+		"eslint": "*",
+		"jsdom": "*",
+		"svelte": "*",
+		"svelte-check": "*",
+		"typescript": "*",
+		"vite": "*",
+		"vitest": "*",
+		"webdriverio": "*"
+	},
+	"exports": {
+		"./package.json": "./package.json",
+		"./contract": {
+			"types": "./src/lib/contract/index.ts"
+		}
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@agoldenhub/types": "*",
+		"@agoldenhub/svelte-components": "*"
+	}
+}

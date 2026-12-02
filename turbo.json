@@ -1,0 +1,80 @@
+{
+	"$schema": "https://turborepo.dev/schema.json",
+	"globalPassThroughEnv": [
+		"WINDIR",
+		"GITHUB_ACTIONS",
+		"GITHUB_STEP_SUMMARY",
+		"GITHUB_REPOSITORY",
+		"GITHUB_SHA",
+		"GITHUB_WORKSPACE"
+	],
+	"tasks": {
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": ["build/**", "out/**", "page/**", "dist/**"]
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true,
+			"dependsOn": ["^build"]
+		},
+		"dist": {
+			"dependsOn": ["build"],
+			"cache": false,
+			"passThroughEnv": ["CSC_*"]
+		},
+		"apk": {
+			"dependsOn": ["^build"],
+			"cache": false,
+			"env": ["GITHUB_RUN_NUMBER", "UPDATE_TOKEN"],
+			"passThroughEnv": ["JAVA_HOME", "ANDROID_*", "GRADLE_*", "KS_*"]
+		},
+		"test": {
+			"outputs": [],
+			"dependsOn": ["^build"]
+		},
+		"e2e": {
+			"cache": false,
+			"dependsOn": ["build"],
+			"env": ["E2E_BROWSERS"]
+		},
+		"typecheck": {
+			"outputs": [],
+			"dependsOn": ["^build"]
+		},
+		"lint": {
+			"outputs": [],
+			"dependsOn": ["^build"]
+		},
+		"sync": {
+			"cache": false
+		},
+		"deps": {
+			"cache": false,
+			"passThroughEnv": ["JAVA_HOME", "ANDROID_*", "GRADLE_*"]
+		},
+		"//#vitest:run": {
+			"outputs": [],
+			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+		},
+		"//#vitest:coverage": {
+			"outputs": ["coverage/**"],
+			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+		},
+		"//#vitest:bench": {
+			"cache": false,
+			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+		},
+		"//#vitest:watch": {
+			"cache": false,
+			"persistent": true,
+			"interactive": true,
+			"dependsOn": ["@agoldenhub/types#build", "@agoldenhub/app-store-svelte-app#sync"]
+		},
+		"start": {
+			"cache": false,
+			"persistent": true,
+			"dependsOn": ["build"]
+		}
+	}
+}

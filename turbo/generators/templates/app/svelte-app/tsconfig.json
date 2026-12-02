@@ -1,0 +1,4 @@
+{
+	"extends": ["$app/tsconfig", "@agoldenhub/tsconfig/base.json"],
+	"include": ["src"]
+}

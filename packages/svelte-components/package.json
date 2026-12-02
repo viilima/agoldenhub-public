@@ -1,0 +1,40 @@
+{
+	"name": "@agoldenhub/svelte-components",
+	"private": true,
+	"description": "Reusable Svelte 5 UI components (buttons, cards, modal, switches, tabs, toast, pull-to-refresh, settings rows) and the aGolden themes",
+	"type": "module",
+	"sideEffects": [
+		"**/*.css"
+	],
+	"svelte": "./src/index.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"svelte": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./theme.css": "./src/theme.css"
+	},
+	"scripts": {
+		"typecheck": "svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint .",
+		"test": "vitest run"
+	},
+	"peerDependencies": {
+		"svelte": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@sveltejs/vite-plugin-svelte": "*",
+		"@testing-library/jest-dom": "*",
+		"@testing-library/svelte": "*",
+		"@testing-library/user-event": "*",
+		"eslint": "*",
+		"jsdom": "*",
+		"svelte": "*",
+		"svelte-check": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}

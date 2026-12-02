@@ -1,0 +1,8 @@
+{
+	"name": "@agoldenhub/tsconfig",
+	"private": true,
+	"description": "Shared TypeScript presets: base.json (strict checks every workspace uses), node.json (Electron main / Node 24)",
+	"files": [
+		"*.json"
+	]
+}

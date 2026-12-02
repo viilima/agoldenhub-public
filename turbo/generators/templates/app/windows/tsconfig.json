@@ -1,0 +1,8 @@
+{
+	"extends": "@agoldenhub/tsconfig/node.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "out"
+	},
+	"include": ["src/**/*.ts"]
+}
