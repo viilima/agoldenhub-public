@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const load = async () => (await import('#lib/state/textsize.svelte.js')).textSize;
+const load = async () => (await import('../src/textsize.svelte.js')).textSize;
 const zoomOnPage = (): string => document.documentElement.style.getPropertyValue('--text-zoom');
 
 beforeEach(() => {

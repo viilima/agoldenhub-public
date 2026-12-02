@@ -3,5 +3,5 @@ export { isFrench, updates } from './app.svelte.js';
 export { checkButton, checkScreen, overlays, toast, toastState } from './hub-overlays.svelte.js';
 export { hub } from './hub.svelte.js';
 export { tabs } from './tabs.svelte.js';
-export { textSize } from './textsize.svelte.js';
+export { textSize } from '@agoldenhub/page';
 export { theme } from '@agoldenhub/page';
