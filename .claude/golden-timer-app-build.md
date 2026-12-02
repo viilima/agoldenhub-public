@@ -32,8 +32,8 @@ Working tree: clean; all gates green
 - [x] 2 Questions asked
 - [x] 3 Branch, scaffold, wiring, identity
 - [x] 4 Shared first (page moves done; desktop moves are Phase 6)
-- [ ] 5 Page features (listed below)
-- [ ] 6 Hosts: desktop / Android
+- [x] 5 Page features, first version (listed below); Alarms and the tab badge are later
+- [ ] 6 Hosts: desktop done (first version); Android left
 - [ ] 7 Duplicate sweep
 - [ ] 8 Gates, whole repository
 - [ ] 9 Code review and fixes
@@ -44,15 +44,16 @@ Working tree: clean; all gates green
 
 - [x] Page skeleton: tabs (`ff.tab`), bridge, host API (`bad6aad`)
 - [x] Coin and dice + last-10 history, random timer, time's-up overlay: on the coin page (App.svelte: Space flips, Enter starts/pauses the timer) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName`, `ff.timer3`, `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2`
-- [ ] Timers and presets (wave 2, after B; writes `ff.tlog`) — `ff.timer3`, `ff.tpresets`, `ff.tform`, `ff.tactive`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.fcats`, `ff.lunchCat`, `ff.notes` — page only
-- [ ] Timer log and chart (wave 3) — `ff.tlog`, `ff.groupDay`, `ff.histRange`, `ff.pieRange`, `ff.collapsed`, `ff.daynames` — page only
-- [ ] Settings (wave 3) — `ff.flash`, `ff.asound*`, `ff.avol`, `ff.awake`, `ff.tab`, `ff.d.*` — theme, text size
+- [x] Timers and presets: `components/timers/` — `ff.tactive`, `ff.tpresets`, `ff.tform`
+- [x] Timer log, charts, categories: `components/log/` — `ff.fcats`, `ff.collapsed`, `ff.daynames`, `ff.histRange`, `ff.pieRange`
+- [x] Settings page: `components/settings/` — no keys of its own (host-only rows come with the hosts)
+- [x] Shared timer log + categories in `state/` (`timerLog`, `categories`, `logPrefs`: `ff.tlog`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.lunchCat`, `ff.notes`, `ff.groupDay`); random timer writes its runs there; `TextSizeControl` moved to svelte-components
 - Later (scope): alarms `ff.alarms`, ring when closed, bubble, widget, tray, keep awake, pop up on top, start setup, danger zone, updates
 
 ## Shared work
 
-- [ ] Desktop (Phase 6, user said share): data folder `~/aGolden/aGoldenTimer/Settings` (+ move from `%APPDATA%`/`~/.config`), one copy, page served at `http://localhost:47813/` (or `page-host.txt`) so old `localStorage` is found, `backgroundThrottling: false`, ≤1.3 migration (old `oldhome.js`)
-- Timer hosts reuse the hub's bridge names `HUBW` / `HUBA` (one shared preload)
+- [x] Desktop: generic main-process code moved from `packages/desktop` into `@agoldenhub/electron` (+ new `useHome`, `servePage`); timer main process in `apps/golden-timer/desktop` (data folder, page at `http://localhost:47813/`, ≤1.3 data import Windows + Linux)
+- Later in `@agoldenhub/electron`, moved from the hub when the timer needs them: tray, danger zone, confirm dialogs; the timer's `HUBW` comes with its first call
 
 ## Open questions for the user
 
@@ -61,7 +62,7 @@ Working tree: clean; all gates green
 ## Not verified / known gaps
 
 - Android: toolchain in `nix/android` (docs/android-testing.md); timer APK builds; a full emulator run not yet seen to finish
-- AppImage (timer and hub): built, started headless (xvfb-run, `--ozone-platform=x11`), checked over CDP: page renders, flips saved across restarts, console clean. Page is still `file://` (Phase 6 moves it to `http://localhost:47813/`)
+- AppImage (timer, hub): built, run headless with a throwaway HOME (xvfb-run, `--ozone-platform=x11`, CDP): data moved and imported, kept across restarts, console clean. Windows `.exe`: builds; the Windows import is unit-tested only
 - Android still skips `_app/` (AGP's `<dir>_*`), so `version.json` 404s there on focus (harmless)
 
-Last gates: lint, typecheck, test (30 tasks), check-format, root tsc: green
+Last gates: lint, typecheck, build (34), test (14), check-format, root tsc: green; seen in the AppImage: all three tabs. Phase 7 to do: find-duplicates lists 15 CSS rule copies (category dot, pill, chart box…) and the Display card

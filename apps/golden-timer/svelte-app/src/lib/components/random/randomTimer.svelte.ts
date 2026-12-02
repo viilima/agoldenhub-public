@@ -3,7 +3,7 @@
 import { read, readJson, writeJson } from '@agoldenhub/page';
 import { Timer } from '@agoldenhub/types';
 import { cryptoRandom } from '@agoldenhub/types';
-import { clock } from '#lib/state/index.js';
+import { clock, timerLog } from '#lib/state/index.js';
 import { keepAwake, lit, timesUp } from '#lib/components/timesup/index.js';
 import {
 	callAnswer,
@@ -19,7 +19,7 @@ import {
 	split,
 	toggleAction
 } from './model.js';
-import { ADD_MS, type QuickRange, REPEAT_AFTER_MS } from './presets.js';
+import { ADD_MS, LOG_CATEGORY, LOG_LABEL, type QuickRange, REPEAT_AFTER_MS } from './presets.js';
 import {
 	AUTO_KEY,
 	AUTO_OFF_KEY,
@@ -125,7 +125,10 @@ class RandomTimer {
 		this.phase = 'running';
 		this.#rounds++;
 		this.#startedAt = now;
-		this.#log = null;
+		this.#log = timerLog.start(
+			{ src: 'random', label: LOG_LABEL, cat: LOG_CATEGORY, dur: this.total },
+			now
+		);
 		this.#owner = null;
 		this.#status = { kind: 'lit', at: this.#estimate() };
 		this.#run(now);
@@ -137,6 +140,7 @@ class RandomTimer {
 		this.phase = 'paused';
 		this.#startedAt = null;
 		this.#status = { kind: 'paused' };
+		timerLog.pause(this.#log, now);
 		this.#halt();
 		this.#save();
 	}
@@ -145,14 +149,18 @@ class RandomTimer {
 		if (this.phase !== 'paused') return;
 		this.endAt = now + this.remain;
 		this.phase = 'running';
+		timerLog.resume(this.#log, now);
 		this.#status = { kind: 'resumed', at: this.#estimate() };
 		this.#run(now);
 	}
 
 	/** Stop (or Dismiss while it rings): back to the range */
-	stop(): void {
+	stop(now = Date.now()): void {
 		this.#silence();
 		this.#halt();
+		// a timer stopped before it rang was cancelled; one that rang is already in the log as finished
+		timerLog.finish(this.#log, 'cancelled', now);
+		this.#log = null;
 		this.phase = 'idle';
 		this.#status = { kind: 'idle' };
 		this.#save();
@@ -162,6 +170,7 @@ class RandomTimer {
 	addMinute(now = Date.now()): void {
 		if (this.phase !== 'running' && this.phase !== 'paused') return;
 		this.total += ADD_MS;
+		timerLog.addTime(this.#log, ADD_MS);
 		if (this.phase === 'paused') {
 			this.remain += ADD_MS;
 			this.#save();
@@ -181,6 +190,11 @@ class RandomTimer {
 		const answer = callAnswer(this.phase, this.auto);
 		if (answer === 'started') this.start(now);
 		return answer;
+	}
+
+	/** its entry in the timer log while it runs or is paused (the log settles every other running entry at start) */
+	get logId(): string | null {
+		return this.#log;
 	}
 
 	/** brings the panel into view and makes it glow (the panel does it when this goes up) */
@@ -288,6 +302,8 @@ class RandomTimer {
 
 	#ring(): void {
 		this.#halt();
+		timerLog.finish(this.#log, 'completed', this.endAt);
+		this.#log = null;
 		this.phase = 'ringing';
 		this.#status = { kind: 'time', total: this.total };
 		this.#save();

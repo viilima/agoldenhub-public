@@ -3,3 +3,6 @@
 export { default as RandomPanel } from './RandomPanel.svelte';
 export { type RangePart, randomTimer } from './randomTimer.svelte.js';
 export type { Phase } from './model.js';
+// the range and the time shown, which the Timers page's "Random" kind shares
+export { formatMs, rangeSeconds } from './model.js';
+export { QUICK_RANGES } from './presets.js';

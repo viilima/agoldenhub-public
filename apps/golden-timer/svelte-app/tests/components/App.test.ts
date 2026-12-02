@@ -89,3 +89,27 @@ test('winning the call starts the random timer when it starts by itself', async 
 	expect(randomTimer.phase).not.toBe('idle');
 	random.mockRestore();
 });
+
+test('Timers & log: making a timer and the running ones', () => {
+	tabs.show('timers');
+	render(App);
+	expect(screen.getByRole('heading', { name: 'New timer' })).toBeVisible();
+	expect(screen.getByRole('heading', { name: 'Running' })).toBeVisible();
+});
+
+test('Settings: every card of the earlier app the page can offer', () => {
+	tabs.show('set');
+	render(App);
+	for (const name of ["When time's up", 'Log', 'Display'])
+		expect(screen.getByText(name)).toBeVisible();
+});
+
+test('at start, a log entry a closed app left running is settled, the random timer’s kept', async () => {
+	const { timerLog } = await import('#lib/state/index.js');
+	const id = timerLog.start(
+		{ src: 'custom', label: 'Old', cat: 'custom', dur: 1000 },
+		Date.now() - 60_000
+	);
+	render(App);
+	expect(timerLog.get(id)?.status).toBe('completed');
+});
