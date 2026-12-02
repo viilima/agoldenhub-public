@@ -28,25 +28,22 @@ describe('copyCode', () => {
 		const writeText = vi.fn(() => Promise.resolve());
 		vi.stubGlobal('navigator', { clipboard: { writeText } });
 		const { toast, copyCode } = await load();
-		await copyCode(DEFAULT_CODE);
+		expect(await copyCode(DEFAULT_CODE)).toBe(true);
 		expect(writeText).toHaveBeenCalledWith(DEFAULT_CODE);
 		expect(toast.message).toBe('Code copied');
 	});
 
-	test('a refused clipboard says nothing (the code stays in the field to copy by hand)', async () => {
-		vi.stubGlobal('navigator', {
-			clipboard: { writeText: () => Promise.reject(new Error('NotAllowedError')) }
-		});
+	test.each([
+		[
+			'a refused clipboard',
+			{ clipboard: { writeText: () => Promise.reject(new Error('NotAllowedError')) } }
+		],
+		['no clipboard at all', {}]
+	])('%s: says to copy it by hand', async (_, navigator) => {
+		vi.stubGlobal('navigator', navigator);
 		const { toast, copyCode } = await load();
-		await copyCode(DEFAULT_CODE);
-		expect(toast.shown).toBe(false);
-	});
-
-	test('no clipboard at all says nothing either', async () => {
-		vi.stubGlobal('navigator', {});
-		const { toast, copyCode } = await load();
-		await expect(copyCode(DEFAULT_CODE)).resolves.toBeUndefined();
-		expect(toast.shown).toBe(false);
+		expect(await copyCode(DEFAULT_CODE)).toBe(false);
+		expect(toast.message).toBe("Couldn't copy: the code is selected, copy it by hand.");
 	});
 });
 
