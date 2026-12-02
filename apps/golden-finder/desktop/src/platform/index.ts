@@ -21,8 +21,27 @@ export const ownFile = async (): Promise<string> =>
 /** the downloaded file itself (what an update replaces), '' when there is none: never a built, unzipped copy */
 export { file as portableFile } from '@agoldenhub/desktop-kit/platform';
 
+let filesFolder: () => string = () => path.join(homeDir(), 'Files');
+
 /**
- * The files folder: what Save puts the copies in (~/aGolden/aGoldenFinder/Files). Settings → Where files are saved
- * will replace this with the folder the user chose.
+ * The files folder: what Save puts the copies in. ~/aGolden/aGoldenFinder/Files until start() hands over Settings →
+ * Where files are saved (the kit's filesFolder) with setFilesDir.
  */
-export const filesDir = (): string => path.join(homeDir(), 'Files');
+export const filesDir = (): string => filesFolder();
+export function setFilesDir(dir: () => string): void {
+	filesFolder = dir;
+}
+
+/** where earlier versions saved by default (released savedir.js): they stay in use while they hold files */
+export function olderFilesDirs(): string[] {
+	const name = 'aGoldenFinder';
+	const docs = app.getPath('documents');
+	const win =
+		process.platform === 'win32'
+			? [
+					path.join(`${process.env['SystemDrive'] || 'C:'}\\`, 'aGolden', name, 'Files'),
+					path.join(docs, 'aGolden', name, 'Files')
+				]
+			: [];
+	return [path.join(app.getPath('downloads'), name), ...win, path.join(docs, name)];
+}

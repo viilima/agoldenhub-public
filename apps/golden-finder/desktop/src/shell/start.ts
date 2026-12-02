@@ -1,9 +1,15 @@
 // Starting the app: everything with a side effect is here, and runs when a shell's main.ts calls start(). Importing any
 // other file does nothing by itself.
 import { app } from 'electron';
-import { noSpellcheck, prepare, textSizeKeys, trayWritten } from '@agoldenhub/desktop-kit/shell';
+import {
+	filesFolder,
+	noSpellcheck,
+	prepare,
+	textSizeKeys,
+	trayWritten
+} from '@agoldenhub/desktop-kit/shell';
 import { APP_ID, APP_NAME, state } from '../base/index.js';
-import { claim, setupHome } from '../platform/index.js';
+import { claim, olderFilesDirs, setFilesDir, setupHome } from '../platform/index.js';
 import { registerCalls } from '../actions/index.js';
 import { createWindow, showWindow } from './window.js';
 
@@ -33,6 +39,9 @@ export function start(): boolean {
 	app.on('second-instance', showWindow);
 	// the tray switches and the window's last place are read before the window opens (as the hub does)
 	void app.whenReady().then(async () => {
+		// Settings → Where files are saved: the folder Save writes to (after setupHome: savedir.json is in userData)
+		const files = filesFolder({ older: olderFilesDirs() });
+		setFilesDir(() => files.dir());
 		await prepare();
 		createWindow();
 	});
