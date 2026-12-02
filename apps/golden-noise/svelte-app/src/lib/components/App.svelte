@@ -1,6 +1,7 @@
 <script lang="ts">
 	// aGoldenNoise's screen: the update line, the Make and Settings tabs, the toast, the start setup.
 	import { textSize, updates } from '@agoldenhub/page';
+	import { UpdateLine } from '@agoldenhub/page-parts';
 	import {
 		PullToRefresh,
 		SetupScreen,
@@ -15,7 +16,6 @@
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
-	import { check, UpdateLine } from '#lib/components/updates/index.js';
 	import { installHostApi } from '#lib/host.js';
 	import {
 		heardParams,
@@ -24,7 +24,8 @@
 		saveNow,
 		type Tab,
 		tabs,
-		toast
+		toast,
+		updater
 	} from '#lib/state/index.js';
 	import MakeTab from './MakeTab.svelte';
 	import SettingsTab from './SettingsTab.svelte';
@@ -59,7 +60,7 @@
 				.then((answer) => {
 					hostInfo.receive(answer);
 					if (updates.checkOnOpen)
-						openCheck = setTimeout(() => void check(false), OPEN_CHECK_DELAY_MS);
+						openCheck = setTimeout(() => void updater.check(false), OPEN_CHECK_DELAY_MS);
 				})
 				.catch(() => undefined);
 		return () => {
@@ -77,7 +78,7 @@
 />
 
 <main>
-	<UpdateLine />
+	<UpdateLine {updater} />
 	<Tabs
 		tabs={tabList}
 		value={tabs.current}
@@ -93,7 +94,7 @@
 <Toast message={toast.message} shown={toast.shown} />
 <TextSizeToast visible={textSize.toastVisible} percent={textSize.percent} />
 {#if hostInfo.platform === 'android'}
-	<PullToRefresh onrefresh={() => check()} />
+	<PullToRefresh onrefresh={() => updater.check()} />
 {/if}
 {#if walkthrough.isOpen}
 	<SetupScreen {walkthrough} texts={setupTexts} />

@@ -47,7 +47,7 @@ Why the bytes go through the host: a page can't write a file of several GB where
 | --------------------------------------- | ---------------------------- | ------------------------------------------------------------- |
 | `hubDone(id, ok, json)`                 | Android, answering a call    | settles the waiting call                                      |
 | `saveProgress(pct)`                     | both, during `saveFlush`     | the "Writing the file… N %" bar                               |
-| `updateProgress(pct)`                   | both, during `updateInstall` | "Downloading… N %"                                            |
+| `updateProgress(pct)`                   | both, during `updateInstall` | "Downloading… N %" (`updater.downloadProgress`)               |
 | `agTextSize.{bigger,smaller,reset,key}` | desktop (Ctrl + / − / 0)     | page zoom                                                     |
 | `agBack()`                              | Android Back key             | closes Settings or an open dialog; `false` lets Android leave |
 

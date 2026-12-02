@@ -2,7 +2,7 @@ import { DisplayCard } from '@agoldenhub/svelte-components';
 import { expect, test, vi } from 'vitest';
 import { settingsSteps } from '#lib/components/setup/steps.js';
 import SpeakerSettings from '#lib/components/speakers/SpeakerSettings.svelte';
-import UpdatesSettings from '#lib/components/updates/UpdatesSettings.svelte';
+import UpdatesSettings from '#lib/components/UpdatesSettings.svelte';
 
 // inside the app (a desktop host): its start setup ends with Updates
 vi.hoisted(() => {

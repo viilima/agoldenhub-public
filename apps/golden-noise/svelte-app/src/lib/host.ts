@@ -3,8 +3,7 @@
 import { goBack, onBack, textSize } from '@agoldenhub/page';
 import { onCallDone } from '#lib/bridge.js';
 import { writingProgress } from '#lib/components/file/index.js';
-import { downloadProgress } from '#lib/components/updates/index.js';
-import { tabs } from '#lib/state/index.js';
+import { tabs, updater } from '#lib/state/index.js';
 
 /** Once, before the first render (App.svelte). Returns what stops what it started. */
 export function installHostApi(): () => void {
@@ -12,7 +11,9 @@ export function installHostApi(): () => void {
 	window.hubDone = onCallDone;
 	// both: how far the file and an update's download are
 	window.saveProgress = writingProgress;
-	window.updateProgress = downloadProgress;
+	window.updateProgress = (pct) => {
+		updater.downloadProgress(pct);
+	};
 	// Android's Back key: Settings goes back to Make; on Make, Android leaves the app
 	window.agBack = goBack;
 	const stopBack = onBack(() => {
