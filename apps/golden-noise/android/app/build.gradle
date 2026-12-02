@@ -10,6 +10,8 @@ android {
         // CI's run number, as for aGoldenHub (apps/app-store/android)
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName "1.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+        // optional GitHub token for the update check and download (Updates.java), as in the released app
+        buildConfigField 'String', 'UPDATE_TOKEN', "\"${System.getenv('UPDATE_TOKEN') ?: ''}\""
     }
     signingConfigs {
         release {
@@ -22,6 +24,8 @@ android {
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.release }
     }
+    // BuildConfig.VERSION_NAME (info, updateCheck) and BuildConfig.UPDATE_TOKEN
+    buildFeatures { buildConfig true }
     // the APK's assets are the svelte-app build itself (index.html at file:///android_asset/index.html)
     sourceSets { main { assets.srcDirs = ['../../svelte-app/build'] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
