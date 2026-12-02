@@ -1,0 +1,28 @@
+{
+	"name": "@agoldenhub/golden-timer-linux-appimage",
+	"productName": "aGoldenTimer",
+	"version": "1.4.0",
+	"description": "aGoldenTimer for Linux",
+	"private": true,
+	"type": "module",
+	"main": "./out/main.js",
+	"scripts": {
+		"build": "tsc -p tsconfig.json && node scripts/copy-page.mjs",
+		"start": "electron .",
+		"dist": "electron-builder --linux --config electron-builder.config.cjs",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"devDependencies": {
+		"@agoldenhub/desktop": "*",
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/golden-timer-svelte-app": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "^26.6.11",
+		"electron": "45.5.0",
+		"electron-builder": "^26.18.1",
+		"eslint": "^10.16.0",
+		"typescript": "^6.0.3"
+	},
+	"desktopName": "aGoldenTimer.desktop"
+}

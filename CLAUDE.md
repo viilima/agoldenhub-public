@@ -39,6 +39,13 @@ apps/app-store/android (`@agoldenhub/app-store-android`)
 - [apps/app-store/android/docs/architecture.md](apps/app-store/android/docs/architecture.md): loading the page from assets, the Java bridges, reading `catalog.json`, `status`, stored preferences.
 - [apps/app-store/android/docs/updates.md](apps/app-store/android/docs/updates.md): APK installs, root installs, background checks, auto-update, permissions.
 
+apps/golden-timer: aGoldenTimer, its page and three platforms (the same layout as apps/app-store)
+
+- [apps/golden-timer/README.md](apps/golden-timer/README.md): the four workspaces side by side.
+- [apps/golden-timer/svelte-app/README.md](apps/golden-timer/svelte-app/README.md): the timer's page (`@agoldenhub/golden-timer-svelte-app`).
+- [apps/golden-timer/windows/README.md](apps/golden-timer/windows/README.md) and [apps/golden-timer/linux-appimage/README.md](apps/golden-timer/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`).
+- [apps/golden-timer/android/README.md](apps/golden-timer/android/README.md): the Android shell (`@agoldenhub/golden-timer-android`).
+
 packages
 
 - [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.

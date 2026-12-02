@@ -5,5 +5,10 @@
 		"checkJs": true,
 		"noEmit": true
 	},
-	"include": ["*.mjs", "turbo/generators/*.ts", "apps/app-store/svelte-app/vite.config.mjs"]
+	"include": [
+		"*.mjs",
+		"turbo/generators/*.ts",
+		"apps/app-store/svelte-app/vite.config.mjs",
+		"apps/golden-timer/svelte-app/vite.config.mjs"
+	]
 }

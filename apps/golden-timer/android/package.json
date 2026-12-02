@@ -1,0 +1,11 @@
+{
+	"name": "@agoldenhub/golden-timer-android",
+	"private": true,
+	"description": "aGoldenTimer for Android: a WebView showing the svelte-app build (app/build.gradle reads ../../svelte-app/build as its assets)",
+	"scripts": {
+		"apk": "gradle :app:assembleRelease --no-daemon"
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-timer-svelte-app": "*"
+	}
+}
