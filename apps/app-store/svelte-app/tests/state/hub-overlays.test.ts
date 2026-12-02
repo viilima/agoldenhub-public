@@ -18,43 +18,6 @@ afterEach(() => {
 });
 
 describe('toast', () => {
-	test('shows the message for 3.5 s by default', () => {
-		toast('Saved');
-		expect(toastState).toMatchObject({ message: 'Saved', shown: true, closable: false });
-		vi.advanceTimersByTime(3499);
-		expect(toastState.shown).toBe(true);
-		vi.advanceTimersByTime(1);
-		expect(toastState.shown).toBe(false);
-		expect(toastState.message).toBe('Saved');
-	});
-
-	test('its own time, and closable', () => {
-		toast('Read me', 10000, true);
-		expect(toastState.closable).toBe(true);
-		vi.advanceTimersByTime(9999);
-		expect(toastState.shown).toBe(true);
-		vi.advanceTimersByTime(1);
-		expect(toastState.shown).toBe(false);
-	});
-
-	test('a new toast replaces the old one and its timer', () => {
-		toast('first', 1000, true);
-		vi.advanceTimersByTime(900);
-		toast('second', 1000);
-		expect(toastState.message).toBe('second');
-		expect(toastState.closable).toBe(false);
-		vi.advanceTimersByTime(900);
-		expect(toastState.shown).toBe(true);
-	});
-
-	test('close hides it at once and stops its timer', () => {
-		toast('x', 5000, true);
-		toastState.close();
-		expect(toastState.shown).toBe(false);
-		expect(toastState.closable).toBe(false);
-		expect(vi.getTimerCount()).toBe(0);
-	});
-
 	test('while the check screen is open the message goes on it instead', () => {
 		checkScreen.show();
 		toast('Updating aGoldenGif…');

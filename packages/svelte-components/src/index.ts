@@ -11,4 +11,6 @@ export { default as SettingRow } from './SettingRow.svelte';
 export { default as Spinner } from './Spinner.svelte';
 export { default as Switch } from './Switch.svelte';
 export { default as Tabs } from './Tabs.svelte';
+export { default as TextSizeToast } from './TextSizeToast.svelte';
 export { default as Toast } from './Toast.svelte';
+export { type ToastOptions, ToastState } from './toast.svelte.js';
