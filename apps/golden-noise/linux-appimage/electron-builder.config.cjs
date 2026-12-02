@@ -1,16 +1,11 @@
 /* Build time only: electron-builder settings for aGoldenNoise's AppImage. desktopBase() is what every desktop app
  * shares (packages/desktop/electron-builder.base.cjs). */
 'use strict';
-const path = require('path');
 const { desktopBase } = require('@agoldenhub/desktop/electron-builder');
 
 /** the app's icons, in its main process's package (apps/golden-noise/desktop/icons) */
 const icon = (/** @type {string} */ name) =>
-	path.join(
-		path.dirname(require.resolve('@agoldenhub/golden-noise-desktop/package.json')),
-		'icons',
-		name
-	);
+	require.resolve(`@agoldenhub/golden-noise-desktop/icons/${name}`);
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
