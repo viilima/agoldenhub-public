@@ -6,7 +6,7 @@ Branch: `app/golden-noise`
 Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the timer's shared work, so the timer merges first)
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
-Status: done (keep this note until the branch is merged)
+Status: parity pass 2 (2026-12-02): released app re-read against the port; gaps below
 Working tree: clean
 
 ## Resume
@@ -30,6 +30,17 @@ Working tree: clean
 - [x] 5 Page: every feature, Settings → aGoldenHub card / bar, the desktop window rows; 1553 tests repo-wide
 - [x] 6 Desktop: hub main-process code shared as `@agoldenhub/desktop-kit` (10 moves, hub unchanged); `apps/golden-noise/desktop` answers every call; AppImage built and probed (scratch HOME). Android built, started in emulator
 - [x] 7 Duplicate sweep · [x] 8 Gates · [x] 9 Review (2 fresh reviewers; all 🟡 and 🔵 fixed but one, below) · [x] 10 Docs · [x] 11 Hand-over
+
+## Parity pass 2 (open items first)
+
+- [x] Merge repair (tests' matchMedia stub, awaited ClaudeKey.save) · [x] shared afterPack (noise .exe ships app-files.json)
+- [x] Pull down only checks (texts, 130 px, not on sliders) · [x] MP3 loop failure message · [x] holds applied at open · [x] Copy code fallback
+- [ ] Ask user: French + language picker (setup screen, Settings card; hub too?) — no host sets <html lang>, French texts unused
+- [ ] Ask user: desktop-kit, hub too? wait-and-retry when the other copy is closing (single.ts); command-window warning on Reset/Uninstall (danger.ts); own-look pop-ups (agdialog)
+- [ ] Ask user: footer "v1.6 · pull down…", Check button hidden on Android until needed, name bar icon + platform label, update button feedback, AMOLED forced on Android
+- [ ] Ask user: noise release workflow (.github builds only the hub)
+- Kept on purpose: code field keeps a valid typed code on blur; disabled controls while making; volume %; reduced-motion wave; one speaker edit open; 400 ms save debounce; history row (name button fills it)
+- Android: no WebView save/restore state (configChanges reduce recreation); PackageInstaller instead of ACTION_VIEW (deliberate); http:// links open outside (kit allows http)
 
 ## Bugs found in the released app (fixed, for the report)
 
