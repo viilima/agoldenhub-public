@@ -10,7 +10,7 @@ The main process in [src/](../src/), compiled to `out/`. Its layers and rules ar
 | [src/platform/](../src/platform/) | the kit's platform layer (one copy, own file, own folder, start at sign-in), `ownFile()` (the .exe / AppImage started at sign-in) and `portableFile()` (the downloaded file an update replaces) |
 | [src/core/](../src/core/)         | `save` (the sound file), `http` (the Claude request), `page` (where the page is, `tellPage` for progress), the kit's vault                                                                      |
 | [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `update` (its own updates: the kit's `appUpdate` with this app's names)                                                                          |
-| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's secure window, tray options, the X, a `--hidden` start)                                                                                        |
+| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's `appWindow` with this app's size: the secure window, tray options, the X, a `--hidden` start)                                                  |
 
 ## Start-up
 

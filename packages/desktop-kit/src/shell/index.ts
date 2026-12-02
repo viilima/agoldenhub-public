@@ -19,3 +19,4 @@ export {
 export { trayIcon } from './tray-icon.js';
 export { secureWindow, type SecureWindowOptions } from './window.js';
 export { filesFolder, type FilesFolder, type FilesFolderOptions } from './files-folder.js';
+export { appWindow, type AppWindow, type AppWindowOptions } from './app-window.js';
