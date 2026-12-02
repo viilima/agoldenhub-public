@@ -5,7 +5,7 @@ import type { Latest } from '../base/index.js';
 import { APPS } from './catalog.js';
 import { D, save } from './settings.js';
 import { assetOf } from './locations.js';
-const OWNER = 'SirGoldenTaco';
+const OWNER = 'viilima';
 /** how old GitHub's answers may get before a background check asks again */
 export const CHECK_EVERY = 3 * 3600 * 1000;
 const gh = (accept: string): Record<string, string> => ({

@@ -16,9 +16,10 @@ import java.util.List;
 /** Wakes up every few hours, asks GitHub for the newest versions and posts a notification when an app has an update. */
 public class CheckReceiver extends BroadcastReceiver {
     private static final String CHANNEL = "updates";
+    private static final String ACTION_CHECK = "check";
 
     static void arm(Context c) {
-        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, CheckReceiver.class).setAction("check"),
+        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, CheckReceiver.class).setAction(ACTION_CHECK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + Hub.CHECK_EVERY, pi);
     }
@@ -26,6 +27,9 @@ public class CheckReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent i) {
+        String action = i.getAction();
+        if (!ACTION_CHECK.equals(action) && !Intent.ACTION_BOOT_COMPLETED.equals(action)
+                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) return;
         if (!Hub.prefs(c).getBoolean("notify", false) && !Hub.prefs(c).getBoolean("auto", false)) return;   // nothing turned on: no wake-ups, no checks
         arm(c);
         final boolean auto = Hub.useRoot(c) && Hub.prefs(c).getBoolean("auto", false), tellUpdates = !auto && Hub.prefs(c).getBoolean("notify", false);
