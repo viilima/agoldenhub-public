@@ -4,7 +4,7 @@ Hand-over note for whoever continues (skill: `create-agolden-app`). It lists wha
 
 Branch: `app/golden-specs` · Base: `release/v2.1.0` · Worktree: `.worktrees/app-golden-specs`
 Source: `https://github.com/SirGoldenTaco/agoldenspecs-public` (clone it again outside the repository; not kept)
-Status: in progress · Working tree: clean
+Status: done (keep this note until the branch is merged) · Working tree: clean
 
 ## Resume
 
@@ -22,7 +22,7 @@ Status: in progress · Working tree: clean
 ## Phases
 
 - [x] 1 Understand · [x] 2 Questions · [x] 3 Scaffold + wiring
-- [x] 4 Shared first (below) · [ ] 5 Page features · [x] 6 Hosts · [x] 7 Duplicates (debt below) · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
+- [x] 4 Shared first (below) · [x] 5 Page features · [x] 6 Hosts · [x] 7 Duplicates (debt below) · [x] 8 Gates · [x] 9 Review (all must/should fixed) · [x] 10 Docs · [x] 11 Hand-over
 
 ## Features (what it is — what it saves — host calls)
 
@@ -52,6 +52,4 @@ Status: in progress · Working tree: clean
 
 - Section titles come from the collectors in English (as released); the page frame is English + French
 
-Next for the lead: review/merge exports + explain branches, wire them (ReportPanel actions snippet, Settings cards, afterScan), then Phases 7-11.
-
-Last gates: page workspace lint/typecheck/test green after the frame; desktop-kit and dependents green after 86ece71
+Last gates: 205781e, whole repo: lint, typecheck (33/33), tests 3154 passed (302 files); branch files Prettier-clean; build/index.html 245 KB. Desktop app started on this Linux PC and showed a real report. Android: debug APK builds, never run on a device.
