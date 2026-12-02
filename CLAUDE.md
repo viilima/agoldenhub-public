@@ -51,6 +51,7 @@ packages
 - [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.
 - [packages/desktop/docs/architecture.md](packages/desktop/docs/architecture.md): folders, layer rules, start-up, IPC and security, data on disk, the Windows helper protocol.
 - [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, the CI release workflow.
+- [packages/page/README.md](packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
 - [packages/types/README.md](packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
 - [packages/svelte-components/README.md](packages/svelte-components/README.md): using the component library, what belongs in it, commands.
 - [packages/svelte-components/docs/components.md](packages/svelte-components/docs/components.md): each component's props and snippets, the theme CSS variables.
@@ -86,7 +87,7 @@ npx turbo run lint --filter='./packages/*'             # by folder
 npx turbo run build --filter=@agoldenhub/types...      # types and everything that depends on it
 ```
 
-`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`.
+`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
 
 ## Running turbo as an agent
 
@@ -115,19 +116,20 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 
 ## Where new code goes
 
-| You are adding…                                                             | Put it in                                                                                                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A generic type (no app names or rules) with its guards/helpers, no DOM/Node | `packages/types/src/<file>.ts`, exported from its `index.ts` ([README](packages/types/README.md))                                                             |
-| An aGoldenHub type the page and the desktop both need                       | `apps/app-store/svelte-app/src/lib/contract/` (desktop imports it type-only: [contract.md](apps/app-store/svelte-app/docs/contract.md))                       |
-| A generic UI component (no app data, no host calls)                         | `packages/svelte-components/src/<Name>.svelte`, exported from its `index.ts` ([components.md](packages/svelte-components/docs/components.md))                 |
-| A page feature, screen part or page state                                   | `apps/app-store/svelte-app/src/lib/components/<feature>/` or `apps/app-store/svelte-app/src/lib/state/` ([state.md](apps/app-store/svelte-app/docs/state.md)) |
-| Something the page asks the machine to do                                   | a call: [host-bridge.md → Adding a call](apps/app-store/svelte-app/docs/host-bridge.md#adding-a-call)                                                         |
-| Desktop main-process code                                                   | the right layer of `packages/desktop/src/` ([architecture.md](packages/desktop/docs/architecture.md#layer-rules))                                             |
-| Android behaviour                                                           | Java in `apps/app-store/android/app/src/main/java/com/agolden/hub/` ([architecture.md](apps/app-store/android/docs/architecture.md))                          |
-| A field in the `status` answer                                              | [contract.md → Changing the contract](apps/app-store/svelte-app/docs/contract.md#changing-the-contract)                                                       |
-| A new aGolden app in the list                                               | data, not code: [catalog.md → Adding an app](apps/app-store/svelte-app/docs/catalog.md#adding-an-app)                                                         |
-| A new app (its svelte-app page and windows, linux-appimage, android shells) | `npx turbo gen app` ([Starting a new app](#starting-a-new-app))                                                                                               |
-| A new workspace                                                             | [monorepo.md → Adding a workspace](docs/monorepo.md#adding-a-workspace)                                                                                       |
+| You are adding…                                                                             | Put it in                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A generic type (no app names or rules) with its guards/helpers, no DOM/Node                 | `packages/types/src/<file>.ts`, exported from its `index.ts` ([README](packages/types/README.md))                                                             |
+| An aGoldenHub type the page and the desktop both need                                       | `apps/app-store/svelte-app/src/lib/contract/` (desktop imports it type-only: [contract.md](apps/app-store/svelte-app/docs/contract.md))                       |
+| Page code every aGolden page needs, with the DOM but no markup (storage, host calls, theme) | `packages/page/src/<file>.ts`, exported from its `index.ts` ([README](packages/page/README.md))                                                               |
+| A generic UI component (no app data, no host calls)                                         | `packages/svelte-components/src/<Name>.svelte`, exported from its `index.ts` ([components.md](packages/svelte-components/docs/components.md))                 |
+| A page feature, screen part or page state                                                   | `apps/app-store/svelte-app/src/lib/components/<feature>/` or `apps/app-store/svelte-app/src/lib/state/` ([state.md](apps/app-store/svelte-app/docs/state.md)) |
+| Something the page asks the machine to do                                                   | a call: [host-bridge.md → Adding a call](apps/app-store/svelte-app/docs/host-bridge.md#adding-a-call)                                                         |
+| Desktop main-process code                                                                   | the right layer of `packages/desktop/src/` ([architecture.md](packages/desktop/docs/architecture.md#layer-rules))                                             |
+| Android behaviour                                                                           | Java in `apps/app-store/android/app/src/main/java/com/agolden/hub/` ([architecture.md](apps/app-store/android/docs/architecture.md))                          |
+| A field in the `status` answer                                                              | [contract.md → Changing the contract](apps/app-store/svelte-app/docs/contract.md#changing-the-contract)                                                       |
+| A new aGolden app in the list                                                               | data, not code: [catalog.md → Adding an app](apps/app-store/svelte-app/docs/catalog.md#adding-an-app)                                                         |
+| A new app (its svelte-app page and windows, linux-appimage, android shells)                 | `npx turbo gen app` ([Starting a new app](#starting-a-new-app))                                                                                               |
+| A new workspace                                                                             | [monorepo.md → Adding a workspace](docs/monorepo.md#adding-a-workspace)                                                                                       |
 
 ## Conventions
 

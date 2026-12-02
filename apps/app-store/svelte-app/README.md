@@ -31,7 +31,6 @@ In a plain browser (`npm run dev`) the page renders, but there is no host: every
 | [src/lib/components/setup/](src/lib/components/setup/)   | the first-run "Start setup" walkthrough                                                                                                                                 |
 | [src/lib/components/danger/](src/lib/components/danger/) | Settings → Danger zone (reset / uninstall the hub)                                                                                                                      |
 | [src/lib/claude/](src/lib/claude/)                       | optional "What's new" summaries with the user's own Claude API key (stored on the device, sent only to `api.anthropic.com`)                                             |
-| [src/lib/storage.ts](src/lib/storage.ts)                 | `localStorage` wrappers that never throw                                                                                                                                |
 | [src/lib/styles/](src/lib/styles/)                       | page-wide CSS that code outside components needs                                                                                                                        |
 | `src/lib/assets/apps/<key>.png`                          | app icons, inlined into the page (and copied to the desktop's `page/apps/`)                                                                                             |
 | [static/](static/)                                       | `catalog.json`, `admin-can.json` ([catalog.md](docs/catalog.md)), `icon.png`, `icon.ico`                                                                                |
@@ -39,7 +38,7 @@ In a plain browser (`npm run dev`) the page renders, but there is no host: every
 ## Conventions
 
 - Import app code through the `#lib/*` alias (`package.json` `imports`), e.g. `import { hub } from '#lib/state/index.js'`. A folder with an `index.ts` is imported through it from outside; files inside it import each other directly.
-- The aGoldenHub status contract and catalog types live in [src/lib/contract/](src/lib/contract/) ([contract.md](docs/contract.md)); generic types and guards come from [@agoldenhub/types](../../../packages/types/README.md), generic UI from [@agoldenhub/svelte-components](../../../packages/svelte-components/README.md).
+- The aGoldenHub status contract and catalog types live in [src/lib/contract/](src/lib/contract/) ([contract.md](docs/contract.md)); device storage, the host call transport, theme and text size from [@agoldenhub/page](../../../packages/page/README.md), generic types and guards come from [@agoldenhub/types](../../../packages/types/README.md), generic UI from [@agoldenhub/svelte-components](../../../packages/svelte-components/README.md).
 - The page never compares versions or reads the catalog: the host's `status` answer says everything ([contract.md](docs/contract.md)).
 
 ## Docs

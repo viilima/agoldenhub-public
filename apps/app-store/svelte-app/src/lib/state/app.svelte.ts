@@ -1,5 +1,5 @@
 // What the features of the page share with each other.
-import { read, write } from '#lib/storage.js';
+import { read, write } from '@agoldenhub/page';
 
 export const isFrench = /^fr/i.test(document.documentElement.lang || '');
 

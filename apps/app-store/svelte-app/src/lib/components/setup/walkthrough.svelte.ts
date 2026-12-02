@@ -1,5 +1,5 @@
 // The start setup while it is on screen: which step shows, and what opening and closing it does to the rest of the page.
-import { write } from '#lib/storage.js';
+import { write } from '@agoldenhub/page';
 import { onBack } from '#lib/host.js';
 import { settingsSteps, type SettingsStep } from './steps.js';
 

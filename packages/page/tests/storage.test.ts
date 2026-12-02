@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { read, readJson, remove, write, writeJson } from '#lib/storage.js';
+import { read, readJson, remove, write, writeJson } from '../src/storage.js';
 
 beforeEach(() => {
 	localStorage.clear();

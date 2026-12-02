@@ -3,7 +3,7 @@ import { checkButton, checkScreen, hub, overlays, toast, updates } from '#lib/st
 import type { AppsLine } from '#lib/state/hub-overlays.svelte.js';
 import { asString, errorMessage, sleep } from '@agoldenhub/types';
 import { type AppEntry, type InstallResult } from '#lib/contract/index.js';
-import { writeJson } from '#lib/storage.js';
+import { writeJson } from '@agoldenhub/page';
 import { hold, load } from './actions.js';
 import { call, callRecord } from './bridge.js';
 
