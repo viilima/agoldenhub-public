@@ -37,7 +37,7 @@ Working tree: clean
 - [x] Pull down only checks (texts, 130 px, not on sliders) · [x] MP3 loop failure message · [x] holds applied at open · [x] Copy code fallback
 - [ ] Language picker + French via a standard i18n library (Paraglide), noise and hub (user) — no host sets <html lang>, French texts unused
 - [ ] desktop-kit for both apps (user): wait-and-retry when the other copy is closing (single.ts); command-window warning on Reset/Uninstall (danger.ts); own-look pop-ups (agdialog), now
-- [ ] Match released (user, all four): footer "v1.6 · pull down…"; Android Check hidden until needed; name bar icon + platform label + update button feedback; AMOLED forced on Android
+- [x] Name bar (shared NameBar + CheckButtonState, moved from the hub), button feedback, Android Check hidden, version footer · AMOLED-on-Android: not done on purpose — the released theme script removes that class at start (apply(get())), so released phones aren't pure black either
 - [ ] Ask user: noise release workflow (.github builds only the hub)
 - Kept on purpose: code field keeps a valid typed code on blur; disabled controls while making; volume %; reduced-motion wave; one speaker edit open; 400 ms save debounce; history row (name button fills it)
 - Android: no WebView save/restore state (configChanges reduce recreation); PackageInstaller instead of ACTION_VIEW (deliberate); http:// links open outside (kit allows http)
