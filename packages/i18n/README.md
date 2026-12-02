@@ -32,6 +32,18 @@ Not here yet: aGoldenTimer's own words are still English / French objects in its
 
 The cost: changing any word rebuilds this package, so every page's cached tasks run again.
 
+### Start-up size
+
+Each page's `build/index.html` (bytes, gzip in brackets) before Paraglide and after (December 2026): the runtime, the shared words in both languages and the language picker, plus aGoldenNoise's own words now in both languages (before, its French objects were also bundled but its shared words were English only).
+
+| Page         | Before            | After             | Change           |
+| ------------ | ----------------- | ----------------- | ---------------- |
+| aGoldenHub   | 383 996 (198 522) | 404 378 (204 172) | +20 382 (+5 650) |
+| aGoldenNoise | 278 919 (101 127) | 311 191 (108 728) | +32 272 (+7 601) |
+| aGoldenTimer | 238 351 (91 419)  | 241 541 (92 268)  | +3 190 (+849)    |
+
+aGoldenHub's build holds none of aGoldenNoise's messages (tree-shaken), and none of the runtime's URL or cookie code.
+
 ## Which language shows
 
 `getLocale()` follows the strategy set in `scripts/compile.mjs`, in order:
