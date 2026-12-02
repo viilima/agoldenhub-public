@@ -9,6 +9,8 @@ export default defineConfig({
 	test: {
 		include: ['tests/**/*.test.ts'],
 		environment: 'jsdom',
-		setupFiles: ['tests/setup.ts']
+		setupFiles: ['tests/setup.ts'],
+		// making noise is CPU work: ~150 ms alone, seconds under coverage on a busy CI runner
+		testTimeout: 15_000
 	}
 });
