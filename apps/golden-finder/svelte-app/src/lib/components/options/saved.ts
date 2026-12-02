@@ -19,9 +19,8 @@ export function parseOptions(raw: unknown): Options {
 	const r = isRecord(raw) ? raw : {};
 	const d = DEFAULT_OPTIONS;
 	const engines = isRecord(r.eng) ? r.eng : {};
-	const eng = Object.fromEntries(
-		ENGINE_IDS.map((id) => [id, bool(engines[id], d.eng[id])])
-	) as Record<EngineId, boolean>;
+	const eng: Record<EngineId, boolean> = { ...d.eng };
+	for (const id of ENGINE_IDS) eng[id] = bool(engines[id], d.eng[id]);
 	return {
 		pages: bool(r.pages, d.pages),
 		loose: bool(r.loose, d.loose),

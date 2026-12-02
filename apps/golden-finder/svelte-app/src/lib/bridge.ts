@@ -1,8 +1,11 @@
 // This device's side of the finder page: the Windows / Linux app (window.HUBW), through the transport every aGolden
 // page shares (@agoldenhub/page). There is no Android app. The calls: docs/host-bridge.md.
-import { hostBridge } from '@agoldenhub/page';
+import { isFrench, hostBridge } from '@agoldenhub/page';
 
-export const NO_HOST = 'Open this inside the aGoldenFinder app.';
+/** what every call says in a plain browser */
+export const NO_HOST = isFrench
+	? "Ouvrez ceci dans l'app aGoldenFinder."
+	: 'Open this inside the aGoldenFinder app.';
 
 export const { call } = hostBridge({
 	desktop: () => window.HUBW,

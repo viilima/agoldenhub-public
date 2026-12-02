@@ -27,6 +27,8 @@ export interface HistoryEntry {
 	best: BestFound | null;
 }
 
+const WEB = /^https?:\/\//;
+
 const positive = (v: unknown): number => {
 	const n = asNumber(v, 0);
 	return Number.isFinite(n) && n > 0 ? n : 0;
@@ -35,13 +37,15 @@ const positive = (v: unknown): number => {
 function parseBest(v: unknown): BestFound | null {
 	if (!isRecord(v)) return null;
 	const url = asString(v.url);
-	if (!/^https?:\/\//.test(url)) return null;
+	if (!WEB.test(url)) return null;
+	// the page is opened too: only a web address
+	const page = asString(v.page);
 	return {
 		url,
 		w: positive(v.w),
 		h: positive(v.h),
 		host: asString(v.host),
-		page: asString(v.page)
+		page: WEB.test(page) ? page : ''
 	};
 }
 
@@ -63,10 +67,14 @@ function parseEntry(v: unknown): HistoryEntry | null {
 
 export function parseHistory(raw: unknown): HistoryEntry[] {
 	if (!Array.isArray(raw)) return [];
+	const seen = new Set<number>();
 	return raw
 		.flatMap((v) => {
 			const e = parseEntry(v);
-			return e ? [e] : [];
+			// each search once (its time is its id)
+			if (!e || seen.has(e.at)) return [];
+			seen.add(e.at);
+			return [e];
 		})
 		.slice(0, HISTORY_MAX);
 }

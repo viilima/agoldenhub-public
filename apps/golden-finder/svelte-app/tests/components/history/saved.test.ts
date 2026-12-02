@@ -29,3 +29,14 @@ test('at most HISTORY_MAX are read', () => {
 		HISTORY_MAX
 	);
 });
+
+test('a page that is no web address is dropped (the best copy stays)', () => {
+	const [e] = parseHistory([
+		{ ...entry(1), best: { ...entry(1).best, page: 'javascript:alert(1)' } }
+	]);
+	expect(e?.best?.page).toBe('');
+});
+
+test('the same search twice (same time) is read once', () => {
+	expect(parseHistory([entry(3), entry(3), entry(2)]).map((e) => e.at)).toEqual([3, 2]);
+});
