@@ -33,6 +33,8 @@ In a plain browser (`npm run dev`) there is no host: every call fails with "Open
 | `updateCheck`   | `{}`                                                                                 | `{ available, latest?, current }`                                   |    ✓    |    ✓    |
 | `updateInstall` | `{}`                                                                                 | `{}`; progress through `updateProgress`                             |    ✓    |    ✓    |
 
+On the desktop every call is answered by [@agoldenhub/golden-noise-desktop](../../desktop/README.md); which file handles each one, and the checks it makes: [its architecture → Calls](../../desktop/docs/architecture.md#calls). `trayOpt` is the kit's ([desktop-kit shell/tray.ts](../../../../packages/desktop-kit/src/shell/tray.ts)).
+
 Error codes the page explains: `full`, `toobig` (FAT32's 4 GB), `write`, `open`, `picker`, `network`, `permission`, `not-portable`, `no-asset`, `no-token`.
 
 Why the bytes go through the host: a page can't write a file of several GB where the user chooses, and the file is a short block written many times (`saveFlush` with `times`), so the page hands over a few minutes of sound once and the host repeats it. Why `httpPost`: the page opens from disk and can't always reach the Claude API itself; the host sends the request, and only to `api.anthropic.com`.
@@ -51,7 +53,7 @@ Why the bytes go through the host: a page can't write a file of several GB where
 
 ## Adding a call
 
-1. Desktop: a handler in the noise main process's call table; arguments read only with the shared argument guards.
+1. Desktop: a handler in the noise main process's call table ([apps/golden-noise/desktop/src/actions/calls.ts](../../desktop/src/actions/calls.ts)); arguments read only with the shared argument guards.
 2. Android: a `case` in `MainActivity.java`'s call handler, or hide the feature on Android.
 3. Page: call it from the feature's `bridge.ts` / `actions.ts` and narrow the answer.
 4. A row in the table above.

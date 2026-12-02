@@ -1,6 +1,6 @@
 # @agoldenhub/desktop-kit (packages/desktop-kit)
 
-The Electron main-process code every aGolden desktop app shares, so a fix reaches every app. aGoldenHub's main process ([@agoldenhub/desktop](../desktop/README.md)) depends on it at run time; any other aGolden app's main process can too. ES modules; the only runtime dependency besides Electron is [@agoldenhub/types](../types/README.md).
+The Electron main-process code every aGolden desktop app shares, so a fix reaches every app. aGoldenHub's main process ([@agoldenhub/desktop](../desktop/README.md)) depends on it at run time; any other aGolden app's main process can too. ES modules; the only runtime dependency besides Electron is [@agoldenhub/types](../types/README.md). Used by aGoldenHub ([@agoldenhub/desktop](../desktop/README.md)) and aGoldenNoise ([@agoldenhub/golden-noise-desktop](../../apps/golden-noise/desktop/README.md)).
 
 ## What belongs here
 

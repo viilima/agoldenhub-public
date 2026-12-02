@@ -13,6 +13,9 @@
 		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
 		"lint": "eslint ."
 	},
+	"dependencies": {
+		"@agoldenhub/golden-noise-desktop": "*"
+	},
 	"devDependencies": {
 		"@agoldenhub/golden-noise-svelte-app": "*",
 		"@agoldenhub/desktop": "*",
