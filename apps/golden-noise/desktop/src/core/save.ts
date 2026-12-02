@@ -4,8 +4,39 @@
  * Errors are codes the page explains: full (disk full), toobig (FAT32 takes no file over 4 GB), write, open,
  * stopped (cancelled while writing). */
 import fsSync from 'node:fs';
-import fs, { type FileHandle } from 'node:fs/promises';
+import fs from 'node:fs/promises';
 import { errorCode } from '../base/index.js';
+
+// A plain file descriptor, not a FileHandle: abandonSync must close it synchronously, and a FileHandle closed that way
+// is closed again when it is garbage-collected, by then perhaps another file's descriptor.
+const openFd = (file: string): Promise<number> =>
+	new Promise((resolve, reject) => {
+		fsSync.open(file, 'w', (e, fd) => {
+			if (e) reject(e);
+			else resolve(fd);
+		});
+	});
+const writeFd = (fd: number, data: Buffer, offset: number, length: number): Promise<number> =>
+	new Promise((resolve, reject) => {
+		fsSync.write(fd, data, offset, length, null, (e, written) => {
+			if (e) reject(e);
+			else resolve(written);
+		});
+	});
+const done =
+	(resolve: () => void, reject: (e: unknown) => void) =>
+	(e: NodeJS.ErrnoException | null): void => {
+		if (e) reject(e);
+		else resolve();
+	};
+const syncFd = (fd: number): Promise<void> =>
+	new Promise((resolve, reject) => {
+		fsSync.fsync(fd, done(resolve, reject));
+	});
+const closeFd = (fd: number): Promise<void> =>
+	new Promise((resolve, reject) => {
+		fsSync.close(fd, done(resolve, reject));
+	});
 
 export type SaveError = 'full' | 'toobig' | 'write' | 'open' | 'stopped';
 export type SaveAnswer = Record<string, never> | { path: string } | { error: SaveError };
@@ -20,7 +51,7 @@ export function writeErrorCode(e: unknown): SaveError {
 
 interface Session {
 	file: string;
-	fh: FileHandle;
+	fd: number;
 	/** the pieces appended since the last flush */
 	pending: Buffer[];
 	/** cancelled: a flush on its way stops at its next write */
@@ -49,7 +80,7 @@ export async function begin(file: string): Promise<SaveAnswer> {
 	opening = true;
 	try {
 		await cancel();
-		current = { file, fh: await fs.open(file, 'w'), pending: [], stop: false, busy: null };
+		current = { file, fd: await openFd(file), pending: [], stop: false, busy: null };
 		return { path: file };
 	} catch {
 		return { error: 'open' };
@@ -66,12 +97,12 @@ export function append(bytes: Uint8Array): SaveAnswer {
 }
 
 /** writes all of `data` at the end of the file (a write may take only part of it) */
-async function writeAll(fh: FileHandle, data: Buffer): Promise<void> {
-	let done = 0;
-	while (done < data.length) {
-		const { bytesWritten } = await fh.write(data, done, data.length - done, null);
-		if (bytesWritten <= 0) throw new Error('nothing written');
-		done += bytesWritten;
+async function writeAll(fd: number, data: Buffer): Promise<void> {
+	let written = 0;
+	while (written < data.length) {
+		const now = await writeFd(fd, data, written, data.length - written);
+		if (now <= 0) throw new Error('nothing written');
+		written += now;
 	}
 }
 
@@ -88,7 +119,7 @@ export async function flush(times: number, onPercent: (pct: number) => void): Pr
 		let last = -1;
 		for (let k = 0; k < times; k++) {
 			if (s.stop) return { error: 'stopped' };
-			await writeAll(s.fh, data);
+			await writeAll(s.fd, data);
 			const pct = Math.floor(((k + 1) * 100) / times);
 			if (times > 1 && pct !== last) {
 				last = pct;
@@ -112,10 +143,10 @@ export async function end(): Promise<SaveAnswer> {
 	// a flush on its way finishes first: closing under it would cut the file short
 	await s.busy;
 	try {
-		await s.fh.sync();
+		await syncFd(s.fd);
 	} catch {}
 	try {
-		await s.fh.close();
+		await closeFd(s.fd);
 	} catch {
 		return { error: 'write' };
 	}
@@ -130,7 +161,7 @@ export async function cancel(): Promise<SaveAnswer> {
 	current = null;
 	s.stop = true;
 	await s.busy;
-	await s.fh.close().catch(() => {});
+	await closeFd(s.fd).catch(() => {});
 	await fs.unlink(s.file).catch(() => {});
 	return {};
 }
@@ -142,7 +173,7 @@ export function abandonSync(): void {
 	current = null;
 	s.stop = true;
 	try {
-		fsSync.closeSync(s.fh.fd);
+		fsSync.closeSync(s.fd);
 	} catch {}
 	try {
 		fsSync.unlinkSync(s.file);
