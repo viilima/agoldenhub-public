@@ -1,5 +1,6 @@
 // The way in to this package: page code every aGolden page shares that needs the DOM but draws nothing.
 export { isFrench } from './language.js';
+export { goBack, onBack } from './back.js';
 export { read, readJson, remove, write, writeJson } from './storage.js';
 export { isSetupDone, markSetupDone, paintSetupWait, veil } from './setup-wait.js';
 export { textSize } from './textsize.svelte.js';
