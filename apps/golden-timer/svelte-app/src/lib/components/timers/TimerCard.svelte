@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CategoryDot from '#lib/components/CategoryDot.svelte';
 	// One timer in the Running list: its name and category colour, what is left, a fuse, a line about it, its buttons.
 	import type { Snippet } from 'svelte';
 	import { ProgressBar } from '@agoldenhub/svelte-components';
@@ -43,7 +44,7 @@
 
 <li class={['tcard', phase]} aria-label={name}>
 	<div class="head">
-		<span class="dot" style:background={color}></span>
+		<CategoryDot {color} />
 		<b class="name">{name}</b>
 		{#if source}<small class="muted">{source}</small>{/if}
 		<span class="pill">{pill}</span>
@@ -88,12 +89,6 @@
 		align-items: center;
 		gap: 8px;
 		min-width: 0;
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		flex: none;
 	}
 	.name {
 		overflow-wrap: anywhere;

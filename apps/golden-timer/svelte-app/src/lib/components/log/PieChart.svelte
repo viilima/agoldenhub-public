@@ -1,7 +1,8 @@
 <script lang="ts">
 	// "Time by category": a pie of the time each category shown counted today, this week (from Monday) or ever, the log
 	// and the archive together (running timers so far), with a legend: colour, name, timers run, time and share.
-	import { SegmentedControl } from '@agoldenhub/svelte-components';
+	import CategoryDot from '#lib/components/CategoryDot.svelte';
+	import ChartBox from './ChartBox.svelte';
 	import { categories, timerLog } from '#lib/state/index.js';
 	import { pieFrom, pieSlices } from './charts.js';
 	import { dayStart, hum, percent, weekStart } from './format.js';
@@ -19,18 +20,15 @@
 	);
 </script>
 
-<div class="box">
-	<div class="head">
-		<h3>{texts.pieTitle}</h3>
-		<SegmentedControl
-			options={ranges}
-			value={logView.pieRange}
-			label={texts.pieLabel}
-			onselect={(range: PieRange) => {
-				logView.setPieRange(range);
-			}}
-		/>
-	</div>
+<ChartBox
+	title={texts.pieTitle}
+	{ranges}
+	range={logView.pieRange}
+	rangeLabel={texts.pieLabel}
+	onrange={(range: PieRange) => {
+		logView.setPieRange(range);
+	}}
+>
 	<div class="row">
 		<svg viewBox="-1.1 -1.1 2.2 2.2" role="img" aria-label={texts.pieTitle}>
 			{#each slices as slice (slice.cat)}
@@ -49,7 +47,7 @@
 		<ul>
 			{#each slices as slice (slice.cat)}
 				<li>
-					<span class="dot" style:background={categories.color(slice.cat)}></span>
+					<CategoryDot color={categories.color(slice.cat)} />
 					<span class="name">{categories.byId(slice.cat).name}</span>
 					<span class="runs" title={texts.runsTitle}>{texts.runs(slice.runs)}</span>
 					<b>{hum(slice.ms, texts.time)}</b>
@@ -60,27 +58,9 @@
 			{/each}
 		</ul>
 	</div>
-</div>
+</ChartBox>
 
 <style>
-	.box {
-		margin-top: 14px;
-		border: 1px solid var(--line);
-		border-radius: 14px;
-		padding: 12px 14px;
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 10px;
-	}
-	h3 {
-		margin: 0;
-		font-size: 15px;
-	}
 	.row {
 		display: flex;
 		gap: 18px;
@@ -115,12 +95,6 @@
 		align-items: center;
 		gap: 8px;
 		font-size: 14px;
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		flex: none;
 	}
 	.name {
 		flex: 1;

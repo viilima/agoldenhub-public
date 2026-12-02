@@ -2,7 +2,7 @@
 	// "Time per day": stacked bars of the time each category shown counted on each of the last 7 or 30 days, the log and
 	// the archive together (running timers so far). The bars stretch to the card's width; the labels are text over them,
 	// so they keep their size.
-	import { SegmentedControl } from '@agoldenhub/svelte-components';
+	import ChartBox from './ChartBox.svelte';
 	import { categories, timerLog } from '#lib/state/index.js';
 	import { histColumns, histLayout, histSummary } from './charts.js';
 	import { barDate, barLabel, hum } from './format.js';
@@ -23,18 +23,15 @@
 	const across = (x: number): string => `${((x / HIST_WIDTH) * 100).toFixed(2)}%`;
 </script>
 
-<div class="box">
-	<div class="head">
-		<h3>{texts.histTitle}</h3>
-		<SegmentedControl
-			options={ranges}
-			value={logView.histRange}
-			label={texts.histLabel}
-			onselect={(range: HistRange) => {
-				logView.setHistRange(range);
-			}}
-		/>
-	</div>
+<ChartBox
+	title={texts.histTitle}
+	{ranges}
+	range={logView.histRange}
+	rangeLabel={texts.histLabel}
+	onrange={(range: HistRange) => {
+		logView.setHistRange(range);
+	}}
+>
 	{#if layout}
 		<div class="chart" style:height="{HIST_HEIGHT}px">
 			<svg
@@ -75,27 +72,9 @@
 	{:else}
 		<p class="none">{texts.histEmpty(days)}</p>
 	{/if}
-</div>
+</ChartBox>
 
 <style>
-	.box {
-		margin-top: 14px;
-		border: 1px solid var(--line);
-		border-radius: 14px;
-		padding: 12px 14px;
-	}
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 10px;
-	}
-	h3 {
-		margin: 0;
-		font-size: 15px;
-	}
 	.chart {
 		position: relative;
 	}

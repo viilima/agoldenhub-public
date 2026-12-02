@@ -1,6 +1,5 @@
-// The words of the Settings page, English and French. The theme names are the hub's.
+// The words of the Settings page, English and French (Text size and Theme: @agoldenhub/page-parts DisplayRows).
 import { isFrench } from '#lib/texts.js';
-import type { ThemeName } from '@agoldenhub/page';
 import type { SoundOrder } from '#lib/components/timesup/index.js';
 import type { SkipReason } from './actions.js';
 
@@ -53,13 +52,6 @@ interface Words {
 	/** Android, under the alarm volume */
 	volumeAndroid: string;
 	percent: (value: number) => string;
-	/** display */
-	textSize: Row;
-	smaller: string;
-	bigger: string;
-	resetSize: string;
-	theme: Row;
-	themes: Record<ThemeName, string>;
 }
 
 const EN: Words = {
@@ -145,19 +137,7 @@ const EN: Words = {
 	},
 	volumeAndroid:
 		"When the app is closed or the phone is locked, Android rings at the phone's alarm volume.",
-	percent: (value) => `${value}%`,
-	textSize: {
-		title: 'Text size',
-		hint: 'Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.'
-	},
-	smaller: 'Smaller text',
-	bigger: 'Bigger text',
-	resetSize: 'Back to 100%',
-	theme: {
-		title: 'Theme',
-		hint: 'AMOLED is pure black: on a phone screen those pixels switch off.'
-	},
-	themes: { dark: 'Dark', light: 'Light', amoled: 'AMOLED' }
+	percent: (value) => `${value}%`
 };
 
 const FR: Words = {
@@ -244,19 +224,7 @@ const FR: Words = {
 	},
 	volumeAndroid:
 		"Quand l'app est fermée ou le téléphone verrouillé, Android sonne au volume d'alarme du téléphone.",
-	percent: (value) => `${value} %`,
-	textSize: {
-		title: 'Taille du texte',
-		hint: 'Cliquez sur le pourcentage pour revenir à 100 %. Sur un PC, Ctrl + molette la change aussi.'
-	},
-	smaller: 'Texte plus petit',
-	bigger: 'Texte plus grand',
-	resetSize: 'Revenir à 100 %',
-	theme: {
-		title: 'Thème',
-		hint: "AMOLED est noir pur : sur un écran de téléphone, ces pixels s'éteignent."
-	},
-	themes: { dark: 'Sombre', light: 'Clair', amoled: 'AMOLED' }
+	percent: (value) => `${value} %`
 };
 
 export const texts: Words = isFrench ? FR : EN;

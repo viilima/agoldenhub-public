@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CategoryDot from '#lib/components/CategoryDot.svelte';
 	// One timer in the log: its category colour, name and status; when it started and ended, its length; its category
 	// and note (the note only with Settings → Show notes); Run again, Archive / Restore and Delete (two taps).
 	import { onDestroy } from 'svelte';
@@ -123,7 +124,7 @@
 
 <li class="entry">
 	<div class="top">
-		<span class="dot" style:background={categories.color(entry.cat)} aria-hidden="true"></span>
+		<CategoryDot color={categories.color(entry.cat)} />
 		<b class="name">{entry.label}</b>
 		<span class={['pill', entry.status]}>{texts.status[entry.status]}</span>
 	</div>
@@ -224,12 +225,6 @@
 	}
 	.name {
 		overflow-wrap: anywhere;
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		flex: none;
 	}
 	.pill {
 		margin-left: auto;

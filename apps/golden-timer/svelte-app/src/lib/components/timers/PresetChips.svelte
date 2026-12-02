@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CategoryDot from '#lib/components/CategoryDot.svelte';
 	// The saved presets as chips: a tap starts one, × removes it.
 	import { categories } from '#lib/state/index.js';
 	import { formatMs } from '#lib/components/random/index.js';
@@ -20,7 +21,7 @@
 							timers.startPreset(preset.id);
 						}}
 					>
-						<span class="dot" style:background={categories.color(preset.cat)}></span>
+						<CategoryDot color={categories.color(preset.cat)} />
 						{preset.label} · {formatMs(preset.dur)}
 					</button>
 					<button
@@ -85,11 +86,5 @@
 	}
 	.chip:hover {
 		border-color: var(--gold);
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		flex: none;
 	}
 </style>

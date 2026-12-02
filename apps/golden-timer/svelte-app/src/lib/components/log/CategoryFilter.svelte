@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CategoryDot from '#lib/components/CategoryDot.svelte';
 	// The category filter: a button naming what is shown ("All categories", one name, "3 categories") that opens a menu of
 	// checkboxes with "Show all" and "Done". A click outside or Escape closes it.
 	import { categories } from '#lib/state/index.js';
@@ -84,7 +85,7 @@
 							pick(category.id, event.currentTarget.checked);
 						}}
 					/>
-					<span class="dot" style:background={categories.color(category.id)}></span>
+					<CategoryDot color={categories.color(category.id)} />
 					{category.name}
 				</label>
 			{/each}
@@ -168,11 +169,5 @@
 		height: 18px;
 		flex: none;
 		accent-color: var(--gold);
-	}
-	.dot {
-		width: 10px;
-		height: 10px;
-		border-radius: 50%;
-		flex: none;
 	}
 </style>
