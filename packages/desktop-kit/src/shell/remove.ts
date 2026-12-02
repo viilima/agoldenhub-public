@@ -170,7 +170,8 @@ async function sweep(
 		})
 	);
 }
-export async function cleanupNow(file: string): Promise<void> {
+/** `keepFile`: Linux leaves the AppImage itself where it is (an app that keeps it outside its own folder) */
+export async function cleanupNow(file: string, keepFile = false): Promise<void> {
 	if (LNX) {
 		const home = os.homedir();
 		await sweep(
@@ -178,7 +179,7 @@ export async function cleanupNow(file: string): Promise<void> {
 			(n) => n.endsWith('.desktop'),
 			async (f) => linux.startsFile(await fs.readFile(f, 'utf8'), file)
 		);
-		await fs.unlink(file).catch(() => {});
+		if (!keepFile) await fs.unlink(file).catch(() => {});
 		return;
 	}
 	await sweep(
@@ -243,6 +244,48 @@ export function afterQuit(
 		if (z.top) parts.push(`rmdir ${q(z.top)} 2>nul`);
 	}
 	if (restart) parts.push(`start "" ${q(restart)}`);
+	if (tail) parts.push('echo.', `echo ${tail}`, 'timeout /t 4 >nul');
+	spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
+		windowsHide: false,
+		windowsVerbatimArguments: true
+	});
+}
+
+/**
+ * afterQuit() for an app that keeps everything in its own folder (danger-home.ts): these files, then these folders
+ * (with everything in them), then `soft` only if nothing is left in it. Linux and Windows alike; every path a
+ * Windows line would hold has been checked with cmdPathsOk() first.
+ */
+export function afterQuitFiles(
+	title: string,
+	files: string[],
+	dirs: string[],
+	soft: string,
+	done: string
+): void {
+	if (LNX) {
+		const steps = [
+			...files.map((f) => `rm -f ${sh(f)}`),
+			...dirs.map((d) => `rm -rf ${sh(d)}`),
+			...(soft ? [`rmdir ${sh(soft)} 2>/dev/null`] : [])
+		];
+		if (steps.length)
+			spawnDetached('/bin/sh', [
+				'-c',
+				`while kill -0 ${process.pid} 2>/dev/null; do sleep 0.4; done; sleep 0.5; ${steps.join('; ')}`
+			]);
+		if (done) spawnDetached('notify-send', [done]);
+		return;
+	}
+	const q = (x: string): string => `"${x}"`,
+		wait = 'timeout /t 3 /nobreak >nul';
+	const head = plain(title),
+		tail = plain(done);
+	const twice = (cmd: string, x: string): string => `${cmd} & if exist ${q(x)} (${wait} & ${cmd})`;
+	const parts = ['chcp 65001 >nul', `title ${head}`, `echo ${head}`, wait];
+	for (const f of files) parts.push(twice(`del /f /q ${q(f)}`, f));
+	for (const d of dirs) parts.push(twice(`rmdir /s /q ${q(d)}`, d));
+	if (soft) parts.push(`rmdir ${q(soft)} 2>nul`);
 	if (tail) parts.push('echo.', `echo ${tail}`, 'timeout /t 4 >nul');
 	spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
 		windowsHide: false,

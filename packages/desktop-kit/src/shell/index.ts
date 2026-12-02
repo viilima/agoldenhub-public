@@ -2,7 +2,7 @@
 // Imports every folder below it. Files inside the folder import each other directly; other folders import from here.
 
 export { noSpellcheck, textSizeKeys } from './app.js';
-export { wire as wireDanger } from './danger.js';
+export { wire as wireDanger, type DangerOptions } from './danger.js';
 export {
 	appName,
 	attach,
@@ -11,7 +11,9 @@ export {
 	okToQuit,
 	prepare,
 	trayWritten,
+	tuck,
 	type AttachOptions,
+	type StartAtSignIn,
 	type Extension
 } from './tray.js';
 export { trayIcon } from './tray-icon.js';

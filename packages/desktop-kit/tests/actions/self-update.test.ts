@@ -1,4 +1,6 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -10,8 +12,13 @@ const M = vi.hoisted(() => ({
 	LNX: false,
 	place: vi.fn(() => Promise.resolve()),
 	restartInto: vi.fn(() => Promise.resolve()),
-	spawnDetached: vi.fn(() => true)
+	spawnDetached: vi.fn(() => true),
+	download: vi.fn((_url: string, dest: string): Promise<void> => {
+		fs.writeFileSync(dest, 'release');
+		return Promise.resolve();
+	})
 }));
+vi.mock('../../src/core/index.js', () => ({ download: M.download }));
 vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
 vi.mock('../../src/base/index.js', async (load) => ({
 	...(await load<typeof import('../../src/base/index.js')>()),
@@ -24,7 +31,8 @@ vi.mock('../../src/platform/index.js', () => ({
 	linux: { place: M.place, restartInto: M.restartInto }
 }));
 
-const { replaceSelf, updateScript } = await import('../../src/actions/self-update.js');
+const { ChecksumError, fetchChecked, replaceSelf, updateScript } =
+	await import('../../src/actions/self-update.js');
 
 afterAll(() => {
 	fs.rmSync(root, { recursive: true, force: true });
@@ -116,5 +124,36 @@ describe('updateScript', () => {
 	});
 	test('without a log file it writes no log lines', () => {
 		expect(updateScript(f, 'X.exe', '', 'x').some((l) => l.startsWith('>>'))).toBe(false);
+	});
+});
+
+describe('fetchChecked', () => {
+	const RIGHT = crypto.createHash('sha256').update('release').digest('hex');
+	test('downloads into a new folder of its own and keeps it when the SHA-256 matches', async () => {
+		const f = await fetchChecked('https://x/f', RIGHT.toUpperCase(), {
+			name: 'aGoldenX',
+			fileName: 'aGoldenX.exe'
+		});
+		expect(path.basename(f.tmp)).toBe('aGoldenX.exe');
+		expect(path.basename(f.tmpDir)).toMatch(/^aGoldenX-/);
+		expect(fs.readFileSync(f.tmp, 'utf8')).toBe('release');
+		await f.drop();
+		expect(fs.existsSync(f.tmpDir)).toBe(false);
+	});
+	test('another SHA-256: refused, nothing left behind', async () => {
+		const before = fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aGoldenY-')).length;
+		await expect(
+			fetchChecked('https://x/f', 'ab'.repeat(32), { name: 'aGoldenY', fileName: 'y.exe' })
+		).rejects.toBeInstanceOf(ChecksumError);
+		expect(fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('aGoldenY-'))).toHaveLength(
+			before
+		);
+	});
+	test('no SHA-256 listed: not even downloaded', async () => {
+		M.download.mockClear();
+		await expect(
+			fetchChecked('https://x/f', '', { name: 'aGoldenZ', fileName: 'z' })
+		).rejects.toBeInstanceOf(ChecksumError);
+		expect(M.download).not.toHaveBeenCalled();
 	});
 });

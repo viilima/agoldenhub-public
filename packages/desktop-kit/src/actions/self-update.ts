@@ -3,8 +3,10 @@
  * this copy has quit. Windows: a running .exe can't be replaced, so a small script waits for this copy to quit, copies
  * the new file over it, starts it, and removes its own folder. The caller quits right after. */
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { cmdSafe, LNX, spawnDetached, sys32 } from '../base/index.js';
+import { cmdSafe, LNX, sha256File, spawnDetached, sys32 } from '../base/index.js';
+import { download } from '../core/index.js';
 import { linux } from '../platform/index.js';
 
 /** the downloaded, checked file: in a folder of its own (`tmpDir`), and how to remove both again */
@@ -87,4 +89,50 @@ export function updateScript(f: Fetched, self: string, logFile: string, tag: str
 		// the script sits in the folder it removes: cmd has read it by then, and Windows lets the folder go once it ends
 		`rmdir /s /q "${f.tmpDir}"`
 	];
+}
+
+/** the download isn't the file GitHub lists (or GitHub listed no SHA-256): it is never used */
+export class ChecksumError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = 'ChecksumError';
+	}
+}
+
+/**
+ * Downloads `url` into a new folder only this user can write to (never a fixed name in a shared temp folder) as
+ * `fileName`, and keeps it only when its SHA-256 is `sha`. A file without a listed SHA-256 is refused: it would replace
+ * the running app.
+ */
+export async function fetchChecked(
+	url: string,
+	sha: string,
+	o: {
+		name: string;
+		fileName: string;
+		headers?: Record<string, string>;
+		onPercent?: (pct: number) => void;
+	}
+): Promise<Fetched> {
+	if (!sha)
+		throw new ChecksumError(
+			"GitHub didn't give this file's SHA-256, so it isn't installed. Try again in a minute."
+		);
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), `${o.name}-`));
+	const tmp = path.join(tmpDir, o.fileName);
+	const drop = (): Promise<void> => fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+	try {
+		await download(url, tmp, {
+			...(o.headers ? { headers: o.headers } : {}),
+			...(o.onPercent ? { onPercent: o.onPercent } : {})
+		});
+		if ((await sha256File(tmp)) !== sha.toLowerCase())
+			throw new ChecksumError(
+				"The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again."
+			);
+	} catch (e) {
+		await drop();
+		throw e;
+	}
+	return { tmp, tmpDir, drop };
 }

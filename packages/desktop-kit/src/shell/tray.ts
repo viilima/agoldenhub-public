@@ -9,7 +9,7 @@
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { trayIcon } from './tray-icon.js';
-import { app, dialog, ipcMain, Menu, screen, shell, Tray } from 'electron';
+import { app, dialog, ipcMain, Menu, shell, Tray } from 'electron';
 import type { BrowserWindow } from 'electron';
 import {
 	asBoolean,
@@ -19,11 +19,11 @@ import {
 	readJson,
 	serial,
 	sys32,
-	writeFileAtomic,
-	writeFileAtomicSync
+	writeFileAtomic
 } from '../base/index.js';
 import { parseRegQuery, self } from '../platform/index.js';
-import { wire as wireDanger, type Extension } from './danger.js';
+import { wire as wireDanger, type DangerOptions, type Extension } from './danger.js';
+import { placement, readPlacement } from './placement.js';
 
 let ask = false,
 	asked = false,
@@ -36,7 +36,11 @@ let ask = false,
 	icon = '';
 let own: Tray | null = null,
 	win: BrowserWindow | null = null,
-	appTray: () => Tray | null = () => null;
+	appTray: () => Tray | null = () => null,
+	/** the app makes its own tray icon (attach()'s `tray`): one is made here only as a last resort */
+	appManaged = false,
+	/** Start with Windows / at sign-in, when the app offers it on this channel (attach()'s `startAtSignIn`) */
+	startOpt: StartAtSignIn | null = null;
 const file = (): string => path.join(app.getPath('userData'), 'tray.json');
 async function load(): Promise<void> {
 	let j: Record<string, unknown> = {};
@@ -93,7 +97,7 @@ function sync(lastResort?: boolean): void {
 		} catch {}
 		own = null;
 	}
-	if (want && !theirs && !own && lastResort) {
+	if (want && !theirs && !own && (!appManaged || lastResort)) {
 		try {
 			const mine = new Tray(trayIcon(icon));
 			own = mine;
@@ -153,119 +157,14 @@ EXT.appdir = async (v) => {
 	return { dir: d };
 };
 let wired = false;
-/* Where the window was: reopening the app puts it back on the same monitor, at the same place and size (and maximized
-   if it was). If that monitor isn't connected any more, the window opens where it normally would. Kept in window.json. */
-const placed = new WeakSet();
-const placeFile = (): string => path.join(app.getPath('userData'), 'window.json');
-/** window.json as it was read or last written: read before the window opens (prepare()) */
-let savedPlace: unknown = null;
 let prepared: Promise<void> | null = null;
 /**
  * Reads tray.json and window.json (once). start() waits for it before the window opens, so the window is put in its
  * place before it is first drawn and the X and the tray switches answer from what was saved from the start.
  */
 export function prepare(): Promise<void> {
-	return (prepared ||= Promise.all([load(), readJson(placeFile()).catch(() => null)]).then(
-		([, place]) => {
-			savedPlace = place;
-		}
-	));
+	return (prepared ||= Promise.all([load(), readPlacement()]).then(() => {}));
 }
-function placement(w: BrowserWindow): void {
-	if (placed.has(w)) return;
-	placed.add(w);
-	const file = placeFile();
-	place(w, savedPlace);
-	let t: ReturnType<typeof setTimeout> | undefined;
-	// the window's place as it is now, null while it shouldn't be kept (gone, minimized, full screen)
-	const now = () => {
-		if (w.isDestroyed() || w.isMinimized() || w.isFullScreen()) return null;
-		const max = w.isMaximized(),
-			b = max ? w.getNormalBounds() : w.getBounds(),
-			d = screen.getDisplayMatching(max ? w.getBounds() : b);
-		return { b, max, display: String(d.id), db: d.bounds };
-	};
-	let closed = false;
-	const write = serial(async () => {
-		const at = closed ? null : now();
-		if (!at) return;
-		savedPlace = at;
-		await writeFileAtomic(file, JSON.stringify(at));
-	});
-	const later = () => {
-		clearTimeout(t);
-		t = setTimeout(() => {
-			void write();
-		}, 500);
-	};
-	w.on('move', later);
-	w.on('resize', later);
-	w.on('maximize', later);
-	w.on('unmaximize', later);
-	w.on('close', () => {
-		clearTimeout(t);
-		closed = true;
-		// synchronous on purpose: closing the window can be the last thing before the app quits, and an async write
-		// still on its way then would be lost. Both writes replace the file whole (each its own temporary file), so
-		// one still on its way can't leave it half-written
-		try {
-			const at = now();
-			if (!at) return;
-			savedPlace = at;
-			writeFileAtomicSync(file, JSON.stringify(at));
-		} catch {}
-	});
-}
-/** puts the window back where window.json says it was, if that monitor is still there */
-function place(w: BrowserWindow, saved: unknown): void {
-	try {
-		if (w.isDestroyed()) return;
-		const b = isRecord(saved) && isRecord(saved.b) ? saved.b : null;
-		if (isRecord(saved) && b) {
-			const ds = screen.getAllDisplays(),
-				db = isRecord(saved.db) ? saved.db : {};
-			const d =
-				ds.find(
-					(x) =>
-						String(x.id) === String(saved.display) &&
-						(!db.width || (x.bounds.width === db.width && x.bounds.height === db.height))
-				) ||
-				ds.find(
-					(x) =>
-						x.bounds.x === db.x &&
-						x.bounds.y === db.y &&
-						x.bounds.width === db.width &&
-						x.bounds.height === db.height
-				);
-			if (d) {
-				const wa = d.workArea,
-					[mw, mh] = w.getMinimumSize();
-				if (
-					typeof b.x !== 'number' ||
-					typeof b.y !== 'number' ||
-					typeof b.width !== 'number' ||
-					typeof b.height !== 'number'
-				)
-					throw new Error('window.json: bad bounds'); // caught below: the window opens where it normally would
-				const width = Math.max(mw || 0, Math.min(b.width, wa.width)),
-					height = Math.max(mh || 0, Math.min(b.height, wa.height));
-				const x = Math.max(wa.x, Math.min(b.x, wa.x + wa.width - width)),
-					y = Math.max(wa.y, Math.min(b.y, wa.y + wa.height - height));
-				w.setBounds({ x, y, width, height });
-				if (saved.max) {
-					if (w.isVisible()) w.maximize();
-					else
-						w.once('show', () => {
-							try {
-								w.maximize();
-							} catch {}
-						});
-				}
-			}
-		}
-	} catch {}
-}
-
 /* Keeps this app's icon next to the clock instead of hidden under the ^ after an update. Windows remembers each
    tray icon by the program's path; the portable .exe now always unpacks to the same folder (unpackDirName), and any
    entry Windows still made for this program is set to "shown" (HKCU\Control Panel\NotifyIconSettings, IsPromoted). */
@@ -309,8 +208,17 @@ export interface AttachOptions {
 	pageUrl: string;
 	/** the app's icon file (.png), for a tray icon made here */
 	icon: string;
-	/** the app's own tray icon, when it makes one */
+	/** the app's own tray icon, when it makes one (without it, one is made here while a tray switch is on) */
 	tray?: () => Tray | null;
+	/** Start with Windows / at sign-in on this channel too: `start` in trayOpt's answer, `{ start }` to change it */
+	startAtSignIn?: StartAtSignIn;
+	/** what the app adds to the Danger zone (its own folder, what to undo first) */
+	danger?: DangerOptions;
+}
+/** how the app reads and changes whether it starts at sign-in (platform/startup.ts) */
+export interface StartAtSignIn {
+	get: () => Promise<boolean>;
+	set: (on: boolean) => Promise<void>;
 }
 export function attach(w: BrowserWindow, o: AttachOptions): void {
 	placement(w);
@@ -319,10 +227,12 @@ export function attach(w: BrowserWindow, o: AttachOptions): void {
 	pageUrl = o.pageUrl;
 	icon = o.icon;
 	appTray = o.tray || appTray;
+	if (o.tray) appManaged = true;
+	if (o.startAtSignIn) startOpt = o.startAtSignIn;
 	if (!wired) {
 		wired = true;
 		void prepare(); // start() has normally done it already; then this is the same finished read
-		wireDanger({ extend, appName }); // Settings → Danger zone
+		wireDanger({ extend, appName }, o.danger); // Settings → Danger zone
 		[8000, 60000].forEach((ms) =>
 			setTimeout(() => {
 				try {
@@ -342,10 +252,13 @@ export function attach(w: BrowserWindow, o: AttachOptions): void {
 				on = asBoolean(v.min, on);
 				closeOn = asBoolean(v.close, closeOn);
 				ask = asBoolean(v.ask, ask);
+				if (startOpt && typeof v.start === 'boolean') await startOpt.set(v.start);
 				void saveOptions();
 				sync();
 			}
-			return { min: on, close: closeOn, ask };
+			return startOpt
+				? { min: on, close: closeOn, ask, start: await startOpt.get() }
+				: { min: on, close: closeOn, ask };
 		});
 		app.on('before-quit', () => {
 			asked = true;
@@ -358,13 +271,14 @@ export function attach(w: BrowserWindow, o: AttachOptions): void {
 		});
 	}
 	sync();
-	[1500, 5000, 15000].forEach((ms) =>
-		setTimeout(() => {
-			try {
-				sync();
-			} catch {}
-		}, ms)
-	); // and remove ours if the hub's own has appeared since
+	if (appManaged)
+		[1500, 5000, 15000].forEach((ms) =>
+			setTimeout(() => {
+				try {
+					sync();
+				} catch {}
+			}, ms)
+		); // and remove ours if the app's own has appeared since
 	w.on('minimize', () => {
 		if (!on) return;
 		sync(true);
@@ -375,6 +289,17 @@ export function attach(w: BrowserWindow, o: AttachOptions): void {
 	}); // Windows is shutting down or signing out: never ask
 }
 export const appName = (): string => name || app.getName();
+/**
+ * Started at sign-in (--hidden) by an app without its own tray icon: out of the way at once, in the tray when a tray
+ * switch is on (there is then an icon to bring it back), otherwise minimized.
+ */
+export function tuck(w: BrowserWindow): void {
+	try {
+		sync(true);
+		if ((on || closeOn) && (appTray() || own)) w.hide();
+		else w.minimize();
+	} catch {}
+}
 export { okToQuit }; // the X and an app's own tray menu: ask before they quit (true: go on)
 export const close = (): boolean => {
 	if (closeOn) sync(true);

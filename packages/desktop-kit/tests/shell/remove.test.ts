@@ -12,12 +12,21 @@ vi.mock('electron', async () => {
 	// an unzipped copy is only looked for in a built app
 	return { ...stub, app: { ...stub.app, isPackaged: true } };
 });
+const M = vi.hoisted(() => ({
+	LNX: false,
+	spawnDetached: vi.fn<(file: string, args: readonly string[], options?: object) => boolean>(
+		() => true
+	)
+}));
 vi.mock('../../src/base/index.js', async (load) => ({
 	...(await load<typeof import('../../src/base/index.js')>()),
-	LNX: false
+	spawnDetached: M.spawnDetached,
+	get LNX() {
+		return M.LNX;
+	}
 }));
 
-const { safeRel, unzipped } = await import('../../src/shell/remove.js');
+const { afterQuitFiles, safeRel, unzipped } = await import('../../src/shell/remove.js');
 
 const dir = path.join(root, 'copy', 'aGoldenX');
 const exe = path.join(dir, 'aGoldenX.exe');
@@ -90,5 +99,35 @@ describe('unzipped', () => {
 		);
 		const z = await unzipped(path.join(dl, 'aGoldenX.exe'));
 		expect(z && !z.noList && z.top).toBe('');
+	});
+});
+
+describe('afterQuitFiles', () => {
+	beforeEach(() => {
+		M.spawnDetached.mockClear();
+	});
+	test('Linux: waits for this process, deletes files, then folders, then the folder only if empty', () => {
+		M.LNX = true;
+		afterQuitFiles('Removing X...', ["/h/a'b.txt"], ['/h/Settings'], '/h', 'X is uninstalled.');
+		const [prog, args] = M.spawnDetached.mock.calls[0] ?? [];
+		expect(prog).toBe('/bin/sh');
+		expect(args?.[1]).toBe(
+			`while kill -0 ${process.pid} 2>/dev/null; do sleep 0.4; done; sleep 0.5; rm -f '/h/a'\\''b.txt'; rm -rf '/h/Settings'; rmdir '/h' 2>/dev/null`
+		);
+		expect(M.spawnDetached.mock.calls[1]).toEqual(['notify-send', ['X is uninstalled.']]);
+		M.LNX = false;
+	});
+	test('Windows: one visible command window, in the same order, the text without cmd characters', () => {
+		M.LNX = false;
+		afterQuitFiles('Removing X & Y...', ['C:\\h\\X.exe'], ['C:\\h\\bin'], 'C:\\h', 'Done (all).');
+		const [, args, options] = M.spawnDetached.mock.calls[0] ?? [];
+		const line = String(args?.[1]);
+		expect(line).toMatch(/^chcp 65001 >nul & title Removing X {2}Y\.\.\. & /);
+		expect(line.indexOf('del /f /q "C:\\h\\X.exe"')).toBeLessThan(
+			line.indexOf('rmdir /s /q "C:\\h\\bin"')
+		);
+		expect(line).toContain('rmdir "C:\\h" 2>nul');
+		expect(line).toContain('echo Done all.');
+		expect(options).toMatchObject({ windowsHide: false, windowsVerbatimArguments: true });
 	});
 });

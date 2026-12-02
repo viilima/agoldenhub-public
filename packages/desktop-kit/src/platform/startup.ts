@@ -2,8 +2,8 @@
  * (the same list as Task Manager → Startup apps), or one small file in ~/.config/autostart on Linux. Either starts the
  * app with --hidden (START_HIDDEN in base/), so its window stays out of the way until it is asked for. */
 import { app } from 'electron';
-import { LNX } from '../base/index.js';
-import { autostart } from './linux.js';
+import { exists, LNX } from '../base/index.js';
+import { autostart, autostartFile } from './linux.js';
 
 /** what the app is started with at sign-in */
 export const HIDDEN_ARGS: readonly string[] = ['--hidden'];
@@ -25,4 +25,18 @@ export async function startAtSignIn(name: string, file: string, on: boolean): Pr
 			args: [...HIDDEN_ARGS]
 		});
 	} catch {}
+}
+
+/**
+ * Does this app start when you sign in? Read from the system each time (Windows' login items, the Linux autostart
+ * entry), so a change made elsewhere (Task Manager) shows. False without its own file.
+ */
+export async function startsAtSignIn(file: string): Promise<boolean> {
+	if (!file) return false;
+	if (LNX) return exists(autostartFile(file));
+	try {
+		return app.getLoginItemSettings({ path: file, args: [...HIDDEN_ARGS] }).openAtLogin;
+	} catch {
+		return false;
+	}
 }

@@ -7,12 +7,15 @@
  * only the app's own .exe (wherever it is) and its own install folder (%LOCALAPPDATA%\Programs\aGolden…), never any
  * other folder. Files you saved with the app (Documents\<app> or the folder you picked) are never deleted here. */
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import { app, BrowserWindow, dialog } from 'electron';
 
 import { fill as t, isDir, LNX } from '../base/index.js';
 import { self } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
+import { homeDoneText, homePlan, homeUninstallText, savedFiles } from './danger-home.js';
 import {
 	afterQuit,
+	afterQuitFiles,
 	cleanupNow,
 	cmdPathsOk,
 	ownFolder,
@@ -38,7 +41,8 @@ interface DangerText {
 }
 async function texts(
 	name: string,
-	own: string
+	own: string,
+	home: string
 ): Promise<Record<'reset' | 'uninstall' | 'uninstallAll', DangerText>> {
 	const W = !LNX,
 		data = (await dataDirs()).join('\n'),
@@ -59,13 +63,15 @@ async function texts(
 		},
 		uninstall: {
 			q: t('Uninstall {1}?', name),
-			d: `${
-				W
-					? t('{1} closes and is deleted from this PC:', name)
-					: t('{1} closes and is deleted from this computer:', name)
-			}\n${file}\n\n${gone} ${t('Its settings stay in case you install it again.')} ${t(
-				'Files you saved with it (in its Files folder, or the folder you picked) stay.'
-			)}`,
+			d: home
+				? homeUninstallText(name, home, own, gone)
+				: `${
+						W
+							? t('{1} closes and is deleted from this PC:', name)
+							: t('{1} closes and is deleted from this computer:', name)
+					}\n${file}\n\n${gone} ${t('Its settings stay in case you install it again.')} ${t(
+						'Files you saved with it (in its Files folder, or the folder you picked) stay.'
+					)}`,
 			y: t('Yes, uninstall it')
 		},
 		uninstallAll: {
@@ -107,6 +113,22 @@ type DangerAnswer =
 			data?: string[];
 	  }
 	| { ok: false; cancelled?: true; note?: string };
+
+/** what an app may add to the Danger zone (wire()) */
+export interface DangerOptions {
+	/**
+	 * the app's own folder (~/aGolden/<app>), when it keeps everything there: Uninstall then empties that folder (its
+	 * Files only when asked) instead of deleting the app's file and its settings (danger-home.ts)
+	 */
+	home?: () => string;
+	/** undoes what the app changed outside its own folders (its start at sign-in) before Reset or Uninstall goes ahead */
+	onGone?: () => Promise<void>;
+}
+/** the app's own folder, only when it really is one: a folder named aGolden… */
+async function homeDir(): Promise<string> {
+	const d = opts.home?.() ?? '';
+	return d && /^agolden/i.test(path.basename(d)) && (await isDir(d)) ? d : '';
+}
 const isTextKey = (v: unknown): v is 'reset' | 'uninstall' | 'uninstallAll' =>
 	v === 'reset' || v === 'uninstall' || v === 'uninstallAll';
 async function handle(v: unknown): Promise<DangerAnswer> {
@@ -115,23 +137,35 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		name = trayApi.appName() || name;
 	} catch {}
 	const file = await exe();
+	const home = await homeDir();
 	if (v === 'info')
 		return {
 			ok: true,
-			can: { reset: true, uninstall: !!file, uninstallAll: !!file },
+			// with its own folder there is one Uninstall: it always takes the app's folder
+			can: { reset: true, uninstall: !!file, uninstallAll: !!file && !home },
 			exe: file,
 			data: await dataDirs()
 		};
 	if (!isTextKey(v)) return { ok: false };
-	const T = (await texts(name, file))[v];
-	if ((v === 'uninstall' || v === 'uninstallAll') && !file)
+	const action = home && v === 'uninstallAll' ? 'uninstall' : v;
+	const T = (await texts(name, file, home))[action];
+	if (action !== 'reset' && !file)
 		return {
 			ok: false,
 			note: t("This copy wasn't started from an installed file, so there's nothing to uninstall.")
 		};
 	// checked before asking: what can't be written into the command window is refused, never half done
+	const everything = home ? homePlan(home, file, [], true) : null;
 	if (
-		!cmdPathsOk([file, process.execPath, ownFolder(file), softFolder(file), ...(await dataDirs())])
+		!cmdPathsOk([
+			file,
+			process.execPath,
+			ownFolder(file),
+			softFolder(file),
+			...(await dataDirs()),
+			home,
+			...(everything ? [...everything.files, ...everything.dirs] : [])
+		])
 	)
 		return {
 			ok: false,
@@ -141,6 +175,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 			)
 		};
 	const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+	const kept = home && action === 'uninstall' ? savedFiles(home) : null;
 	const ask: Electron.MessageBoxOptions = {
 		type: 'warning',
 		title: T.q,
@@ -149,12 +184,37 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		buttons: [T.y, t('No')],
 		defaultId: 1,
 		cancelId: 1,
-		noLink: true
+		noLink: true,
+		...(kept?.n
+			? {
+					checkboxLabel: t(
+						'Also delete my saved files ({1} files, {2})',
+						String(kept.n),
+						kept.size
+					),
+					checkboxChecked: false
+				}
+			: {})
 	};
 	const r = await (w ? dialog.showMessageBox(w, ask) : dialog.showMessageBox(ask));
 	if (r.response !== 0) return { ok: false, cancelled: true };
-	if (v === 'reset') {
+	try {
+		await opts.onGone?.();
+	} catch {}
+	if (action === 'reset') {
 		afterQuit(t('Resetting {1}...', name), '', await dataDirs(), file || process.execPath, '');
+	} else if (home) {
+		// everything in the app's folder except its Files (unless the box was ticked); the folder itself only if it ends up empty
+		const alsoFiles = r.checkboxChecked,
+			plan = homePlan(home, file, await dataDirs(), alsoFiles);
+		await cleanupNow(file, !plan.inHome);
+		afterQuitFiles(
+			t('Removing {1}...', name),
+			plan.files,
+			plan.dirs,
+			home,
+			homeDoneText(name, home, file, !alsoFiles && savedFiles(home).n > 0)
+		);
 	} else {
 		const own = ownFolder(file),
 			z = await unzipped(file);
@@ -191,12 +251,17 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 
 let wired = false;
 let trayApi: { appName: () => string } = { appName: () => '' }; // what tray.ts hands over in wire() (tray.ts imports this file, so it can't be imported here)
-export const wire = (tray: {
-	appName: () => string;
-	extend: (key: string, fn: Extension) => void;
-}): void => {
+let opts: DangerOptions = {};
+export const wire = (
+	tray: {
+		appName: () => string;
+		extend: (key: string, fn: Extension) => void;
+	},
+	options: DangerOptions = {}
+): void => {
 	if (wired) return;
 	wired = true;
 	trayApi = tray;
+	opts = options;
 	tray.extend('danger', (v) => handle(v));
 };

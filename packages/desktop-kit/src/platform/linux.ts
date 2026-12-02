@@ -229,6 +229,8 @@ export const menuRemove = async (file: string, markKey: string): Promise<void> =
 };
 
 /* ---- starting when you sign in (~/.config/autostart) */
+/** the autostart entry made for this file */
+export const autostartFile = (file: string): string => path.join(AUTO_DIR, `${idOf(file)}.desktop`);
 export const autostart = async (
 	name: string,
 	file: string,
@@ -236,7 +238,7 @@ export const autostart = async (
 	args: string[]
 ): Promise<void> => {
 	if (!file) return;
-	const f = path.join(AUTO_DIR, `${idOf(file)}.desktop`);
+	const f = autostartFile(file);
 	try {
 		if (!on) {
 			await fs.unlink(f);

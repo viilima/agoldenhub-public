@@ -44,3 +44,41 @@ export function failMessage(res: Response): string {
 		return "GitHub couldn't find this app's releases.";
 	return `GitHub answered ${res.status}`;
 }
+
+/** a release's file for this computer, as the update check needs it */
+export interface ReleaseFile {
+	/** the release's version, without a leading v */
+	version: string;
+	/** the asset's API URL ('' when the release has no file of that name) */
+	url: string;
+	size: number;
+	/** its SHA-256 as GitHub lists it (lower-case hex), '' when GitHub gave none */
+	sha: string;
+}
+/** the file named `asset` in a release */
+export function releaseFile(rel: GhRelease, asset: string): ReleaseFile {
+	const a = rel.assets.find((x) => x.name === asset);
+	return {
+		version: rel.tag_name.replace(/^v/, ''),
+		url: a?.url ?? '',
+		size: a?.size ?? 0,
+		sha: a?.digest ? a.digest.replace(/^sha256:/, '').toLowerCase() : ''
+	};
+}
+
+/**
+ * Asks GitHub for `repo`'s newest release (owner/name) and its file `asset`. `status` is GitHub's answer (the file only
+ * when it is 200). Rejects only when GitHub can't be reached (15 s at most).
+ */
+export async function latestRelease(
+	repo: string,
+	asset: string,
+	headers: Record<string, string>
+): Promise<{ status: number; file: ReleaseFile | null }> {
+	const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+		headers: { Accept: 'application/vnd.github+json', ...headers },
+		signal: AbortSignal.timeout(15000)
+	});
+	if (!res.ok) return { status: res.status, file: null };
+	return { status: res.status, file: releaseFile(asRelease(await res.json()), asset) };
+}
