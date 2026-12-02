@@ -11,12 +11,15 @@ import {
 import { APP_ID, APP_NAME, state } from '../base/index.js';
 import { claim, olderFilesDirs, setFilesDir, setupHome } from '../platform/index.js';
 import { registerCalls } from '../actions/index.js';
+import { engineClose } from '../core/index.js';
 import { createWindow, showWindow } from './window.js';
 
 /** before-quit: the first time, the quit waits for tray.json's writes still on their way, then is asked for again */
 let flushed = false;
 function quit(e: Electron.Event): void {
 	state.quitting = true;
+	// the engines' hidden windows first: their close would otherwise only hide them
+	engineClose();
 	if (flushed) return;
 	e.preventDefault();
 	void trayWritten().finally(() => {

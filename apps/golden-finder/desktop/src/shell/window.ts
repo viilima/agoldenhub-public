@@ -12,7 +12,7 @@ import {
 } from '@agoldenhub/desktop-kit/shell';
 import { APP_NAME, errorMessage, ICON, PRELOAD, START_HIDDEN, state } from '../base/index.js';
 import { homeDir, ownFile, startAtSignIn, startsAtSignIn } from '../platform/index.js';
-import { pageFile, pageUrl } from '../core/index.js';
+import { engineClose, pageFile, pageUrl } from '../core/index.js';
 
 /** Start with Windows / at sign-in, for this app's own file (nothing to start without one) */
 const startOption = {
@@ -87,6 +87,8 @@ export function createWindow(): BrowserWindow {
 	});
 	win.on('closed', () => {
 		if (state.win === win) state.win = null;
+		// the engines' hidden windows go with it (left open, they would keep the app running with no window)
+		engineClose();
 	});
 	// started at sign-in: out of the way at once (in the tray when a tray switch is on, otherwise minimized)
 	if (START_HIDDEN && !win.isVisible()) {
