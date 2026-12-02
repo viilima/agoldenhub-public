@@ -48,6 +48,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
+      - name: Turborepo remote cache
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
+        with:
+          team: ${{ vars.TURBO_TEAM }}
       - name: Build the page
         run: npm clean-install --no-audit --no-fund && npx turbo run build
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -180,8 +185,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
-      # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
-      - uses: rharkor/caching-for-turbo@74fd4fd6e8e7771af315fea79708a924fa9107f5 # v2.5.4
+      # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
+      - name: Turborepo remote cache
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
+        with:
+          team: ${{ vars.TURBO_TEAM }}
       - name: Build aGoldenHub.AppImage
         env:
           UPDATE_TOKEN: ''

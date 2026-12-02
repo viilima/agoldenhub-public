@@ -1,0 +1,62 @@
+name: Badges
+# the README's tests, coverage and benchmarks badges: on every push to main, runs the tests with coverage and the
+# benchmarks, turns the reports into shields.io endpoint files and force-pushes them to the `badges` branch
+# (one commit, no history). docs/monorepo.md#readme-badges
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write # push the `badges` branch
+  id-token: write # OIDC token, exchanged for a Turborepo remote-cache token
+concurrency:
+  group: badges
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  badges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # same remote cache as ci.yml: docs/monorepo.md#caching
+      - name: Turborepo remote cache
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
+        with:
+          team: ${{ vars.TURBO_TEAM }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+          cache: 'npm'
+      - run: npm clean-install --no-audit --no-fund
+      # what the root vitest:* tasks depend on (turbo.json)
+      - name: Prepare
+        run: npx turbo run @agoldenhub/types#build @agoldenhub/app-store-svelte-app#sync --output-logs=errors-only
+      # a failing test still writes both reports; the last step fails the job afterwards
+      - name: Tests with coverage
+        id: tests
+        continue-on-error: true
+        run: npx vitest run --coverage --reporter=default --reporter=github-actions --reporter=json --outputFile.json=coverage/tests.json
+      - name: Benchmarks
+        id: bench
+        continue-on-error: true
+        run: npx vitest bench --run --reporter=default --reporter=json --outputFile.json=bench/bench.json
+      - name: Write badges
+        run: node .github/scripts/badges.mjs coverage/tests.json coverage/coverage-summary.json bench/bench.json badges
+      - name: Push the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd badges
+          git init --quiet --initial-branch=badges
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .
+          git commit --quiet -m "Badges for ${GITHUB_SHA::7}"
+          git push --force --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:badges
+      - name: Fail on failed tests or benchmarks
+        if: steps.tests.outcome == 'failure' || steps.bench.outcome == 'failure'
+        run: exit 1
