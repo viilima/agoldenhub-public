@@ -23,7 +23,11 @@ vi.mock('electron', () => {
 		js: string[] = [];
 		listeners = new Map<string, Listener[]>();
 		loading = false;
-		session = { setPermissionRequestHandler: vi.fn(), on: vi.fn() };
+		session = {
+			setPermissionRequestHandler: vi.fn(),
+			setPermissionCheckHandler: vi.fn(),
+			on: vi.fn()
+		};
 		setUserAgent = vi.fn();
 		setAudioMuted = vi.fn();
 		setWindowOpenHandler = vi.fn();
@@ -326,6 +330,15 @@ describe('engineSearch', () => {
 		const ran = M.windows[0]?.webContents.js.find((c) => c.startsWith(POST));
 		expect(ran).toContain('"action":"https://engine.example/up"');
 		expect(ran).toContain('"fileField":"file"');
+	});
+	test('a second search on the same engine while one runs: busy; another engine is fine', async () => {
+		M.readings = [page(RESULTS)];
+		const first = E.engineSearch('bing', RESULTS, null);
+		expect(await E.engineSearch('bing', RESULTS, null)).toEqual({ ok: false, error: 'busy' });
+		const other = E.engineSearch('yandex', RESULTS, null);
+		await vi.advanceTimersByTimeAsync(10000);
+		expect((await first).ok).toBe(true);
+		expect((await other).ok).toBe(true);
 	});
 	test('closed while it reads: closed', async () => {
 		M.readings = [page(RESULTS)];

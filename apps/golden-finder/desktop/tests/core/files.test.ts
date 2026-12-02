@@ -48,10 +48,16 @@ describe('safeName', () => {
 	])('%j → %j', (from, to) => {
 		expect(safeName(from)).toBe(to);
 	});
-	test('at most 180 characters, the extension kept', () => {
+	test('at most 200 bytes, the extension kept', () => {
 		const n = safeName(`${'x'.repeat(300)}.jpg`);
-		expect(n).toHaveLength(180);
+		expect(n).toHaveLength(200);
 		expect(n.endsWith('.jpg')).toBe(true);
+	});
+	test('names in other scripts are cut by their bytes, between characters', () => {
+		const n = safeName(`${'写真'.repeat(100)}😀.jpg`);
+		expect(Buffer.byteLength(n)).toBeLessThanOrEqual(200);
+		expect(n.endsWith('😀.jpg')).toBe(true);
+		expect(n).not.toMatch(/\uFFFD/);
 	});
 });
 

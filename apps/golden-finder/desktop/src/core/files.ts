@@ -21,13 +21,30 @@ const refused = (c: string): boolean => {
 
 /**
  * A name that can only be a file directly inside a folder, on Windows and Linux: no folder separators, no characters
- * Windows refuses, no control characters, no "." or "..", no trailing dots or spaces, no device name; at most 180
- * characters (the end kept, with its extension). '' and what's left of nothing becomes "file".
+ * Windows refuses, no control characters, no "." or "..", no trailing dots or spaces, no device name; at most 200
+ * bytes of UTF-8, cut between characters (the end kept, with its extension). '' and what's left of nothing becomes "file".
  */
+/** room for " (99)" and ".part" under Linux's 255 bytes per name */
+export const MAX_NAME_BYTES = 200;
+
+/** the last characters (whole code points) of `chars` that fit in `max` bytes of UTF-8 */
+function lastBytes(chars: string[], max: number): string {
+	let bytes = 0,
+		from = chars.length;
+	while (from > 0) {
+		const b = Buffer.byteLength(chars[from - 1] ?? '');
+		if (bytes + b > max) break;
+		bytes += b;
+		from--;
+	}
+	return chars.slice(from).join('');
+}
+
 export function safeName(name: string): string {
-	let n = Array.from(name, (c) => (refused(c) ? '_' : c))
-		.join('')
-		.slice(-180)
+	let n = lastBytes(
+		Array.from(name, (c) => (refused(c) ? '_' : c)),
+		MAX_NAME_BYTES
+	)
 		.replace(/[. ]+$/, '')
 		.trim();
 	if (/^\.*$/.test(n)) n = 'file';

@@ -142,6 +142,7 @@ function harden(s: Session): void {
 	s.setPermissionRequestHandler((_wc, _permission, callback) => {
 		callback(false);
 	});
+	s.setPermissionCheckHandler(() => false);
 	s.on('will-download', (e) => {
 		e.preventDefault();
 	});
@@ -182,6 +183,8 @@ function engineWindow(id: string): BrowserWindow {
 	};
 	wc.on('will-navigate', stayPublic);
 	wc.on('will-redirect', stayPublic);
+	// a frame inside a results page too
+	wc.on('will-frame-navigate', stayPublic);
 	// closing it only hides it: a search may still be reading it (engineClose and quitting destroy it)
 	w.on('close', (e) => {
 		if (!state.quitting) {
@@ -214,6 +217,20 @@ export async function engineSearch(
 	if (!ENGINE_ID.test(engine)) return { ok: false, error: 'bad-job' };
 	const job = readJob(url, post);
 	if (typeof job === 'string') return { ok: false, error: job };
+	// one search per engine at a time: two in one window would read each other's page and status
+	if (searching.has(engine)) return { ok: false, error: 'busy' };
+	searching.add(engine);
+	try {
+		return await search(engine, job, wait);
+	} finally {
+		searching.delete(engine);
+	}
+}
+
+/** the engines with a search on its way */
+const searching = new Set<string>();
+
+async function search(engine: string, job: EngineJob, wait: number): Promise<SearchAnswer> {
 	const w = engineWindow(engine);
 	const wc = w.webContents;
 	// the answer the engine's page came with: an error (4xx, 5xx) is reported as such, never as "nothing found"
