@@ -31,6 +31,7 @@ A `devDependency` on a workspace exists only to order the builds: `^build` means
 Every third-party version is declared once, in the root [package.json](../package.json): its `devDependencies` hold the version, and its `overrides` (`"electron-builder": "$electron-builder"`) force that version on every workspace. A workspace lists the package it uses with `"*"`, in `dependencies`, `devDependencies` or `peerDependencies`, exactly as it lists `@agoldenhub/*` workspaces. npm hoists each package to the root `node_modules`, so there is one copy, and turbo still hashes each workspace's resolved versions from the lockfile.
 
 - Bump a version: edit it in the root `package.json`, then `npm install`.
+- Dependabot ([.github/dependabot.yml](../.github/dependabot.yml)) opens the bumps as pull requests to `main` after a 7-day cooldown. Weekly: npm (the root `package.json`; minor and patch updates in one pull request, each major alone, WebdriverIO and Vitest each as one group) and GitHub Actions (all in one pull request; it keeps the pinned SHA and its `# vX.Y.Z` comment in step). Monthly: the Android Gradle Plugin and `nix/android/flake.lock`. A major that CI rejects (TypeScript 7 until typescript-eslint, svelte-check and SvelteKit accept it) stays open until it passes; close it with `@dependabot ignore this major version` to stop it.
 - Use a new package in a workspace: add it with its version to the root `devDependencies` and `overrides`, and with `"*"` to the workspace.
 - `@vitest/coverage-v8`: exact (`5.1.2`), because it requires the same `vitest` version (an exact peer dependency). Bump the two together.
 - Electron: the version is exact (`45.5.0`). an app's `package.json` says `"*"`, which electron-builder rejects as a range, so the shared builder config ([electron-builder.base.cjs](../packages/desktop/electron-builder.base.cjs)) passes the installed `electron`'s version as `electronVersion`.
@@ -108,6 +109,22 @@ There are no thresholds yet: once the baseline is known, `coverage.thresholds` i
 ## CI reporter
 
 On GitHub Actions Vitest turns on its [`github-actions` reporter](https://vitest.dev/guide/reporters#github-actions-reporter) by itself (`GITHUB_ACTIONS=true`): failures show as annotations on the diff, and a "Vitest Test Report" job summary lists file and test counts and flaky (retried) tests. Nothing to configure, as long as no workspace sets `test.reporters` (that replaces the defaults; spread `configDefaults.reporters` to keep them). Turbo's strict env mode would hide the variables from the test tasks, so `GITHUB_ACTIONS`, `GITHUB_STEP_SUMMARY`, `GITHUB_REPOSITORY`, `GITHUB_SHA` and `GITHUB_WORKSPACE` are in `globalPassThroughEnv` ([Environment variables](#environment-variables)). A cache hit replays the log but writes no new annotations or summary.
+
+## README badges
+
+The badge row at the top of [README.md](../README.md):
+
+| Badge      | Shows                                                                               | Made by                                                            |
+| ---------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Tests      | passed / total tests and the pass rate (todo and skipped tests count in the total)  | [badges.yml](../.github/workflows/badges.yml)                      |
+| Coverage   | line coverage from [Coverage](#coverage) (`total.lines.pct`)                        | [badges.yml](../.github/workflows/badges.yml)                      |
+| Benchmarks | passed / total [benchmarks](#benchmarks); links to `benchmarks.md` (ops/s per task) | [badges.yml](../.github/workflows/badges.yml)                      |
+| CodeQL     | the latest run's status; findings are in the repo's Security tab                    | [codeql.yml](../.github/workflows/codeql.yml) (GitHub's own badge) |
+
+- **badges.yml** runs on every push to `main` (and by hand): one `vitest run --coverage` with the JSON reporter (`coverage/tests.json`) and one `vitest bench --run` (`bench/bench.json`), then [.github/scripts/badges.mjs](../.github/scripts/badges.mjs) turns the reports into [shields.io endpoint](https://shields.io/badges/endpoint-badge) files (`tests.json`, `coverage.json`, `benchmarks.json`) and `benchmarks.md`, and force-pushes them as the single commit of the `badges` branch. The README reads them from `raw.githubusercontent.com/<repo>/badges/`. A failing test or benchmark still updates the badges (red), then fails the job.
+- **codeql.yml** scans `actions`, `csharp` (the Windows helper), `java-kotlin` (Android) and `javascript-typescript` without building (`build-mode: none`), skipping the generator's templates. It runs on pushes and pull requests to `main` and weekly. It needs the repo's CodeQL _default setup_ left off (Settings → Code security), or uploads are refused.
+- Colors: tests green only at 0 failures (bright green at 100%); coverage bright green from 90%, down to red under 50%. Change them in `badges.mjs`.
+- A fork shows the upstream's badges until its README URLs point at itself (`viilima/agoldenhub-public` in the four badge lines).
 
 ## Test parallelism
 

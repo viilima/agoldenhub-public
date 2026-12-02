@@ -60,17 +60,12 @@
 {/if}
 
 <style>
-	/* Not the app's own card or buttons: one look in every aGolden app. Every property the page-wide card and button
-     rules set is set here too; the scoped class is enough to win over them. */
+	/* Its own look, not the app's Card or Button: the same red box in every aGolden app. */
 	.danger {
-		display: block;
-		box-sizing: border-box;
-		width: auto;
 		margin: 14px 0;
-		padding: 0;
-		border: 1px solid rgba(200, 40, 40, 0.6);
+		border: 1px solid color-mix(in srgb, var(--bad) 60%, transparent);
 		border-radius: 10px;
-		background: rgba(150, 20, 20, 0.14);
+		background: color-mix(in srgb, var(--bad) 12%, transparent);
 		font-size: 14px;
 		line-height: 1.4;
 		overflow: hidden;
@@ -80,34 +75,24 @@
 		display: flex;
 		align-items: center;
 		gap: 10px;
-		box-sizing: border-box;
 		width: 100%;
 		min-height: 46px;
-		height: auto;
-		margin: 0;
 		padding: 12px 16px;
 		background: transparent;
 		border: 0;
-		border-radius: 0;
-		outline: none;
-		color: #e05252;
-		font:
-			700 15px/1.3 system-ui,
-			-apple-system,
-			'Segoe UI',
-			sans-serif;
+		color: var(--bad);
+		font: inherit;
+		font-weight: 700;
 		letter-spacing: 0.02em;
 		text-align: left;
-		text-decoration: none;
 		white-space: nowrap;
 		cursor: pointer;
-		opacity: 1;
 	}
 	.head:hover {
-		background: rgba(200, 40, 40, 0.1);
+		background: color-mix(in srgb, var(--bad) 10%, transparent);
 	}
 	.head:focus-visible {
-		outline: 2px solid #e05252;
+		outline: 2px solid var(--bad);
 		outline-offset: -3px;
 	}
 	/* a click always lands on the button itself */
@@ -122,10 +107,8 @@
 		font-weight: 500;
 		font-size: 13px;
 		opacity: 0.85;
-		white-space: nowrap;
 	}
 	.body {
-		margin: 0;
 		padding: 0 16px 14px;
 	}
 	.why {
@@ -138,9 +121,8 @@
 		align-items: center;
 		gap: 12px;
 		flex-wrap: wrap;
-		margin: 0;
 		padding: 8px 0;
-		border-top: 1px solid rgba(200, 40, 40, 0.25);
+		border-top: 1px solid color-mix(in srgb, var(--bad) 25%, transparent);
 	}
 	.what {
 		flex: 1 1 220px;
@@ -148,23 +130,14 @@
 		opacity: 0.85;
 	}
 	.action {
-		display: inline-block;
-		box-sizing: border-box;
-		width: auto;
 		min-width: 270px;
-		min-height: 0;
-		margin: 0;
 		padding: 8px 14px;
 		background: #8b1a1a;
 		color: #fff;
 		border: 1px solid #b02a2a;
 		border-radius: 6px;
-		font:
-			600 14px/1.3 system-ui,
-			-apple-system,
-			'Segoe UI',
-			sans-serif;
-		text-decoration: none;
+		font: inherit;
+		font-weight: 600;
 		white-space: nowrap;
 		cursor: pointer;
 	}
@@ -183,7 +156,7 @@
 		min-height: 1em;
 		margin-top: 6px;
 		font-size: 13px;
-		color: #e05252;
+		color: var(--bad);
 	}
 	@media (max-width: 520px) {
 		.action {

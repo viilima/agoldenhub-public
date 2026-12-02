@@ -34,7 +34,7 @@
           pkgs.jdk17
           pkgs.gradle_8
           android.androidsdk
-          pkgs.nodejs_22
+          pkgs.nodejs_26
         ];
         ANDROID_HOME = sdk;
         ANDROID_SDK_ROOT = sdk;
