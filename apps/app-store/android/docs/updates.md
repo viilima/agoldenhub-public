@@ -25,7 +25,7 @@ With Settings → root on (`root` preference; turning it on runs `su id` and fai
 
 ## Background checks
 
-- [CheckReceiver](../app/src/main/java/com/agolden/hub/CheckReceiver.java) is a one-shot `AlarmManager` alarm, re-armed on every wake-up, every 3 h (`Hub.CHECK_EVERY`). It is armed when the Activity starts or `notify` is turned on, and again on `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`. With neither `notify` nor `auto` on it does nothing and stops re-arming.
+- [CheckReceiver](../app/src/main/java/com/agolden/hub/CheckReceiver.java) is a non-exported receiver that accepts only its `"check"` alarm action and the `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` system actions. Its one-shot `AlarmManager` alarm is re-armed on every wake-up, every 3 h (`Hub.CHECK_EVERY`). It is armed when the Activity starts or `notify` is turned on, and again on `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`. With neither `notify` nor `auto` on it does nothing and stops re-arming.
 - With `notify` on (and not auto-updating): ask GitHub, then `tell()` posts one notification listing apps with a newer version. Each version is announced once (`told_<key>`); the notification is cleared once nothing has an update. `status` calls `tell()` too.
 - With root and `auto` on: schedule [UpdateJob](../app/src/main/java/com/agolden/hub/UpdateJob.java) (any network, within 15 minutes). It asks GitHub, installs every update with root (`Hub.autoUpdate`, aGoldenHub last because replacing it ends the run), posts "N apps were updated", and announces whatever is still out of date.
 
