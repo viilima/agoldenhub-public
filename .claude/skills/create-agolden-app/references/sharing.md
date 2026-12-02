@@ -109,7 +109,7 @@ Whatever the app's own main-process code is, write it once: the Windows and Linu
 
 ## Android
 
-Java cannot import the TypeScript packages, and each Android app keeps its own copy of the few rules it needs. Between two Android apps, though, whole classes repeat (a `Danger.java`, the update check). Sharing them means a Gradle library module, which is only worth doing where it can be built and tested: check for Gradle and the Android SDK. With the toolchain, propose the shared module to the user; without it, keep the class in the app, write its origin in its header comment, and record the pair of paths under "Shared work" in the progress file as known debt. Don't refactor Android code you cannot compile.
+Java cannot import the TypeScript packages, and each Android app keeps its own copy of the few rules it needs. Whole classes that repeat between apps live once, in the Gradle library [@agoldenhub/android-kit](../../../../packages/android-kit/README.md) (the Danger zone, the update check, the vault, httpPost, the page glue): a new app includes it (`settings.gradle`, `implementation project(':kit')`) and passes in what is its own, as aGoldenNoise and aGoldenSpecs do. A class a second app would copy goes there first, built with the pinned toolchain ([docs/android-testing.md](../../../../docs/android-testing.md)) for every app that uses it. Don't refactor Android code you cannot compile.
 
 ## When a new package is right
 
