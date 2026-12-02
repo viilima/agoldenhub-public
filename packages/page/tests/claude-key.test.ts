@@ -24,28 +24,28 @@ describe('in localStorage (localKeyStore)', () => {
 		expect(key.message).toBe('Key saved.');
 	});
 
-	test('save trims and keeps it on the device', () => {
+	test('save trims and keeps it on the device', async () => {
 		const key = load();
-		key.save('  sk-2 \n');
+		await key.save('  sk-2 \n');
 		expect(key.value).toBe('sk-2');
 		expect(localStorage.getItem(STORAGE_KEY)).toBe('sk-2');
 		expect(key.message).toBe('Key saved.');
 	});
 
-	test('the line under the field is also a status the field can put in its own words', () => {
+	test('the line under the field is also a status the field can put in its own words', async () => {
 		const key = load();
 		const seen = [key.status];
-		key.save('sk-2');
+		await key.save('sk-2');
 		seen.push(key.status);
-		key.save('');
+		await key.save('');
 		seen.push(key.status);
 		expect(seen).toEqual(['', 'saved', 'removed']);
 	});
 
-	test('saving nothing removes the key', () => {
+	test('saving nothing removes the key', async () => {
 		localStorage.setItem(STORAGE_KEY, 'sk-1');
 		const key = load();
-		key.save('   ');
+		await key.save('   ');
 		expect(key.value).toBe('');
 		expect(key.message).toBe('Key removed.');
 		expect(load().value).toBe('');
@@ -80,7 +80,7 @@ describe('a store that has to ask first (the host)', () => {
 	test('a key typed before the store answers wins', async () => {
 		const store = hostStore(Promise.resolve('sk-old'));
 		const key = new ClaudeKey(store);
-		key.save('sk-new');
+		await key.save('sk-new');
 		await vi.waitFor(() => {
 			expect(key.isLoaded).toBe(true);
 		});
@@ -94,7 +94,7 @@ describe('a store that has to ask first (the host)', () => {
 			save: () => Promise.reject(new Error('disk full'))
 		};
 		const key = new ClaudeKey(failing);
-		key.save('sk-1');
+		void key.save('sk-1'); // not awaited: the line says "saved" until the store answers
 		expect(key.message).toBe('Key saved.');
 		await vi.waitFor(() => {
 			expect(key.message).toBe("The key couldn't be saved.");

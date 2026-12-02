@@ -112,7 +112,7 @@ test('claudeKey is one key, filled from the vault once it answers', async () => 
 test('typing a key in saves it through the vault', async () => {
 	const host = desktop('');
 	const { claudeKey } = await load();
-	claudeKey().save(' sk-typed ');
+	await claudeKey().save(' sk-typed ');
 	await vi.waitFor(() => {
 		expect(vaultSets(host)).toEqual([['vaultSet', { key: 'agn.spkKey', value: 'sk-typed' }]]);
 	});

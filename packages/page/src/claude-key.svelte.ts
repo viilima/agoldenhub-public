@@ -35,14 +35,7 @@ export const localKeyStore = (storageKey: string): ClaudeKeyStore => ({
  * couldn't be saved, the host's own reason (`error`), or nothing
  */
 export type ClaudeKeyStatus =
-	| 'saved'
-	| 'sealed'
-	| 'removed'
-	| 'saving'
-	| 'removing'
-	| 'saveFailed'
-	| 'error'
-	| '';
+	'saved' | 'sealed' | 'removed' | 'saving' | 'removing' | 'saveFailed' | 'error' | '';
 
 const ENGLISH: Record<Exclude<ClaudeKeyStatus, 'error'>, string> = {
 	saved: 'Key saved.',

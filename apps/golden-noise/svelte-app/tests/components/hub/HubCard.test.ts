@@ -21,7 +21,8 @@ beforeEach(() => {
 	vi.resetModules();
 	open = vi.fn();
 	vi.stubGlobal('open', open);
-	vi.stubGlobal('matchMedia', () => ({ matches: true }));
+	// an EventTarget: the shared theme listens for the system's light / dark changes
+	vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: true }));
 });
 afterEach(() => {
 	cleanup();

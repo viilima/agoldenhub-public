@@ -2,7 +2,13 @@
 // system (the `claudeKey` call, packages/desktop/src/core/secret.ts), and the page only learns whether there is one.
 // Elsewhere (Android, a plain browser) it stays in this device's localStorage, under agc.key. agc.ts sends requests
 // the same two ways.
-import { ClaudeKey, type SealedClaudeKeyStore, localKeyStore, read, remove } from '@agoldenhub/page';
+import {
+	ClaudeKey,
+	type SealedClaudeKeyStore,
+	localKeyStore,
+	read,
+	remove
+} from '@agoldenhub/page';
 import { callRecord } from '#lib/bridge.js';
 
 const STORAGE_KEY = 'agc.key';
