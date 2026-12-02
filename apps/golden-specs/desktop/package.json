@@ -1,0 +1,38 @@
+{
+	"name": "@agoldenhub/golden-specs-desktop",
+	"version": "1.6.0",
+	"private": true,
+	"description": "aGoldenSpecs main process both desktop shells (Windows, Linux AppImage) run: the hardware scan, saving reports, the Claude key vault, its own updates, on @agoldenhub/desktop-kit",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./out/index.d.ts",
+			"default": "./out/index.js"
+		},
+		"./icons/*": "./icons/*"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/desktop-kit": "*",
+		"@agoldenhub/types": "*",
+		"systeminformation": "*"
+	},
+	"peerDependencies": {
+		"electron": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/golden-specs-svelte-app": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"eslint": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}
