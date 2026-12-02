@@ -11,7 +11,8 @@ const { root } = await vi.hoisted(async () => {
 });
 type Listener = (...args: unknown[]) => void;
 const M = vi.hoisted(() => ({
-	locked: true,
+	/** what requestSingleInstanceLock() answers, in order; the last one again once they run out */
+	locks: [true] as boolean[],
 	on: new Map<string, Listener>(),
 	exit: vi.fn<(code: number) => void>(),
 	relaunch: vi.fn(),
@@ -38,7 +39,7 @@ const { claim } = await import('../../src/platform/single.js');
 const pidFile = path.join(root, 'userData', 'running.json');
 const app = {
 	getPath: (name: string) => path.join(root, name),
-	requestSingleInstanceLock: () => M.locked,
+	requestSingleInstanceLock: () => (M.locks.length > 1 ? M.locks.shift() : M.locks[0]) ?? false,
 	whenReady: () => Promise.resolve(),
 	on: (name: string, fn: Listener) => {
 		M.on.set(name, fn);
@@ -52,7 +53,7 @@ const writePidFile = (content: unknown): void => {
 };
 /** a second copy that answers the first question with `choice`; resolves once it has left */
 async function secondCopy(choice: number): Promise<void> {
-	M.locked = false;
+	M.locks = [false];
 	M.answers = [choice];
 	expect(claim(app, 'aGoldenHub')).toBe(false);
 	await vi.waitFor(() => {
@@ -65,8 +66,14 @@ async function otherCopy(): Promise<ChildProcess> {
 	const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 20000)'], { stdio: 'ignore' });
 	children.push(child);
 	await new Promise((r) => child.once('spawn', r));
+	await vi.waitFor(() => {
+		expect(fs.readFileSync(`/proc/${child.pid}/comm`, 'utf8')).toMatch(/^node/);
+	});
 	return child;
 }
+/** the program name a copy writes for itself, as the system names the stand-in (node names its main thread) */
+const exeOf = (child: ChildProcess): string =>
+	fs.readFileSync(`/proc/${child.pid}/comm`, 'utf8').trim().toLowerCase();
 const isAlive = (pid: number): boolean => {
 	try {
 		process.kill(pid, 0);
@@ -76,15 +83,20 @@ const isAlive = (pid: number): boolean => {
 	}
 };
 
+/** the waits for the lock (Atomics.wait), answered at once */
+const naps = vi.spyOn(Atomics, 'wait').mockReturnValue('timed-out');
+const AGAIN = '--single-again';
+
 beforeEach(() => {
 	vi.clearAllMocks();
 	M.on.clear();
 	M.asked.length = 0;
-	M.locked = true;
+	M.locks = [true];
 	fs.rmSync(path.join(root, 'userData'), { recursive: true, force: true });
 });
 afterEach(() => {
 	for (const c of children.splice(0)) c.kill('SIGKILL');
+	if (process.argv.at(-1) === AGAIN) process.argv.pop();
 });
 afterAll(() => {
 	fs.rmSync(root, { recursive: true, force: true });
@@ -115,36 +127,96 @@ describe('the first copy', () => {
 	});
 });
 
-describe('a second copy', () => {
-	test('asks what to do; "Show the open one" or Cancel just leaves', async () => {
-		await secondCopy(0);
+describe('the lock is taken but no other copy really runs', () => {
+	test('waits for the lock and opens without asking', async () => {
+		writePidFile({ pid: 2 ** 22 + 12345, exe: 'node' }); // a copy that has gone
+		M.locks = [false, false, false, true];
+		expect(claim(app, 'aGoldenHub')).toBe(true);
+		expect(naps).toHaveBeenCalledTimes(3);
+		expect(M.asked).toHaveLength(0);
+		await vi.waitFor(() => {
+			expect(JSON.parse(fs.readFileSync(pidFile, 'utf8'))).toMatchObject({ pid: process.pid });
+		});
+	});
+	test('waits about 6 s at most (24 × 250 ms), then asks', async () => {
+		await secondCopy(2);
+		expect(naps).toHaveBeenCalledTimes(24);
+		expect(naps.mock.calls.every((c) => c[3] === 250)).toBe(true);
 		expect(M.asked[0]?.message).toBe('aGoldenHub is already open.');
+	});
+	test.runIf(process.platform === 'linux')(
+		'a copy that really runs: asks at once, without waiting',
+		async () => {
+			const other = await otherCopy();
+			writePidFile({ pid: other.pid, exe: exeOf(other) });
+			await secondCopy(0);
+			expect(naps).not.toHaveBeenCalled();
+		}
+	);
+	test.runIf(process.platform === 'linux')(
+		'stops waiting once a copy that really runs appears',
+		async () => {
+			const other = await otherCopy();
+			naps.mockImplementation(() => {
+				if (naps.mock.calls.length === 2) writePidFile({ pid: other.pid, exe: exeOf(other) });
+				return 'timed-out';
+			});
+			await secondCopy(0);
+			expect(naps).toHaveBeenCalledTimes(4); // looked again every 4th wait
+			naps.mockReturnValue('timed-out');
+		}
+	);
+});
+
+describe('a second copy', () => {
+	test.runIf(process.platform === 'linux')(
+		'asks what to do; "Show the open one" or Cancel just leaves while the other copy runs',
+		async () => {
+			const other = await otherCopy();
+			writePidFile({ pid: other.pid, exe: exeOf(other) });
+			await secondCopy(0);
+			expect(M.asked[0]?.message).toBe('aGoldenHub is already open.');
+			expect(M.asked).toHaveLength(1);
+			expect(M.relaunch).not.toHaveBeenCalled();
+		}
+	);
+	test('Cancel leaves, even when the other copy has gone meanwhile', async () => {
+		await secondCopy(2);
 		expect(M.asked).toHaveLength(1);
 		expect(M.relaunch).not.toHaveBeenCalled();
 	});
 	test.each([
-		['no running.json', undefined],
-		['a pid that is not a number', { pid: String(process.pid) }],
-		['its own process id', { pid: process.pid, exe: 'node' }],
-		['a process that is gone', { pid: 2 ** 22 + 12345, exe: 'node' }]
+		['no running.json', undefined, 0],
+		['a pid that is not a number', { pid: String(process.pid) }, 1],
+		['its own process id', { pid: process.pid, exe: 'node' }, 0],
+		['a process that is gone', { pid: 2 ** 22 + 12345, exe: 'node' }, 1]
 	])(
-		'"Force close" with %s ends nothing and says the other copy was not found',
-		async (_what, content) => {
+		'with %s (no other copy) any choice but Cancel starts this one again, once, ending nothing',
+		async (_what, content, choice) => {
 			if (content !== undefined) writePidFile(content);
-			await secondCopy(1);
-			expect(M.asked[1]?.message).toBe("The other copy couldn't be found.");
-			expect(M.relaunch).not.toHaveBeenCalled();
+			await secondCopy(choice);
+			expect(M.asked).toHaveLength(1);
+			expect(M.relaunch).toHaveBeenCalledWith({
+				execPath: process.execPath,
+				args: [...process.argv.slice(1), AGAIN]
+			});
 		}
 	);
+	test('already started again once: "Force close" says the other copy was not found', async () => {
+		process.argv.push(AGAIN);
+		await secondCopy(1);
+		expect(M.asked[1]?.message).toBe("The other copy couldn't be found.");
+		expect(M.relaunch).not.toHaveBeenCalled();
+	});
 	test.runIf(process.platform === 'linux')(
-		'"Force close": a process id now used by another program is never ended',
+		'a process id now used by another program is never ended',
 		async () => {
 			const other = await otherCopy();
 			const pid = other.pid ?? 0;
 			writePidFile({ pid, exe: 'agoldenhub' }); // the id was reused by a program of another name
 			await secondCopy(1);
 			expect(isAlive(pid)).toBe(true);
-			expect(M.asked[1]?.message).toBe("The other copy couldn't be found.");
+			expect(M.relaunch).toHaveBeenCalledOnce(); // no other copy: this one opens
 		}
 	);
 	test.runIf(process.platform === 'linux')(
@@ -153,10 +225,13 @@ describe('a second copy', () => {
 			const other = await otherCopy();
 			const pid = other.pid ?? 0;
 			const exited = new Promise((r) => other.once('exit', r));
-			writePidFile({ pid, exe: 'node' });
+			writePidFile({ pid, exe: exeOf(other) });
 			await secondCopy(1);
 			await exited;
-			expect(M.relaunch).toHaveBeenCalledOnce();
+			expect(M.relaunch).toHaveBeenCalledWith({
+				execPath: process.execPath,
+				args: process.argv.slice(1)
+			});
 			expect(fs.existsSync(pidFile)).toBe(false);
 		}
 	);
