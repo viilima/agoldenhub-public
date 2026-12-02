@@ -31,6 +31,12 @@ export {
 	fetchTransport
 } from './claude.js';
 export {
+	type HostCall,
+	type HostKeyStoreOptions,
+	hostKeyStore,
+	hostTransport
+} from './claude-host.js';
+export {
 	ClaudeKey,
 	type ClaudeKeyStatus,
 	type ClaudeKeyStore,

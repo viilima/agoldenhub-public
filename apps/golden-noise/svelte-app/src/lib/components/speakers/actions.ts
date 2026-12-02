@@ -1,6 +1,6 @@
 // My speakers: look them up with Claude (through the host), add them by hand, use, edit, remove; the holds.
-import { claude, ClaudeError } from '@agoldenhub/page';
-import { asNumber, asString, errorMessage, isKeyOf, isRecord } from '@agoldenhub/types';
+import { claude, ClaudeError, hostTransport } from '@agoldenhub/page';
+import { errorMessage, isKeyOf } from '@agoldenhub/types';
 import { call } from '#lib/bridge.js';
 import { holdToSpeakers } from '#lib/components/sound/index.js';
 import { speakers, toast } from '#lib/state/index.js';
@@ -10,25 +10,6 @@ import { lookup } from './lookup.svelte.js';
 import { type LimitedKey, NAME_MAX } from './presets.js';
 import { num, type Speaker } from './saved.js';
 import { texts } from './texts.js';
-
-/** the host sends the request (a page opened from disk can't always reach the API) */
-async function hostTransport({
-	url,
-	headers,
-	body
-}: {
-	url: string;
-	headers: Record<string, string>;
-	body: string;
-}) {
-	const answer = await call('httpPost', { url, headers, body });
-	const status = isRecord(answer) ? asNumber(answer.status) : 0;
-	let parsed: unknown = null;
-	try {
-		parsed = JSON.parse(isRecord(answer) ? asString(answer.body) : '');
-	} catch {}
-	return { status, body: parsed };
-}
 
 const newId = (now: number): string => now.toString(36);
 
@@ -56,7 +37,7 @@ export async function lookUp(
 	lookup.busy = true;
 	lookup.message = texts.looking(asked);
 	try {
-		const ai = claude({ key, transport: hostTransport });
+		const ai = claude({ key, transport: hostTransport(call) });
 		const messages: unknown[] = [{ role: 'user', content: question(asked) }];
 		let raw: unknown = null;
 		for (let turn = 0; turn < MAX_TURNS; turn++) {
