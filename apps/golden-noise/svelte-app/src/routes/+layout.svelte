@@ -5,6 +5,7 @@
 	import '#lib/boot.js';
 	import '@agoldenhub/svelte-components/theme.css';
 	import '@agoldenhub/svelte-components/page.css';
+	import '#lib/styles/noise.css';
 
 	let { children }: { children: Snippet } = $props();
 </script>

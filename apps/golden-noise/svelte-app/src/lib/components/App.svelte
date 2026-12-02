@@ -1,16 +1,109 @@
 <script lang="ts">
-	// aGoldenNoise's screen. Scaffolded by `turbo gen app`; grow it from here (features in src/lib/components/<feature>/).
-	const name = 'aGoldenNoise';
+	// aGoldenNoise's screen: the update line, the Make and Settings tabs, the toast, the start setup.
+	import { textSize, updates } from '@agoldenhub/page';
+	import {
+		PullToRefresh,
+		SetupScreen,
+		Tabs,
+		TextSizeToast,
+		Toast
+	} from '@agoldenhub/svelte-components';
+	import { onMount, untrack } from 'svelte';
+	import { call, hasHost } from '#lib/bridge.js';
+	import { history, soundChanged as keepInHistory } from '#lib/components/history/index.js';
+	import { soundChanged as playChange } from '#lib/components/listen/index.js';
+	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
+	import { claudeKey } from '#lib/components/speakers/index.js';
+	import { check, UpdateLine } from '#lib/components/updates/index.js';
+	import { installHostApi } from '#lib/host.js';
+	import {
+		heardParams,
+		hostInfo,
+		loadSaved,
+		saveNow,
+		type Tab,
+		tabs,
+		toast
+	} from '#lib/state/index.js';
+	import MakeTab from './MakeTab.svelte';
+	import SettingsTab from './SettingsTab.svelte';
+	import { texts } from './texts.js';
+
+	/** a check the user didn't start waits a moment after the window opens */
+	const OPEN_CHECK_DELAY_MS = 1500;
+
+	loadSaved();
+	history.load();
+	const stopHost = installHostApi();
+
+	const tabList = [
+		{ value: 'make', label: texts.make },
+		{ value: 'set', label: texts.settings }
+	] as const;
+
+	// what is heard changed: the preview follows, and History keeps it once it stays
+	$effect(() => {
+		heardParams();
+		untrack(() => {
+			playChange();
+			keepInHistory();
+		});
+	});
+
+	onMount(() => {
+		claudeKey();
+		let openCheck: ReturnType<typeof setTimeout> | undefined;
+		if (hasHost())
+			void call('info')
+				.then((answer) => {
+					hostInfo.receive(answer);
+					if (updates.checkOnOpen)
+						openCheck = setTimeout(() => void check(false), OPEN_CHECK_DELAY_MS);
+				})
+				.catch(() => undefined);
+		return () => {
+			clearTimeout(openCheck);
+			stopHost();
+		};
+	});
 </script>
 
+<svelte:window onpagehide={saveNow} />
+<svelte:document
+	onvisibilitychange={() => {
+		if (document.hidden) saveNow();
+	}}
+/>
+
 <main>
-	<h1>{name}</h1>
+	<UpdateLine />
+	<Tabs
+		tabs={tabList}
+		value={tabs.current}
+		label={texts.tabs}
+		onselect={(tab: Tab) => {
+			tabs.show(tab);
+		}}
+	/>
+	<MakeTab />
+	<SettingsTab />
 </main>
+<Toast message={toast.message} shown={toast.shown} />
+<TextSizeToast visible={textSize.toastVisible} percent={textSize.percent} />
+{#if hostInfo.platform === 'android'}
+	<PullToRefresh onrefresh={() => check()} />
+{/if}
+{#if walkthrough.isOpen}
+	<SetupScreen {walkthrough} texts={setupTexts} />
+{/if}
 
 <style>
 	main {
-		min-height: 100vh;
-		display: grid;
-		place-items: center;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		max-width: 900px;
+		margin: 0 auto;
+		padding: 14px 16px 40px;
 	}
 </style>

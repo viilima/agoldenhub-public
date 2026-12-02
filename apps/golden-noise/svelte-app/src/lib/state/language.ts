@@ -1,2 +1,2 @@
-// The page's language: French when the host opens it with <html lang="fr…">, English otherwise.
-export const isFrench = /^fr/i.test(document.documentElement.lang || '');
+// The page's language (@agoldenhub/page): French when the host opens it with <html lang="fr…">.
+export { isFrench } from '@agoldenhub/page';

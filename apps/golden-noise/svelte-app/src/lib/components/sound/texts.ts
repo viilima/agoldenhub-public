@@ -88,7 +88,11 @@ const en = {
 		'Right-click a setting (long-press on the phone) to lock it: it turns dark red and Randomize, Nudge and Reset leave it alone.',
 	locked: ' locked',
 	unlocked: ' unlocked',
-	allLocked: 'Everything is locked.'
+	allLocked: 'Everything is locked.',
+	madeSafe: 'Brought inside the safe range',
+	listen: '▶ Listen',
+	stop: '■ Stop',
+	volume: 'Preview volume'
 };
 
 const fr: typeof en = {
@@ -167,7 +171,11 @@ const fr: typeof en = {
 		"Clic droit sur un réglage (appui long sur le téléphone) pour le verrouiller : il devient rouge foncé et Au hasard, Varier et Réinitialiser n'y touchent pas.",
 	locked: ' verrouillé',
 	unlocked: ' déverrouillé',
-	allLocked: 'Tout est verrouillé.'
+	allLocked: 'Tout est verrouillé.',
+	madeSafe: 'Ramené dans la zone sûre',
+	listen: '▶ Écouter',
+	stop: '■ Arrêter',
+	volume: "Volume d'écoute"
 };
 
 export const texts = isFrench ? fr : en;
