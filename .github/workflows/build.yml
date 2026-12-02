@@ -15,7 +15,11 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  check:
+  # lint, format, typecheck, unit and end-to-end tests: ci.yml (also runs on pull requests)
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  version:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -32,25 +36,10 @@ jobs:
             echo "release=false" >> "$GITHUB_OUTPUT"
             echo "::notice::v$V is already released: bump version (node version.mjs lists where) to release again."
           else echo "release=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm clean-install --no-audit --no-fund
-      - name: Lint
-        run: npm run lint
-      - name: Check formatting
-        run: npm run check-format
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Test
-        run: npm run test:workspaces
-      # the built page in the runner's Chrome and Firefox (WebdriverIO downloads the drivers)
-      - name: End-to-end tests
-        run: npm run e2e
 
   build:
-    needs: check
-    if: needs.check.outputs.release == 'true'
+    needs: [ci, version]
+    if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,7 +101,7 @@ jobs:
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           set +e
-          R="${{ github.repository }}"; NEW="v${{ needs.check.outputs.version }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
+          R="${{ github.repository }}"; NEW="v${{ needs.version.outputs.version }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
           PREV=$(gh release list -R "$R" -L 1 --exclude-drafts --json tagName -q '.[0].tagName' 2>/dev/null)
           VT=""
           if [ -n "$VT_KEY" ]; then
@@ -175,8 +164,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v${{ needs.check.outputs.version }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
-            --title "aGoldenHub ${{ needs.check.outputs.version }}" --latest --notes-file release-body.md
+          gh release create "v${{ needs.version.outputs.version }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
+            --title "aGoldenHub ${{ needs.version.outputs.version }}" --latest --notes-file release-body.md
       - name: Keep only the 3 newest versions
         if: success()
         env:
@@ -188,7 +177,7 @@ jobs:
           done
 
   linux:
-    needs: [check, build]
+    needs: [version, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -211,7 +200,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
-          R="${{ github.repository }}"; TAG="v${{ needs.check.outputs.version }}"
+          R="${{ github.repository }}"; TAG="v${{ needs.version.outputs.version }}"
           gh release upload "$TAG" aGoldenHub.AppImage -R "$R"
           set +e
           SUM=$(sha256sum aGoldenHub.AppImage | cut -d' ' -f1); VTOK=""
