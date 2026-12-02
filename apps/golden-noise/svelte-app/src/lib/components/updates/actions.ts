@@ -24,8 +24,11 @@ async function ask(): Promise<Record<string, unknown>> {
 	}
 }
 
-/** Check for updates; installs what it finds when "Install right away" is on (and the user started it). */
-export async function check(byUser = true): Promise<string> {
+/**
+ * Check for updates. `pressed`: the user pressed Check for updates, so what it finds is installed when "Install right
+ * away" is on (not on opening, nor on Android's pull down: those only check).
+ */
+export async function check(pressed = true): Promise<string> {
 	if (updateLine.busy) return updateLine.message;
 	updateLine.busy = true;
 	updateLine.message = texts.checking;
@@ -37,7 +40,7 @@ export async function check(byUser = true): Promise<string> {
 		} else {
 			updateLine.latest = asString(answer.latest);
 			updateLine.message = '';
-			if (byUser && updates.installNow) {
+			if (pressed && updates.installNow) {
 				updateLine.busy = false;
 				return await install();
 			}
