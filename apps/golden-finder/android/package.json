@@ -1,0 +1,12 @@
+{
+	"name": "@agoldenhub/golden-finder-android",
+	"private": true,
+	"description": "aGoldenFinder for Android: a WebView showing the svelte-app build (app/build.gradle reads ../../svelte-app/build as its assets)",
+	"scripts": {
+		"apk": "gradle :app:assembleRelease --no-daemon",
+		"deps": "gradle :app:dependencies --no-daemon --quiet"
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-finder-svelte-app": "*"
+	}
+}
