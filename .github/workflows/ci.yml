@@ -36,8 +36,8 @@ jobs:
             ${{ runner.os }}-turbo-
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: '22'
+          cache: 'npm'
       - run: npm clean-install --no-audit --no-fund
       - name: Lint
         run: npm run lint
