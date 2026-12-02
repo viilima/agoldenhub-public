@@ -13,7 +13,7 @@ export const settingsSteps: SetupStep[] = [
 		title: setupTexts(isFrench).general,
 		component: GeneralSettings,
 		boxed: true,
-		ready: () => hub.drawn
+		ready: () => hub.hasList
 	},
 	{ title: 'Claude', component: ClaudeCard },
 	{ title: 'Display', component: DisplayCard },

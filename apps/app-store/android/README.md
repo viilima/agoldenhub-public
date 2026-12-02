@@ -6,12 +6,13 @@ The npm workspace exists so turbo builds `@agoldenhub/app-store-svelte-app` befo
 
 ## Build
 
-Needs JDK 17, Gradle 8.9 on `PATH` and an Android SDK (`ANDROID_HOME` or `local.properties`).
+`npm run apk` runs [nix/android/apk.mjs](../../../nix/android/apk.mjs): with JDK 17 and an Android SDK already set up (`ANDROID_HOME`), Gradle runs as is; otherwise it runs inside the pinned toolchain, `nix develop ./nix/android` (JDK 17, Gradle 8, SDK 34: [docs/android-testing.md](../../../docs/android-testing.md)), so a machine with Nix needs nothing else. With the release key (`KS_PATH` or `app/release.jks`, and `KS_PASS`) it builds the signed release APK; without it, it warns and builds a **debug** APK signed with the SDK's debug key, which installs on a test phone but not over a copy from GitHub.
 
 ```sh
 npm run deps    # repo root, optional: download the Gradle plugins first (`gradle :app:dependencies`)
-npm run apk     # repo root: turbo builds types + ui, then `gradle :app:assembleRelease`
-# → apps/app-store/android/app/build/outputs/apk/release/app-release.apk
+npm run apk     # repo root: turbo builds types + ui, then the APK
+# → apps/app-store/android/app/build/outputs/apk/release/app-release.apk (with the key)
+# → apps/app-store/android/app/build/outputs/apk/debug/app-debug.apk     (without it)
 ```
 
 | Environment variable             | Used for                                                                    |

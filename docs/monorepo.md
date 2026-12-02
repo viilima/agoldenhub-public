@@ -36,7 +36,7 @@ Every third-party version is declared once, in the root [package.json](../packag
 - Bump a version: edit it in the root `package.json`, then `npm install`.
 - Use a new package in a workspace: add it with its version to the root `devDependencies` and `overrides`, and with `"*"` to the workspace.
 - `@vitest/coverage-v8`: exact (`5.1.2`), because it requires the same `vitest` version (an exact peer dependency). Bump the two together.
-- Electron: the version is exact (`45.5.0`). electron-builder reads it from the installed `electron`, so `"*"` in an app's `package.json` is enough.
+- Electron: the version is exact (`45.5.0`). an app's `package.json` says `"*"`, which electron-builder rejects as a range, so the shared builder config ([electron-builder.base.cjs](../packages/desktop/electron-builder.base.cjs)) passes the installed `electron`'s version as `electronVersion`.
 - Install scripts: npm 12 blocks every dependency's install script unless the root `allowScripts` lists it. `esbuild@0.28.2` is approved (pinned: re-approve after a bump with `npm install-scripts approve esbuild`); `electron-winstaller` is denied (Squirrel installer, unused: we ship a portable `.exe` and an AppImage). When `npm install` warns about blocked scripts, review with `npm install-scripts ls`, then `approve` or `deny`. The root [.npmrc](../.npmrc) sets `fund=false` and `audit=false` to keep install output short; run `npm audit` yourself.
 
 ## Tasks

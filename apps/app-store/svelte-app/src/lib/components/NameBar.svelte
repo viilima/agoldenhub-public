@@ -16,18 +16,18 @@
 				: 'Linux';
 
 	// a space holds the line's height until the first answer; then it shows only what the name bar does not say
-	const words = $derived(hub.drawn ? hub.versionLine : '\u00a0');
+	const words = $derived(hub.hasList ? hub.versionLine : '\u00a0');
 
 	// a phone has no button: it pulls down instead
-	const onPhone = $derived(hub.drawn && hub.info.platform === 'android');
+	const onPhone = $derived(hub.hasList && hub.status.platform === 'android');
 </script>
 
-<div id="agname">
+<div id="name-bar">
 	<img alt="" width="24" height="24" src={ICON} />
-	<span>a<span class="agg">Golden</span>Hub</span>
-	<span class="agv" hidden={!hub.version}>{hub.version && `v${hub.version}`}</span>
-	<span class="agplatform">{platform}</span>
-	<span class="agr">
+	<span>a<span class="golden">Golden</span>Hub</span>
+	{#if hub.version}<span class="version">v{hub.version}</span>{/if}
+	<span class="platform">{platform}</span>
+	<span class="right">
 		<button
 			type="button"
 			class="check"
@@ -41,19 +41,19 @@
 	</span>
 </div>
 <!-- the line above the title: on a phone how to check for updates -->
-<div id="verbar" hidden={!words}>{words}</div>
+<div id="version-bar" hidden={!words}>{words}</div>
 
 <style>
-	#verbar {
+	#version-bar {
 		text-align: center;
 		font-size: 12.5px;
 		color: var(--muted);
 		padding: 10px 16px 0;
 	}
-	#agname {
-		--agname-gold: #e3b341;
-		--agname-badge-line: rgba(227, 179, 65, 0.45);
-		--agname-button-line: rgba(128, 128, 128, 0.45);
+	#name-bar {
+		--name-bar-gold: #e3b341;
+		--name-bar-badge-line: rgba(227, 179, 65, 0.45);
+		--name-bar-button-line: rgba(128, 128, 128, 0.45);
 		display: flex;
 		align-items: center;
 		flex-wrap: wrap;
@@ -74,34 +74,34 @@
 		margin: calc(8px / var(--text-zoom, 1)) 0 0 calc(10px / var(--text-zoom, 1));
 	}
 	/* on a light page the text is dark and the gold darker, so every part stays readable; the theme is set on <html> */
-	:global(html[data-agtheme='light']) #agname {
-		--agname-gold: #8a5a00;
-		--agname-badge-line: rgba(138, 90, 0, 0.5);
-		--agname-button-line: rgba(0, 0, 0, 0.28);
+	:global(html[data-agtheme='light']) #name-bar {
+		--name-bar-gold: #8a5a00;
+		--name-bar-badge-line: rgba(138, 90, 0, 0.5);
+		--name-bar-button-line: rgba(0, 0, 0, 0.28);
 		color: #17120b;
 	}
 	img {
 		border-radius: 6px;
 		display: block;
 	}
-	.agg {
-		color: var(--agname-gold);
+	.golden {
+		color: var(--name-bar-gold);
 	}
-	.agv {
+	.version {
 		font-size: 12px;
 		font-weight: 700;
-		color: var(--agname-gold);
-		border: 1px solid var(--agname-badge-line);
+		color: var(--name-bar-gold);
+		border: 1px solid var(--name-bar-badge-line);
 		border-radius: 999px;
 		padding: 2px 8px;
 	}
-	.agplatform {
+	.platform {
 		font-size: 12px;
 		font-weight: 600;
 		color: inherit;
 		opacity: 0.7;
 	}
-	.agr {
+	.right {
 		margin-left: auto;
 		display: flex;
 		align-items: center;
@@ -122,7 +122,7 @@
 		border-radius: 9px;
 		background: transparent;
 		color: inherit;
-		border: 1px solid var(--agname-button-line);
+		border: 1px solid var(--name-bar-button-line);
 		cursor: pointer;
 		width: auto;
 		min-width: 0;

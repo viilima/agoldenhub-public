@@ -3,8 +3,8 @@
  *   ready()             is there a key?
  *   ask(app, request)   one Messages API request -> the answer (JSON); throws a ClaudeError: English words in
  *                       `message`, and a `code` an app can put in its own words
- *   text(answer) / tool(answer)   the answer's text / its tool input
- *   md(markdown)        the answer's light Markdown as blocks to draw
+ *   replyText(answer) / toolInput(answer)   the answer's text / its tool input
+ *   markdownToHtml(markdown)  the answer's light Markdown as blocks to draw
  * The key is a ClaudeKey (claude-key.svelte.ts); its field (Settings → Claude) is ClaudeKeyField in
  * @agoldenhub/svelte-components. The request goes out with fetch, or through the app's host (`transport`). */
 import { isRecord } from '@agoldenhub/types';
@@ -16,7 +16,7 @@ import { isRecord } from '@agoldenhub/types';
 export type ClaudeErrorCode =
 	'no-key' | 'offline' | 'bad-key' | 'busy' | `http:${number}` | 'unreadable';
 
-/** what ask() and tool() throw: `message` in English (as shown so far), `code` for an app's own words */
+/** what ask() and toolInput() throw: `message` in English (as shown so far), `code` for an app's own words */
 export class ClaudeError extends Error {
 	readonly code: ClaudeErrorCode;
 	/** the API's own reason (its error message, in English), '' when it gave none */
@@ -101,13 +101,13 @@ function errorReason(raw: unknown): string {
 	return typeof error === 'string' ? error : '';
 }
 
-const text = (answer: ClaudeAnswer): string =>
+const replyText = (answer: ClaudeAnswer): string =>
 	answer.content
 		.map((block) => (block.type === 'text' ? block.text : ''))
 		.join('')
 		.trim();
 
-const tool = (answer: ClaudeAnswer): Record<string, unknown> => {
+const toolInput = (answer: ClaudeAnswer): Record<string, unknown> => {
 	for (const block of answer.content) if (block.type === 'tool_use') return block.input;
 	throw new ClaudeError('unreadable', "Claude's answer couldn't be read.");
 };
@@ -134,7 +134,7 @@ function parts(line: string): MdPart[] {
 
 /** Light Markdown (bold, bullets, headings) as blocks to draw, for showing Claude's text. Text only: nothing in
  * Claude's answer can turn into markup. */
-function md(markdown: string): MdBlock[] {
+function markdownToHtml(markdown: string): MdBlock[] {
 	const blocks: MdBlock[] = [];
 	let list: MdPart[][] | null = null;
 	for (const line of markdown.split('\n')) {
@@ -156,9 +156,9 @@ function md(markdown: string): MdBlock[] {
 export interface Claude {
 	ready: () => boolean;
 	ask: (app: string, request: ClaudeRequest) => Promise<ClaudeAnswer>;
-	text: (answer: ClaudeAnswer) => string;
-	tool: (answer: ClaudeAnswer) => Record<string, unknown>;
-	md: (markdown: string) => MdBlock[];
+	replyText: (answer: ClaudeAnswer) => string;
+	toolInput: (answer: ClaudeAnswer) => Record<string, unknown>;
+	markdownToHtml: (markdown: string) => MdBlock[];
 }
 
 export function claude({ key, transport = fetchTransport }: ClaudeOptions): Claude {
@@ -201,5 +201,5 @@ export function claude({ key, transport = fetchTransport }: ClaudeOptions): Clau
 		return { ...parseAnswer(answer), raw: answer };
 	}
 
-	return { ready, ask, text, tool, md };
+	return { ready, ask, replyText, toolInput, markdownToHtml };
 }

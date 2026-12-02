@@ -42,10 +42,10 @@ describe('view', () => {
 describe('receive', () => {
 	test('takes the answer and its apps, and marks the list drawn', async () => {
 		const hub = await load();
-		expect(hub.drawn).toBe(false);
+		expect(hub.hasList).toBe(false);
 		hub.receive(info({ platform: 'windows', apps: [app({ key: 'a' })] }));
-		expect(hub.drawn).toBe(true);
-		expect(hub.info.platform).toBe('windows');
+		expect(hub.hasList).toBe(true);
+		expect(hub.status.platform).toBe('windows');
 		expect(hub.find('a')?.key).toBe('a');
 		expect(hub.find('b')).toBeUndefined();
 	});

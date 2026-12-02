@@ -9,7 +9,7 @@
 		openGitHub,
 		setAdmin,
 		uninstall,
-		whatsNew
+		explainWhatsNew
 	} from './actions.js';
 	import { adminApplies, appIconUrl, appStatus, isDesktop, versionLine } from './model.js';
 	import { install } from './updating.js';
@@ -20,7 +20,7 @@
 	let { app }: { app: AppEntry } = $props();
 
 	const adminId = $props.id();
-	const platform = $derived(hub.info.platform);
+	const platform = $derived(hub.status.platform);
 	const desktop = $derived(isDesktop(platform));
 	const status = $derived(appStatus(app, platform));
 	const tiles = $derived(hub.view === 'tiles');
@@ -28,7 +28,7 @@
 	const open = $derived(tiles && hub.openTile === app.key);
 	// a closed tile shows only its icon, name and status
 	const full = $derived(!tiles || open);
-	const busy = $derived(hub.busy[app.key]);
+	const busy = $derived(hub.installing[app.key]);
 	const starting = $derived(hub.starting[app.key]);
 	const progress = $derived(hub.progress[app.key]);
 	const news = $derived(hub.whatsNew[app.key]);
@@ -49,7 +49,7 @@
 			: undefined
 	);
 
-	const held = (action: string) => hub.held[`${app.key}:${action}`];
+	const held = (action: string) => hub.pressed[`${app.key}:${action}`];
 
 	// Tiles: a click anywhere but on a control opens the tile. Inside the pop-up nothing closes it but ✕, Esc or outside.
 	function openTile(event: MouseEvent) {
@@ -64,7 +64,7 @@
 			</b>{:else}{part.text}{/if}{/each}{/snippet}
 
 {#snippet newsBox(news: WhatsNew)}
-	<div class="wn">
+	<div class="whats-new">
 		{#if news.kind === 'nokey'}
 			Add your Claude API key under <b>Settings → Claude</b> to use this.
 		{:else if news.kind === 'reading'}
@@ -92,13 +92,13 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
-	class={['card', `in-${hub.view}`, { upd: status.kind === 'upd', open }]}
+	class={['card', `in-${hub.view}`, { update: status.kind === 'update', open }]}
 	title={tooltip}
 	onclick={openTile}
 >
 	{#if open}<button
 			type="button"
-			class="tclose"
+			class="tile-close"
 			title="Close (Esc)"
 			onclick={() => {
 				hub.closeTile();
@@ -107,14 +107,14 @@
 			✕
 		</button>{/if}
 	<div class="top">
-		<div class="ic">
+		<div class="icon">
 			{#if appIconUrl(app.key)}<img alt="" src={appIconUrl(app.key)} />{:else}{app.icon}{/if}
 		</div>
 		<b>{app.name}</b>
 		{#if full && !list}<small>{app.desc}</small>{/if}
 		<span class={['pill', status.pill]}>{status.label}</span>
 		{#if app.admin && tiles}<span
-				class="admmark"
+				class="admin-badge"
 				title="Opens as administrator (Windows asks each time)"
 			>
 				Admin
@@ -122,7 +122,7 @@
 	</div>
 	{#if full}
 		<!-- installing right now: the progress text stands in for the versions -->
-		<p class="ver">
+		<p class="versions">
 			{#if progress?.text}{progress.text}{:else}{#each versionLine(app, platform) as part, index (index)}{#if part.tag === 'b'}<b>
 							{part.text}
 						</b>{:else if part.tag === 'bad'}<span class="bad">
@@ -130,9 +130,9 @@
 						</span>{:else}{part.text}{/if}{/each}{/if}
 		</p>
 		<!-- Windows: "Run as administrator" (off at first); an app that gains nothing from it has no switch, only a line saying so -->
-		{#if adminOffered && !adminGains}<p class="admno">Nothing gained from admin!</p>{/if}
+		{#if adminOffered && !adminGains}<p class="admin-none">Nothing gained from admin!</p>{/if}
 		{#if adminOffered && adminGains}
-			<div class="adm" title="Open it as administrator from aGoldenHub (Windows asks each time)">
+			<div class="admin" title="Open it as administrator from aGoldenHub (Windows asks each time)">
 				<label for={adminId}>Run as administrator</label>
 				<Switch
 					small
@@ -143,7 +143,7 @@
 		{/if}
 		{#if news && !news.atEnd}{@render newsBox(news)}{/if}
 		{#if app.path && !list}<p class="small muted path">{app.path}</p>{/if}
-		<div class="acts">
+		<div class="actions">
 			{#if app.here}
 				{#if app.installed && notHub && app.running && !app.service}
 					<Button
@@ -171,17 +171,17 @@
 						{#if starting}<Spinner />Starting…{:else}Open{/if}
 					</Button>
 				{/if}
-				{#if status.kind === 'upd'}
+				{#if status.kind === 'update'}
 					<Button variant="gold" disabled={busy} onclick={() => install(app.key)}>
 						{busy ? 'Updating…' : 'Update'}
 					</Button><Button
 						title="What changed since your version, in plain words (Claude)"
-						onclick={() => whatsNew(app.key)}
+						onclick={() => explainWhatsNew(app.key)}
 					>
 						✨ What's new
 					</Button>
 				{/if}
-				{#if status.kind === 'none' && (app.latest || app.installUrl)}
+				{#if status.kind === 'notInstalled' && (app.latest || app.installUrl)}
 					<Button variant="gold" disabled={busy} onclick={() => install(app.key)}>
 						{busy ? 'Installing…' : 'Install'}
 					</Button>
@@ -233,7 +233,7 @@
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.card.upd {
+	.card.update {
 		border-color: var(--gold);
 	}
 	/* the name and its status share the first line; the description gets the full width under them, so nothing is squeezed
@@ -245,7 +245,7 @@
 		column-gap: 12px;
 		row-gap: 2px;
 	}
-	.top > .ic {
+	.top > .icon {
 		grid-column: 1;
 		grid-row: 1/3;
 		align-self: start;
@@ -271,7 +271,7 @@
 		grid-column: 3;
 		grid-row: 1;
 	}
-	.ic {
+	.icon {
 		width: 44px;
 		height: 44px;
 		border-radius: 12px;
@@ -282,7 +282,7 @@
 		font-size: 24px;
 		flex: none;
 	}
-	.ic img {
+	.icon img {
 		width: 100%;
 		height: 100%;
 		border-radius: inherit;
@@ -302,28 +302,28 @@
 		color: var(--ok);
 		background: #12301c;
 	}
-	.pill.upd {
+	.pill.update {
 		color: var(--ink);
 		background: var(--gold);
 	}
-	.ver {
+	.versions {
 		font-size: 14px;
 		color: var(--muted);
 		margin: 10px 0 0;
 	}
-	.ver b {
+	.versions b {
 		color: var(--text);
 	}
 	.path {
 		margin: 4px 0 0;
 	}
-	.wn {
+	.whats-new {
 		margin-top: 10px;
 		font-size: 14px;
 		border-top: 1px solid var(--line);
 		padding-top: 8px;
 	}
-	.acts {
+	.actions {
 		display: flex;
 		gap: 8px;
 		flex-wrap: wrap;
@@ -331,7 +331,7 @@
 	}
 	/* :global: the buttons are ui/Button's own elements. Opening an app: its button shows it's starting */
 	/* (its pulse is lib/styles/hub.css) */
-	.acts > :global(button.starting) {
+	.actions > :global(button.starting) {
 		border: 2px solid var(--gold);
 		cursor: progress;
 		opacity: 1;
@@ -341,10 +341,10 @@
 	}
 
 	/* "Run as administrator" */
-	.adm label {
+	.admin label {
 		cursor: pointer;
 	}
-	.adm {
+	.admin {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -355,12 +355,12 @@
 		max-width: 100%;
 	}
 	/* an app that gains nothing from running as administrator: no switch, this line */
-	.admno {
+	.admin-none {
 		margin: 10px 0 0;
 		font-size: 12px;
 		color: var(--muted);
 	}
-	.tclose {
+	.tile-close {
 		position: absolute;
 		top: 10px;
 		right: 10px;
@@ -382,11 +382,11 @@
 		display: flex;
 		flex-direction: column;
 	}
-	.card.in-grid .acts {
+	.card.in-grid .actions {
 		margin-top: auto;
 		padding-top: 12px;
 	}
-	.card.in-grid .acts > :global(button) {
+	.card.in-grid .actions > :global(button) {
 		padding: 6px 10px;
 		font-size: 13.5px;
 	}
@@ -400,7 +400,7 @@
 		justify-self: start;
 		margin-top: 4px;
 	}
-	.card.in-grid .top > .ic {
+	.card.in-grid .top > .icon {
 		grid-row: 1/4;
 	}
 	.card.in-grid .top > small {
@@ -429,23 +429,23 @@
 	.card.in-list > * {
 		grid-column: 1;
 	}
-	.card.in-list > .acts {
+	.card.in-list > .actions {
 		grid-column: 2;
 		grid-row: 1/3;
 		margin: 0;
 		justify-content: flex-end;
 	}
-	.card.in-list > .wn,
+	.card.in-list > .whats-new,
 	.card.in-list > .bar {
 		grid-column: 1/-1;
 	}
-	.card.in-list .ic {
+	.card.in-list .icon {
 		width: 32px;
 		height: 32px;
 		border-radius: 9px;
 		font-size: 18px;
 	}
-	.card.in-list .top > .ic {
+	.card.in-list .top > .icon {
 		grid-row: 1;
 	}
 	.card.in-list .top {
@@ -455,27 +455,27 @@
 	.card.in-list .top > b {
 		font-size: 15.5px;
 	}
-	.card.in-list .ver {
+	.card.in-list .versions {
 		margin: 2px 0 0 44px;
 		font-size: 13px;
 	}
-	.card.in-list .acts > :global(button) {
+	.card.in-list .actions > :global(button) {
 		padding: 5px 10px;
 		font-size: 13px;
 	}
-	.card.in-list .adm,
-	.card.in-list .admno {
+	.card.in-list .admin,
+	.card.in-list .admin-none {
 		margin: 2px 0 0 44px;
 		font-size: 12.5px;
 	}
-	.card.in-list .admno {
+	.card.in-list .admin-none {
 		font-size: 11.5px;
 	}
 	@media (max-width: 700px) {
 		.card.in-list {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.card.in-list > .acts {
+		.card.in-list > .actions {
 			grid-column: 1;
 			grid-row: auto;
 			margin-top: 8px;
@@ -499,10 +499,10 @@
 		align-items: center;
 		gap: 6px;
 	}
-	.card.in-tiles .top > .ic {
+	.card.in-tiles .top > .icon {
 		align-self: center;
 	}
-	.card.in-tiles .ic {
+	.card.in-tiles .icon {
 		width: 56px;
 		height: 56px;
 		border-radius: 14px;
@@ -517,7 +517,7 @@
 		max-width: 100%;
 		overflow-wrap: normal;
 	}
-	.card.in-tiles .admmark {
+	.card.in-tiles .admin-badge {
 		font-size: 11px;
 		color: var(--gold);
 		border: 1px solid var(--gold);
@@ -543,12 +543,12 @@
 		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 		border-color: var(--gold);
 	}
-	.card.in-tiles.open .adm,
-	.card.in-tiles.open .admno {
+	.card.in-tiles.open .admin,
+	.card.in-tiles.open .admin-none {
 		margin: 10px auto 0;
 		text-align: center;
 	}
-	.card.in-tiles.open .acts {
+	.card.in-tiles.open .actions {
 		justify-content: center;
 	}
 	.card.in-tiles.open .top > b {

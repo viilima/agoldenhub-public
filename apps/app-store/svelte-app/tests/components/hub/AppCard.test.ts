@@ -44,7 +44,7 @@ beforeEach(() => {
 	host = fakeDesktopHost();
 	hub.setView('cards');
 	hub.error = null;
-	for (const record of [hub.busy, hub.starting, hub.held, hub.progress, hub.whatsNew])
+	for (const record of [hub.installing, hub.starting, hub.pressed, hub.progress, hub.whatsNew])
 		for (const key of Object.keys(record)) Reflect.deleteProperty(record, key);
 	overlays.adminQuestion = null;
 	toastState.close();
@@ -53,7 +53,7 @@ beforeEach(() => {
 	localStorage.clear();
 });
 afterEach(() => {
-	overlays.adminQuestion?.answer(false);
+	overlays.adminQuestion?.respond(false);
 	delete window.HUBW;
 });
 
@@ -204,7 +204,7 @@ describe('Install, Update, Uninstall', () => {
 		expect(screen.getByRole('button', { name: 'Updating…' })).toBeDisabled();
 		expect(screen.getByRole('button', { name: 'Uninstall' })).toBeDisabled();
 		answer.resolve({ ok: true });
-		await expect.poll(() => hub.busy.gif).toBeUndefined();
+		await expect.poll(() => hub.installing.gif).toBeUndefined();
 	});
 
 	test('Install installs it', async () => {

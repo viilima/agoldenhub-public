@@ -9,7 +9,7 @@ const ask = () =>
 	overlays.askAdmin(app({ name: 'aGoldenNet', adminCan: ['open ports', 'read drivers'] }));
 
 afterEach(() => {
-	overlays.adminQuestion?.answer(false);
+	overlays.adminQuestion?.respond(false);
 });
 
 test('nothing shows until a question is asked', () => {

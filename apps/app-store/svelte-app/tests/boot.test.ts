@@ -10,7 +10,9 @@ const html = document.documentElement;
 function systemPrefers(scheme: 'light' | 'dark'): void {
 	vi.stubGlobal(
 		'matchMedia',
-		vi.fn((query: string) => ({ matches: query === `(prefers-color-scheme: ${scheme})` }))
+		vi.fn((query: string) =>
+			Object.assign(new EventTarget(), { matches: query === `(prefers-color-scheme: ${scheme})` })
+		)
 	);
 }
 

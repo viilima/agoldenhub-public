@@ -4,7 +4,7 @@ import { isRecord } from '@agoldenhub/types';
 import { parseHubInfo } from '#lib/contract/index.js';
 import { readJson, remove } from '@agoldenhub/page';
 import { claudeKey } from '#lib/claude/index.js';
-import { inView, load, pollRunning } from './actions.js';
+import { inView, loadStatus, pollRunning } from './actions.js';
 
 /** window.hubProgress: how far an install or uninstall is */
 export function onProgress(key: string, pct: number, text: string): void {
@@ -24,9 +24,10 @@ export function runHub(): () => void {
 	// the desktop app keeps the Claude key: whether it has one (and an earlier version's key moves into it)
 	void claudeKey.load();
 	void (async () => {
-		await load(false);
-		const info = hub.info;
-		if (info.notify && (!info.checkedAt || Date.now() - info.checkedAt > 600000)) await load(true);
+		await loadStatus();
+		const info = hub.status;
+		if (info.notify && (!info.checkedAt || Date.now() - info.checkedAt > 600000))
+			await loadStatus({ askGitHub: true });
 	})();
 	// after "Update all" restarted aGoldenHub: what it did, once (also in Settings → Show the update log)
 	let lastAllNote: ReturnType<typeof setTimeout> | undefined;

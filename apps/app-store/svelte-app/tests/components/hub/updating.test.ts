@@ -64,17 +64,17 @@ describe('install', () => {
 		expect(host.argsOf('install')).toEqual([{ key: 'gif', all: false }]);
 		expect(toastState.message).toBe('aGoldenGif 1.3 installed');
 		expect(hub.find('gif')?.updatable).toBe(false);
-		expect(hub.busy.gif).toBeUndefined();
+		expect(hub.installing.gif).toBeUndefined();
 	});
 
 	test('busy while it runs', async () => {
 		const answer = deferred();
 		host.handlers.install = () => answer.promise;
 		const pending = install('gif');
-		expect(hub.busy.gif).toBe(true);
+		expect(hub.installing.gif).toBe(true);
 		answer.resolve({ ok: true });
 		await pending;
-		expect(hub.busy.gif).toBeUndefined();
+		expect(hub.installing.gif).toBeUndefined();
 	});
 
 	test('a failure is a result with the reason, and the busy mark goes away', async () => {
@@ -83,7 +83,7 @@ describe('install', () => {
 		const result = await install('gif');
 		expect(result).toEqual({ ok: false, note: 'Download failed' });
 		expect(toastState.message).toBe('Download failed');
-		expect(hub.busy.gif).toBeUndefined();
+		expect(hub.installing.gif).toBeUndefined();
 		expect(hub.progress.gif).toBeUndefined();
 	});
 
@@ -194,10 +194,10 @@ test('updateAllFromBar holds the Update all button until it is done', async () =
 	const answer = deferred();
 	host.handlers.install = () => answer.promise;
 	const pending = updateAllFromBar();
-	expect(hub.held.all).toEqual({});
+	expect(hub.pressed.all).toEqual({});
 	answer.resolve({ ok: true });
 	await pending;
-	expect(hub.held.all).toBeUndefined();
+	expect(hub.pressed.all).toBeUndefined();
 });
 
 describe('checkAll (the "Checking for updates" screen)', () => {
@@ -235,7 +235,7 @@ describe('checkAll (the "Checking for updates" screen)', () => {
 		await vi.advanceTimersByTimeAsync(0);
 		expect(checkScreen.title).toBe('2 updates found');
 		expect(checkScreen.appsLine).toEqual({ bold: '2 updates found', rest: ': A, B' });
-		checkScreen.answer?.(false);
+		checkScreen.respond?.(false);
 		await vi.advanceTimersByTimeAsync(2200);
 		await pending;
 		expect(checkScreen.title).toBe('Later: nothing was downloaded');
@@ -247,7 +247,7 @@ describe('checkAll (the "Checking for updates" screen)', () => {
 		const pending = checkAll();
 		await vi.advanceTimersByTimeAsync(0);
 		expect(checkScreen.title).toBe('1 update found');
-		checkScreen.answer?.(true);
+		checkScreen.respond?.(true);
 		await vi.advanceTimersByTimeAsync(0);
 		expect(installed()).toEqual(['a']);
 		expect(checkScreen.title).toBe('Everything is updated');
@@ -360,7 +360,7 @@ describe('checkFromButton (the name bar’s button)', () => {
 		expect(checkButton.busy).toBe(true);
 		expect(checkButton.label).toBe('Checking for updates…');
 		await vi.advanceTimersByTimeAsync(1200);
-		if (updateNow !== undefined) checkScreen.answer?.(updateNow);
+		if (updateNow !== undefined) checkScreen.respond?.(updateNow);
 		// to just past its end: the result only stays on the button for 2.5 s
 		const run = { finished: false };
 		void pending.then(() => (run.finished = true));
@@ -398,11 +398,11 @@ describe('the update log', () => {
 		const answer = deferred();
 		host.handlers.updateLog = () => answer.promise;
 		const pending = clearUpdateLog();
-		expect(hub.held.clearLog).toEqual({});
+		expect(hub.pressed.clearLog).toEqual({});
 		answer.resolve(true);
 		await pending;
 		expect(host.argsOf('updateLog')).toEqual([{ clear: true }]);
-		expect(hub.held.clearLog).toBeUndefined();
+		expect(hub.pressed.clearLog).toBeUndefined();
 		expect(toastState.message).toBe('The update log is cleared.');
 	});
 
@@ -412,7 +412,7 @@ describe('the update log', () => {
 		};
 		await clearUpdateLog();
 		expect(toastState.message).toBe('locked');
-		expect(hub.held.clearLog).toBeUndefined();
+		expect(hub.pressed.clearLog).toBeUndefined();
 	});
 
 	test('"Clear the log" of the open log empties what it shows', async () => {

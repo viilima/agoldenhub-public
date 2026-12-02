@@ -40,6 +40,7 @@ apps/app-store/android (`@agoldenhub/app-store-android`)
 - [apps/app-store/android/README.md](apps/app-store/android/README.md): what it is, build requirements, env vars, source files.
 - [apps/app-store/android/docs/architecture.md](apps/app-store/android/docs/architecture.md): loading the page from assets, the Java bridges, reading `catalog.json`, `status`, stored preferences.
 - [apps/app-store/android/docs/updates.md](apps/app-store/android/docs/updates.md): APK installs, root installs, background checks, auto-update, permissions.
+- [docs/android-testing.md](docs/android-testing.md): the pinned Android toolchain (`nix/android`), `npm run apk` inside it, trying an app in an emulator.
 
 apps/golden-timer: aGoldenTimer, its page and three platforms (the same layout as apps/app-store)
 
@@ -83,7 +84,7 @@ Install once at the root with npm (the `packageManager` field pins its version):
 | `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                               |
 | `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                            |
 | `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)              |
-| `npm run apk`             | Android release APK (needs JDK 17, Gradle, Android SDK, signing env)                                                                     |
+| `npm run apk`             | Android APK, in the pinned toolchain (`nix/android`) when JDK 17 + SDK aren't set up; release with the signing env, else a debug APK     |
 | `npm run deps`            | non-npm dependencies in every workspace that has a `deps` script (Android: Gradle); npm ones come from `npm install`                     |
 | `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](docs/monorepo.md#vitest-projects)      |
 | `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                                    |

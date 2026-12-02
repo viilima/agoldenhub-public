@@ -7,7 +7,7 @@ import { hub } from '#lib/state/index.js';
 
 beforeEach(() => {
 	localStorage.clear();
-	hub.drawn = false;
+	hub.hasList = false;
 	hub.setView('cards');
 });
 

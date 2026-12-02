@@ -38,7 +38,8 @@ export const isDesktop = (platform: Platform | ''): boolean =>
 const desktopName = (platform: Platform | ''): string =>
 	platform === 'linux' ? 'Linux' : 'Windows';
 
-type StatusKind = 'na' | 'none' | 'self' | 'upd' | 'ok' | 'unk';
+type StatusKind =
+	'otherDevice' | 'notInstalled' | 'selfUpdating' | 'update' | 'upToDate' | 'unknown';
 
 export function appStatus(
 	app: AppEntry,
@@ -46,7 +47,7 @@ export function appStatus(
 ): { kind: StatusKind; label: string; pill: string } {
 	if (!app.here)
 		return {
-			kind: 'na',
+			kind: 'otherDevice',
 			label:
 				platform === 'linux' && app.onlyOn
 					? app.onlyOn
@@ -55,11 +56,11 @@ export function appStatus(
 						: 'Windows only',
 			pill: ''
 		};
-	if (!app.installed) return { kind: 'none', label: 'Not installed', pill: '' };
-	if (app.selfUpdates) return { kind: 'self', label: 'Installed', pill: 'ok' };
-	if (app.updatable) return { kind: 'upd', label: 'Update available', pill: 'upd' };
-	if (app.latest && app.version) return { kind: 'ok', label: 'Up to date', pill: 'ok' };
-	return { kind: 'unk', label: 'Installed', pill: 'ok' };
+	if (!app.installed) return { kind: 'notInstalled', label: 'Not installed', pill: '' };
+	if (app.selfUpdates) return { kind: 'selfUpdating', label: 'Installed', pill: 'ok' };
+	if (app.updatable) return { kind: 'update', label: 'Update available', pill: 'update' };
+	if (app.latest && app.version) return { kind: 'upToDate', label: 'Up to date', pill: 'ok' };
+	return { kind: 'unknown', label: 'Installed', pill: 'ok' };
 }
 
 /** the tiles at the top: running apps first, then the most recently opened (from here or anywhere else: its window last
@@ -77,7 +78,14 @@ export function launcherOrder(apps: AppEntry[]): AppEntry[] {
 		.map((entry) => entry.app);
 }
 
-const STATUS_RANK: Record<StatusKind, number> = { upd: 1, ok: 2, self: 2, unk: 2, none: 3, na: 4 };
+const STATUS_RANK: Record<StatusKind, number> = {
+	update: 1,
+	upToDate: 2,
+	selfUpdating: 2,
+	unknown: 2,
+	notInstalled: 3,
+	otherDevice: 4
+};
 
 /** the list: aGoldenHub first, then the apps running right now, then apps with an update, then installed ones, then not
 installed, then other-device-only; inside each group the apps you use most first, then list order. `query` (already

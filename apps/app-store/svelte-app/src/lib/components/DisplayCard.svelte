@@ -15,7 +15,7 @@
 	>
 		<SegmentedControl
 			label="Apps list"
-			options={hub.drawn ? VIEWS : []}
+			options={hub.hasList ? VIEWS : []}
 			value={hub.view}
 			onselect={(view: View) => {
 				hub.setView(view);

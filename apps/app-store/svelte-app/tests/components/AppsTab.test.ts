@@ -33,7 +33,7 @@ beforeEach(() => {
 	hub.search = '';
 	hub.error = null;
 	hub.setView('cards');
-	for (const key of Object.keys(hub.held)) Reflect.deleteProperty(hub.held, key);
+	for (const key of Object.keys(hub.pressed)) Reflect.deleteProperty(hub.pressed, key);
 	showing(hubInfo({ platform: 'windows', checkedAt: 1, apps: [gif, meme, notes] }));
 });
 afterEach(() => {
@@ -43,7 +43,7 @@ afterEach(() => {
 describe('the list', () => {
 	test('"Loading…" until the first list arrives, with no view buttons', () => {
 		hub.receive(hubInfo());
-		hub.drawn = false;
+		hub.hasList = false;
 		render(AppsTab);
 		expect(screen.getByText('Loading…')).toBeInTheDocument();
 		expect(

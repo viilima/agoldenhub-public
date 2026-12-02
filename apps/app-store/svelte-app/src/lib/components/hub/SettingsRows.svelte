@@ -7,7 +7,7 @@
 	import { isDesktop } from './model.js';
 	import { clearUpdateLog, showUpdateLog } from './updating.js';
 
-	const info = $derived(hub.info);
+	const info = $derived(hub.status);
 	const platform = $derived(info.platform);
 
 	const UPDATE_LOG_HINT =
@@ -28,7 +28,7 @@
 	</SettingRow>
 {/snippet}
 
-{#if hub.drawn}
+{#if hub.hasList}
 	{@render toggle(
 		'Tell me about updates',
 		platform === 'windows' || platform === 'linux' ? NOTIFY_HINT[platform] : NOTIFY_HINT.other,
@@ -39,7 +39,7 @@
 			<span class="buttons">
 				<Button variant="mini" onclick={showUpdateLog}>Show the update log</Button><Button
 					variant="mini"
-					disabled={!!hub.held.clearLog}
+					disabled={!!hub.pressed.clearLog}
 					onclick={clearUpdateLog}
 				>
 					Clear the log

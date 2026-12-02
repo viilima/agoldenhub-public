@@ -18,7 +18,7 @@ beforeEach(() => {
 	toastState.close();
 	checkScreen.hide();
 	hub.receive(hubInfo());
-	hub.drawn = false;
+	hub.hasList = false;
 	hub.error = null;
 	status = hubInfo({ platform: 'windows', apps: [app({ key: 'gif' })] });
 	host = fakeDesktopHost({ status: () => status, running: () => ({ keys: [] }) });
@@ -57,15 +57,15 @@ describe('prepareHub', () => {
 	test('shows the list from last time before the first answer', () => {
 		saved(hubInfo({ platform: 'linux', apps: [app({ key: 'gif', name: 'aGoldenGif' })] }));
 		prepareHub();
-		expect(hub.drawn).toBe(true);
-		expect(hub.info.platform).toBe('linux');
+		expect(hub.hasList).toBe(true);
+		expect(hub.status.platform).toBe('linux');
 		expect(hub.find('gif')?.name).toBe('aGoldenGif');
 	});
 
 	test('what was saved is checked like a fresh answer', () => {
 		saved({ platform: 'bsd', apps: [{ key: 'gif', installed: 'yes' }, { name: 'no key' }] });
 		prepareHub();
-		expect(hub.info.platform).toBe('');
+		expect(hub.status.platform).toBe('');
 		expect(hub.apps.map((entry) => [entry.key, entry.installed])).toEqual([['gif', true]]);
 	});
 
@@ -77,7 +77,7 @@ describe('prepareHub', () => {
 	])('%s: still "Loading…"', (_, raw) => {
 		if (raw !== null) localStorage.setItem('hub.last', raw);
 		prepareHub();
-		expect(hub.drawn).toBe(false);
+		expect(hub.hasList).toBe(false);
 		expect(hub.apps).toEqual([]);
 	});
 

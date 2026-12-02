@@ -1,6 +1,6 @@
 // What the buttons of the Apps tab do, and keeping the list up to date.
 import { tick } from 'svelte';
-import { AGC } from '#lib/claude/index.js';
+import { claude } from '#lib/claude/index.js';
 import { asString, asStrings, errorMessage, sleep, tidyVersion } from '@agoldenhub/types';
 import { type BooleanSetting, parseHubInfo } from '#lib/contract/index.js';
 import { hub, overlays, toast } from '#lib/state/index.js';
@@ -9,9 +9,11 @@ import { writeJson } from '@agoldenhub/page';
 import { call, callRecord } from '#lib/bridge.js';
 import { isDesktop } from './model.js';
 
-export async function load(fresh?: boolean): Promise<void> {
+export async function loadStatus({
+	askGitHub = false
+}: { askGitHub?: boolean } = {}): Promise<void> {
 	try {
-		const info = parseHubInfo(await call('status', { fresh: !!fresh }));
+		const info = parseHubInfo(await call('status', { fresh: askGitHub }));
 		if (!info) throw new Error("The app's answer couldn't be read.");
 		hub.receive(info);
 		hub.error = null;
@@ -50,7 +52,8 @@ export async function pollRunning(): Promise<void> {
 }
 
 export const inView = (): boolean =>
-	document.visibilityState === 'visible' && (!isDesktop(hub.info.platform) || document.hasFocus());
+	document.visibilityState === 'visible' &&
+	(!isDesktop(hub.status.platform) || document.hasFocus());
 
 /** shows a failed button's reason */
 async function guarded(action: () => Promise<unknown>): Promise<void> {
@@ -89,7 +92,7 @@ export async function openApp(key: string): Promise<void> {
 		end(`Cancelled in Windows' prompt: ${app.name} wasn't opened.`, 8000);
 		return;
 	}
-	if (!isDesktop(hub.info.platform)) {
+	if (!isDesktop(hub.status.platform)) {
 		end(note, 5000);
 		return;
 	} // the phone: Android opens it right away
@@ -137,37 +140,37 @@ export const openGitHub = (key: string): Promise<void> =>
 export const locate = (key: string): Promise<void> =>
 	guarded(async () => {
 		await call('locate', { key });
-		await load(false);
+		await loadStatus();
 	});
 
 export const setInstallDir = (choice: 'pick' | 'default'): Promise<void> =>
 	guarded(async () => {
 		await call('settings', { installDir: choice });
-		await load();
+		await loadStatus();
 	});
 
 /** greys a button out (with other words on it, if given) until the returned function is called */
-export function hold(id: string, label?: string): () => void {
-	hub.held[id] = label === undefined ? {} : { label };
+export function pressButton(id: string, label?: string): () => void {
+	hub.pressed[id] = label === undefined ? {} : { label };
 	return () => {
-		delete hub.held[id];
+		delete hub.pressed[id];
 	};
 }
 
 export const uninstall = (key: string): Promise<void> =>
 	guarded(async () => {
-		const release = hold(`${key}:uninstall`);
+		const release = pressButton(`${key}:uninstall`);
 		const answer = await callRecord('uninstall', { key }).finally(() => {
 			release();
 			delete hub.progress[key];
 		});
 		if (answer.note) toast(asString(answer.note), 6000);
-		await load(false);
+		await loadStatus();
 	});
 
 export const closeApp = (key: string, action: 'stop' | 'forceClose'): Promise<void> =>
 	guarded(async () => {
-		const release = hold(`${key}:${action}`, action === 'stop' ? 'Stopping…' : 'Closing…');
+		const release = pressButton(`${key}:${action}`, action === 'stop' ? 'Stopping…' : 'Closing…');
 		const answer = await callRecord(action, { key }).finally(release);
 		if (answer.note) toast(asString(answer.note), 5000);
 		const app = hub.find(key);
@@ -177,7 +180,7 @@ export const closeApp = (key: string, action: 'stop' | 'forceClose'): Promise<vo
 
 /* ✨ What's new: what changed between the version you have and the newest, put in plain words by Claude (with your
 own key, Settings → Claude) from the changes' own descriptions */
-export const whatsNew = (key: string): Promise<void> =>
+export const explainWhatsNew = (key: string): Promise<void> =>
 	guarded(async () => {
 		const app = hub.find(key);
 		if (!app) return;
@@ -186,7 +189,7 @@ export const whatsNew = (key: string): Promise<void> =>
 			const atEnd = hub.whatsNew[key] ? hub.whatsNew[key].atEnd : true;
 			hub.whatsNew[key] = { ...content, atEnd };
 		};
-		if (!AGC.ready()) {
+		if (!claude.ready()) {
 			show({ kind: 'nokey' });
 			return;
 		}
@@ -202,7 +205,7 @@ export const whatsNew = (key: string): Promise<void> =>
 				show({ kind: 'none' });
 				return;
 			}
-			const reply = await AGC.ask('agoldenhub', {
+			const reply = await claude.ask('agoldenhub', {
 				model: 'claude-haiku-5-5',
 				max_tokens: 900,
 				messages: [
@@ -224,7 +227,7 @@ export const whatsNew = (key: string): Promise<void> =>
 			show({
 				kind: 'answer',
 				version: tidyVersion(app.latest),
-				blocks: AGC.md(AGC.text(reply))
+				blocks: claude.markdownToHtml(claude.replyText(reply))
 			});
 		} catch (error) {
 			show({ kind: 'error', message: errorMessage(error) });
@@ -285,15 +288,15 @@ const SETTING_NOTES: Partial<Record<BooleanSetting, { on: string; off: string; m
 /** a switch in Settings (notify, startup, useTrack, shortcut, menu, root, auto): shown at once, then saved by the app;
  * one that didn't take goes back. Then the status is asked again. */
 export async function changeSetting(setting: BooleanSetting, on: boolean): Promise<void> {
-	const before = hub.info[setting];
-	hub.info = { ...hub.info, [setting]: on };
+	const before = hub.status[setting];
+	hub.status = { ...hub.status, [setting]: on };
 	try {
 		await call('settings', { [setting]: on });
 		const note = SETTING_NOTES[setting];
 		if (note) toast(on ? note.on : note.off, note.ms);
 	} catch (err) {
-		hub.info = { ...hub.info, [setting]: before };
+		hub.status = { ...hub.status, [setting]: before };
 		toast(errorMessage(err));
 	}
-	void load(false);
+	void loadStatus();
 }

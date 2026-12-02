@@ -3,7 +3,7 @@ import {
 	changeSetting,
 	closeApp,
 	inView,
-	load,
+	loadStatus,
 	locate,
 	openApp,
 	openFolder,
@@ -12,7 +12,7 @@ import {
 	setAdmin,
 	setInstallDir,
 	uninstall,
-	whatsNew
+	explainWhatsNew
 } from '#lib/components/hub/actions.js';
 import { claudeKey } from '#lib/claude/key.js';
 import type { HubInfo } from '#lib/contract/index.js';
@@ -44,7 +44,7 @@ beforeEach(() => {
 	status = hubInfo({ platform: 'windows' });
 	host = fakeDesktopHost({ status: () => status });
 	showing(status);
-	for (const record of [hub.starting, hub.held, hub.progress, hub.whatsNew, hub.adminSwitch])
+	for (const record of [hub.starting, hub.pressed, hub.progress, hub.whatsNew, hub.adminSwitch])
 		for (const key of Object.keys(record)) Reflect.deleteProperty(record, key);
 	overlays.adminQuestion = null;
 	forgetClaudeKey();
@@ -55,20 +55,20 @@ afterEach(() => {
 	delete window.HUBW;
 });
 
-describe('load', () => {
+describe('loadStatus', () => {
 	test('asks for the status (fresh only when asked) and shows the answer', async () => {
 		status = hubInfo({ platform: 'linux', apps: [app({ key: 'gif' })] });
-		await load();
-		await load(true);
+		await loadStatus();
+		await loadStatus({ askGitHub: true });
 		expect(host.argsOf('status')).toEqual([{ fresh: false }, { fresh: true }]);
-		expect(hub.info.platform).toBe('linux');
+		expect(hub.status.platform).toBe('linux');
 		expect(hub.find('gif')).toBeDefined();
 		expect(hub.error).toBeNull();
 	});
 
 	test('keeps the parsed answer for the next start, without what the page does not know', async () => {
 		host.handlers.status = () => ({ platform: 'windows', apps: [{ key: 'gif', secret: 1 }], x: 2 });
-		await load();
+		await loadStatus();
 		const saved: unknown = JSON.parse(localStorage.getItem('hub.last') ?? 'null');
 		expect(saved).toMatchObject({ platform: 'windows', apps: [{ key: 'gif' }] });
 		expect(saved).not.toHaveProperty('x');
@@ -78,7 +78,7 @@ describe('load', () => {
 	const notAStatus = async (answer: unknown): Promise<void> => {
 		showing(hubInfo({ platform: 'windows', apps: [app({ key: 'gif' })] }));
 		host.handlers.status = () => answer;
-		await load();
+		await loadStatus();
 		expect(hub.error).toBe("The app's answer couldn't be read.");
 		expect(hub.find('gif')).toBeDefined();
 		expect(localStorage.getItem('hub.last')).toBeNull();
@@ -101,16 +101,16 @@ describe('load', () => {
 		host.handlers.status = () => {
 			throw new Error('main process gone');
 		};
-		await load();
+		await loadStatus();
 		expect(hub.error).toBe('main process gone');
 		host.handlers.status = () => status;
-		await load();
+		await loadStatus();
 		expect(hub.error).toBeNull();
 	});
 
 	test('an answer with an error field fails the same way', async () => {
 		host.handlers.status = () => ({ error: 'Not found' });
-		await load();
+		await loadStatus();
 		expect(hub.error).toBe('Not found');
 	});
 });
@@ -309,11 +309,11 @@ describe('uninstall', () => {
 		const answer = deferred();
 		host.handlers.uninstall = () => answer.promise;
 		const pending = uninstall('gif');
-		expect(hub.held['gif:uninstall']).toEqual({});
+		expect(hub.pressed['gif:uninstall']).toEqual({});
 		hub.progress.gif = { pct: 80, text: 'Removing' };
 		answer.resolve({ note: 'aGoldenGif is uninstalled.' });
 		await pending;
-		expect(hub.held['gif:uninstall']).toBeUndefined();
+		expect(hub.pressed['gif:uninstall']).toBeUndefined();
 		expect(hub.progress.gif).toBeUndefined();
 		expect(toastState.message).toBe('aGoldenGif is uninstalled.');
 		expect(host.names()).toEqual(['uninstall', 'status']);
@@ -326,7 +326,7 @@ describe('uninstall', () => {
 		};
 		await uninstall('gif');
 		expect(toastState.message).toBe('in use');
-		expect(hub.held['gif:uninstall']).toBeUndefined();
+		expect(hub.pressed['gif:uninstall']).toBeUndefined();
 		expect(host.names()).toEqual(['uninstall']);
 	});
 });
@@ -341,10 +341,10 @@ describe('closeApp', () => {
 		host.handlers[action] = () => answer.promise;
 		host.handlers.running = () => ({ keys: [] });
 		const pending = closeApp('gif', action);
-		expect(hub.held[`gif:${action}`]).toEqual({ label });
+		expect(hub.pressed[`gif:${action}`]).toEqual({ label });
 		answer.resolve({});
 		await pending;
-		expect(hub.held[`gif:${action}`]).toBeUndefined();
+		expect(hub.pressed[`gif:${action}`]).toBeUndefined();
 		expect(hub.find('gif')?.running).toBe(false);
 		expect(host.names()).toEqual([action, 'running']);
 	});
@@ -379,7 +379,7 @@ describe('closeApp', () => {
 		};
 		await closeApp('gif', 'stop');
 		expect(toastState.message).toBe('Access denied');
-		expect(hub.held['gif:stop']).toBeUndefined();
+		expect(hub.pressed['gif:stop']).toBeUndefined();
 		expect(hub.find('gif')?.running).toBe(true);
 	});
 });
@@ -433,7 +433,7 @@ describe('changeSetting', () => {
 		const answer = deferred();
 		host.handlers.settings = () => answer.promise;
 		const pending = changeSetting('notify', true);
-		expect(hub.info.notify).toBe(true);
+		expect(hub.status.notify).toBe(true);
 		status = { ...status, notify: true };
 		answer.resolve({});
 		await pending;
@@ -460,7 +460,7 @@ describe('changeSetting', () => {
 			throw new Error('Not allowed');
 		};
 		await changeSetting('menu', true);
-		expect(hub.info.menu).toBe(false);
+		expect(hub.status.menu).toBe(false);
 		expect(toastState.message).toBe('Not allowed');
 	});
 });
@@ -478,7 +478,7 @@ describe('setAdmin', () => {
 		expect(overlays.adminQuestion).toMatchObject({ name: 'aGoldenNet', can: ['open ports'] });
 		expect(hub.adminSwitch.net).toBe(false); // off while asked
 		expect(host.argsOf('settings')).toEqual([]);
-		overlays.adminQuestion?.answer(true);
+		overlays.adminQuestion?.respond(true);
 		await pending;
 		expect(host.argsOf('settings')).toEqual([{ admin: { key: 'net', on: true } }]);
 		expect(hub.find('net')?.admin).toBe(true);
@@ -494,7 +494,7 @@ describe('setAdmin', () => {
 		await vi.waitFor(() => {
 			expect(overlays.adminQuestion).not.toBeNull();
 		});
-		overlays.adminQuestion?.answer(false);
+		overlays.adminQuestion?.respond(false);
 		await pending;
 		expect(host.argsOf('settings')).toEqual([]);
 		expect(hub.find('net')?.admin).toBe(false);
@@ -535,7 +535,7 @@ describe('setAdmin', () => {
 	});
 });
 
-describe("whatsNew (✨ What's new)", () => {
+describe("explainWhatsNew (✨ What's new)", () => {
 	const gif = () =>
 		app({ key: 'gif', name: 'aGoldenGif', repo: 'agoldengif', version: 'v1.2.0', latest: '1.3' });
 	/** the desktop app holds a key and answers `claude` with this text (status 200) */
@@ -554,7 +554,7 @@ describe("whatsNew (✨ What's new)", () => {
 	});
 
 	test('without a Claude key: says where to add one, and asks nothing', async () => {
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(hub.whatsNew.gif).toEqual({ kind: 'nokey', atEnd: true });
 		expect(host.calls).toEqual([]);
 	});
@@ -562,7 +562,7 @@ describe("whatsNew (✨ What's new)", () => {
 	test('asks the app for the changes between the two versions, then Claude for the summary', async () => {
 		host.handlers.changes = () => ({ commits: ['Faster start', 'Fix crash'] });
 		claudeAnswers('- **Faster** start\n- No more crash');
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(host.argsOf('changes')).toEqual([{ repo: 'agoldengif', from: '1.2', to: '1.3' }]);
 		expect(JSON.stringify(host.argsOf('claude')[0])).toEqual(
 			expect.stringContaining('Faster start\\n---\\nFix crash')
@@ -590,7 +590,7 @@ describe("whatsNew (✨ What's new)", () => {
 		claudeKey.has = true;
 		const changes = deferred();
 		host.handlers.changes = () => changes.promise;
-		const pending = whatsNew('gif');
+		const pending = explainWhatsNew('gif');
 		expect(hub.whatsNew.gif).toEqual({ kind: 'reading', atEnd: true });
 		changes.resolve({ commits: [] });
 		await pending;
@@ -599,7 +599,7 @@ describe("whatsNew (✨ What's new)", () => {
 	test('no changes listed: says so, without asking Claude', async () => {
 		const claude = claudeAnswers('');
 		host.handlers.changes = () => ({ commits: [] });
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(hub.whatsNew.gif?.kind).toBe('none');
 		expect(claude).not.toHaveBeenCalled();
 	});
@@ -609,7 +609,7 @@ describe("whatsNew (✨ What's new)", () => {
 		host.handlers.changes = () => {
 			throw new Error('GitHub limit reached');
 		};
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(hub.whatsNew.gif).toEqual({
 			kind: 'error',
 			message: 'GitHub limit reached',
@@ -617,7 +617,7 @@ describe("whatsNew (✨ What's new)", () => {
 		});
 		host.handlers.changes = () => ({ commits: ['x'] });
 		host.handlers.claude = () => ({ status: 401, answer: {} });
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(hub.whatsNew.gif).toMatchObject({
 			kind: 'error',
 			message: "That Claude API key isn't accepted. Check it in Settings → Claude."
@@ -626,12 +626,12 @@ describe("whatsNew (✨ What's new)", () => {
 
 	test('one already moved into its place stays there', async () => {
 		hub.whatsNew.gif = { kind: 'none', atEnd: false };
-		await whatsNew('gif');
+		await explainWhatsNew('gif');
 		expect(hub.whatsNew.gif).toEqual({ kind: 'nokey', atEnd: false });
 	});
 
 	test('an unknown app shows nothing', async () => {
-		await whatsNew('nope');
+		await explainWhatsNew('nope');
 		expect(hub.whatsNew.nope).toBeUndefined();
 	});
 });

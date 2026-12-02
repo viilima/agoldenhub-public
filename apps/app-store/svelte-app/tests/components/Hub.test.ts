@@ -27,7 +27,7 @@ beforeEach(() => {
 	checkScreen.hide();
 	tabs.show('apps');
 	hub.receive(hubInfo());
-	hub.drawn = false;
+	hub.hasList = false;
 	host = fakeDesktopHost({ status, running: () => ({ keys: [] }) });
 });
 afterEach(() => {

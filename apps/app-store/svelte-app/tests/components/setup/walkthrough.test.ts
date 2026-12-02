@@ -8,7 +8,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
 	localStorage.clear();
-	hub.drawn = true;
+	hub.hasList = true;
 	hub.error = null;
 });
 afterEach(() => {
@@ -42,7 +42,7 @@ test('the phone’s Back key goes back a screen, then leaves the setup', () => {
 });
 
 test('it can open once the app list is there, or once the hub has no answer', () => {
-	hub.drawn = false;
+	hub.hasList = false;
 	expect(walkthrough.canOpen).toBe(false);
 	hub.error = 'Open this inside the aGoldenHub app.';
 	expect(walkthrough.canOpen).toBe(true);

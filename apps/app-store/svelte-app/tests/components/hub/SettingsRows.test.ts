@@ -29,7 +29,7 @@ beforeEach(() => {
 	host = fakeDesktopHost({ status: () => structuredClone(status) });
 	toastState.close();
 	overlays.updateLog = null;
-	for (const key of Object.keys(hub.held)) Reflect.deleteProperty(hub.held, key);
+	for (const key of Object.keys(hub.pressed)) Reflect.deleteProperty(hub.pressed, key);
 });
 afterEach(() => {
 	delete window.HUBW;
@@ -37,7 +37,7 @@ afterEach(() => {
 
 test('nothing until the app has answered', () => {
 	hub.receive(hubInfo());
-	hub.drawn = false;
+	hub.hasList = false;
 	render(SettingsRows);
 	expect(titles()).toEqual([]);
 });

@@ -10,7 +10,7 @@
 		title={`Run ${question.name} as administrator?`}
 		confirmText="Turn it on"
 		onanswer={(yes: boolean) => {
-			question.answer(yes);
+			question.respond(yes);
 		}}
 	>
 		<div class="can">

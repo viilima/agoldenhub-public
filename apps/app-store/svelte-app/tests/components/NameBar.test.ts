@@ -26,10 +26,10 @@ test('the version, short', () => {
 
 test('before the first answer: no version yet', () => {
 	hub.receive(hubInfo());
-	hub.drawn = false;
+	hub.hasList = false;
 	const { container } = render(NameBar);
 	expect(screen.queryByText(/^v\d/)).toBeNull();
-	expect(container.querySelector('#verbar')?.textContent).toBe(' ');
+	expect(container.querySelector('#version-bar')?.textContent).toBe(' ');
 });
 
 test('a version that is not a number is said in full on the line under it', () => {
@@ -46,7 +46,7 @@ test.each([
 ])('user agent %s: says %s', (userAgent, platform) => {
 	vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
 	render(NameBar);
-	expect(screen.getByText(platform, { selector: '.agplatform' })).toBeInTheDocument();
+	expect(screen.getByText(platform, { selector: '.platform' })).toBeInTheDocument();
 });
 
 test('"Check for updates" checks, and cannot be pressed again meanwhile', async () => {

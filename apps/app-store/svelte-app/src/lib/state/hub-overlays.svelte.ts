@@ -13,7 +13,7 @@ export interface AppsLine {
 interface AdminQuestion {
 	name: string;
 	can: string[];
-	answer: (yes: boolean) => void;
+	respond: (yes: boolean) => void;
 }
 
 class CheckScreen {
@@ -26,7 +26,7 @@ class CheckScreen {
 	barShown = $state(false);
 	barWidth = $state<string | null>(null);
 	/** set while "Update all" / "Later" are offered */
-	answer = $state.raw<((updateAll: boolean) => void) | null>(null);
+	respond = $state.raw<((updateAll: boolean) => void) | null>(null);
 
 	show(): void {
 		this.open = true;
@@ -49,8 +49,8 @@ class CheckScreen {
 	/** resolves true for "Update all" */
 	offerUpdate(): Promise<boolean> {
 		return new Promise((resolve) => {
-			this.answer = (updateAll) => {
-				this.answer = null;
+			this.respond = (updateAll) => {
+				this.respond = null;
 				resolve(updateAll);
 			};
 		});
@@ -68,7 +68,7 @@ class Overlays {
 			this.adminQuestion = {
 				name: app.name,
 				can: app.adminCan,
-				answer: (yes) => {
+				respond: (yes) => {
 					this.adminQuestion = null;
 					resolve(yes);
 				}

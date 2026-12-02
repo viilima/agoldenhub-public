@@ -17,9 +17,9 @@ test('General is rows without a card of their own, the rest are cards', () => {
 
 test('General waits for the app list; the others are always ready', () => {
 	const [general, ...rest] = settingsSteps;
-	hub.drawn = false;
+	hub.hasList = false;
 	expect(general?.ready?.()).toBe(false);
-	hub.drawn = true;
+	hub.hasList = true;
 	expect(general?.ready?.()).toBe(true);
 	for (const step of rest) expect(step.ready).toBeUndefined();
 });

@@ -2,7 +2,8 @@ import { render } from '@testing-library/svelte';
 import { expect, test } from 'vitest';
 import TextSizeToast from '../src/TextSizeToast.svelte';
 
-const pill = (container: HTMLElement): HTMLElement | null => container.querySelector('.agts-toast');
+const pill = (container: HTMLElement): HTMLElement | null =>
+	container.querySelector('.text-size-toast');
 
 test('nothing before the first change', () => {
 	const { container } = render(TextSizeToast, { props: { visible: null, percent: '100%' } });

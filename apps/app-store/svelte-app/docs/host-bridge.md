@@ -42,7 +42,7 @@ Answers are `unknown`: check them with the guards from [@agoldenhub/types](../..
 | `claudeKey`  | `{ key }` keeps it encrypted (`''` deletes it), `{}` only asks                                           | `{ has }`, never the key; refuses where the system has no keyring                                  |    ✓    |  — (the page keeps the key)   |
 | `claude`     | `{ request }`: one Messages API request, sent with the kept key                                          | `{ status, answer }` (HTTP status and its JSON)                                                    |    ✓    |     — (the page sends it)     |
 
-A call a host doesn't have rejects (desktop: `{ error: 'Not found' }`; Android: `Not found`). The page hides the desktop-only features on Android by checking `hub.info.platform`.
+A call a host doesn't have rejects (desktop: `{ error: 'Not found' }`; Android: `Not found`). The page hides the desktop-only features on Android by checking `hub.status.platform`.
 
 ## `trayOpt` (desktop only)
 
@@ -64,7 +64,7 @@ Used by [TrayRows](../../../../packages/svelte-components/src/TrayRows.svelte) (
 | --------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `hubDone(id, ok, json)`                 | Android, answering `HUBA.call`                                                                  | settles the waiting call                                                              |
 | `hubProgress(key, pct, text)`           | desktop (download progress) and Android (download / install)                                    | fills `hub.progress[key]` and the check screen's bar                                  |
-| `hubRefresh()`                          | desktop (window focus, at most once a minute; after background checks) and Android (`onResume`) | `load(false)`: asks for `status` again                                                |
+| `hubRefresh()`                          | desktop (window focus, at most once a minute; after background checks) and Android (`onResume`) | `loadStatus()`: asks for `status` again                                               |
 | `updateAll()`, `install(key, all?)`     | desktop tray menu ("Update all", per-app update), after showing the window                      | same as the buttons                                                                   |
 | `agTextSize.{bigger,smaller,reset,key}` | desktop: Ctrl + / − / 0 are intercepted in the main process and forwarded here                  | page zoom ([state.md](state.md))                                                      |
 | `agBack()`                              | Android Back key                                                                                | closes the newest open overlay, else goes to the Apps tab; `false` lets Android leave |
