@@ -65,7 +65,7 @@ Bump it in the change that should be released: PATCH for fixes, MINOR for new fe
 
 ## CI
 
-Two workflows: one checks, the other releases.
+Two workflows: one checks, the other releases. Every action is pinned to a full commit SHA with its version in a comment (`@<sha> # v7.0.1`): a tag can be moved to other code, a SHA can't. To update one, look up the new tag's SHA (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`) and replace both.
 
 [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node version.mjs` (fails on a bad version), Node 26 with npm's download cache via `setup-node`, turbo's cache via `caching-for-turbo` ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
 
