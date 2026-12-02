@@ -7,7 +7,7 @@ Base: `v2` (at `000b13b`; the generator commit `9604d55` is this branch's first)
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-timer`
 Source: `https://github.com/SirGoldenTaco/agoldentimer-public` (clone it again outside the repository; it is not kept)
 Status: in progress
-Working tree: clean after the scaffold commit; all gates green
+Working tree: clean; all gates green
 
 ## Resume
 
@@ -30,7 +30,7 @@ Working tree: clean after the scaffold commit; all gates green
 - [x] 1 Understand the app (inventory, feature list)
 - [x] 2 Questions asked
 - [x] 3 Branch, scaffold, wiring, identity
-- [ ] 4 Shared first (moves listed below)
+- [x] 4 Shared first (page moves done; desktop moves are Phase 6)
 - [ ] 5 Page features (listed below)
 - [ ] 6 Hosts: desktop / Android
 - [ ] 7 Duplicate sweep
@@ -50,15 +50,16 @@ Working tree: clean after the scaffold commit; all gates green
 
 ## Shared work
 
-- [ ] `storage.ts`, call transport (`bridge.ts`), theme state + first paint, text size → new package `@agoldenhub/page`
-- [ ] page-wide helper CSS (`styles/hub.css` generic part) → stylesheet exported by `@agoldenhub/svelte-components`
-- [ ] Desktop (Phase 6): data folder `~/aGolden/aGoldenTimer/Settings` (+ move from `%APPDATA%`/`~/.config`), one copy, page served at `http://localhost:47813/` (or `page-host.txt`) so old `localStorage` is found, `backgroundThrottling: false`, ≤1.3 migration (old `oldhome.js`)
+- [ ] Desktop (Phase 6, user said share): data folder `~/aGolden/aGoldenTimer/Settings` (+ move from `%APPDATA%`/`~/.config`), one copy, page served at `http://localhost:47813/` (or `page-host.txt`) so old `localStorage` is found, `backgroundThrottling: false`, ≤1.3 migration (old `oldhome.js`)
+- Timer hosts reuse the hub's bridge names `HUBW` / `HUBA` (one shared preload)
 
 ## Open questions for the user
 
 - Release: Android refuses an update with a lower `versionCode`; this repo's CI run number must exceed the timer repo's last one before the first release.
 
 ## Not verified / known gaps
+
+- Pre-commit hook runs `npx vitest run` without `svelte-kit sync`: after `npm install` it fails with `$app/tsconfig` not found until `npx turbo run sync --filter='./apps/*/svelte-app'` (report it; not changed)
 
 - Android: Java not built yet (check `java -version`, `gradle -v`, `$ANDROID_HOME` first)
 
