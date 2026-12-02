@@ -1,12 +1,14 @@
 /* Claude for this app, with your own Claude API key (console.anthropic.com). The key stays on this device and is
- * sent only to api.anthropic.com.
+ * sent only to api.anthropic.com: by the desktop app's main process when it keeps the key (the `claude` call), else
+ * from here.
  *   AGC.ready()             is there a key?
  *   AGC.ask(app, request)   one Messages API request -> the answer (JSON); throws with a readable message
  *   AGC.text(answer) / AGC.tool(answer)   the answer's text / its tool input
  *   AGC.md(markdown)        the answer's light Markdown as safe HTML
  * The key is held by key.svelte.js; its field (Settings → Claude) is ClaudeKeyField.svelte. */
 import { isRecord } from '@agoldenhub/types';
-import { claudeKey } from './key.svelte.js';
+import { callRecord } from '#lib/bridge.js';
+import { claudeKey, hostKeepsKey } from './key.svelte.js';
 
 /** a Messages API request, as it is sent */
 type ClaudeRequest = Record<string, unknown>;
@@ -46,10 +48,22 @@ function errorReason(raw: unknown): string {
 	return typeof error === 'string' ? error : '';
 }
 
-const ready = (): boolean => !!claudeKey.value;
+const ready = (): boolean => claudeKey.has;
 
-async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
-	if (!claudeKey.value) throw new Error('Add your Claude API key first (Settings → Claude).');
+/** what the Messages API answered: its HTTP status and its JSON (null when it sent none) */
+interface Reply {
+	status: number;
+	answer: unknown;
+}
+
+/** the desktop app sends it, with the key only it holds */
+async function askThroughHost(request: ClaudeRequest): Promise<Reply> {
+	const reply = await callRecord('claude', { request });
+	return { status: typeof reply.status === 'number' ? reply.status : 0, answer: reply.answer };
+}
+
+/** Android and a plain browser: sent from here, with the key in localStorage */
+async function askDirectly(request: ClaudeRequest): Promise<Reply> {
 	let response: Response;
 	try {
 		response = await fetch('https://api.anthropic.com/v1/messages', {
@@ -65,13 +79,18 @@ async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
 	} catch {
 		throw new Error("Couldn't reach Claude. Check the internet connection.");
 	}
-	const answer: unknown = await response.json().catch(() => null);
-	if (response.status === 401)
+	return { status: response.status, answer: await response.json().catch(() => null) };
+}
+
+async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
+	if (!claudeKey.has) throw new Error('Add your Claude API key first (Settings → Claude).');
+	const { status, answer } = await (hostKeepsKey() ? askThroughHost : askDirectly)(request);
+	if (status === 401)
 		throw new Error("That Claude API key isn't accepted. Check it in Settings → Claude.");
-	if (response.status === 429 || response.status === 529)
+	if (status === 429 || status === 529)
 		throw new Error('Claude is busy right now. Try again in a minute.');
-	if (!response.ok)
-		throw new Error(errorReason(answer) || `Claude couldn't answer (${response.status}).`);
+	if (status < 200 || status > 299)
+		throw new Error(errorReason(answer) || `Claude couldn't answer (${status}).`);
 	return parseAnswer(answer);
 }
 

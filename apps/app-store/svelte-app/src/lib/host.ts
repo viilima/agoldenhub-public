@@ -1,6 +1,7 @@
 // What the desktop app (packages/desktop: shell/start.ts, shell/tray-menu.ts) and the Android app (MainActivity.java) call by name, in one place.
 // Nothing else in the page needs a window.* name.
-import { install, load, onCallDone, onProgress, updateAll } from '#lib/components/hub/index.js';
+import { onCallDone } from '#lib/bridge.js';
+import { install, loadStatus, onProgress, updateAll } from '#lib/components/hub/index.js';
 import { tabs, textSize } from '#lib/state/index.js';
 
 const backHandlers: (() => boolean)[] = [];
@@ -30,7 +31,7 @@ export function installHostApi(): void {
 	window.hubDone = onCallDone;
 	window.hubProgress = onProgress;
 	window.hubRefresh = () => {
-		void load(false);
+		void loadStatus();
 	};
 	// the tray menu (packages/desktop/src/shell/tray-menu.ts pageDo)
 	Object.assign(window, { updateAll, install });

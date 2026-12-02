@@ -100,8 +100,8 @@ One transport, `call(name, args): Promise<unknown>`, hides whether the host is E
 Tests are part of each feature, written with it, in `tests/` at the mirrored path. What to copy from the hub's tests:
 
 - **Names are sentences about behaviour**: `test('set ignores names that are no theme', …)`.
-- **State modules are singletons**, so a test loads a fresh one: `vi.resetModules()` in `beforeEach`, then `(await import('#lib/state/theme.svelte.js')).theme` ([example](../../../../apps/app-store/svelte-app/tests/state/theme.test.ts)). Clear `localStorage` and anything put on `document` too.
-- **The host is faked on `window`** and removed in `afterEach` ([example](../../../../apps/app-store/svelte-app/tests/components/hub/bridge.test.ts)). Test both transports and the plain-browser case.
+- **State modules are singletons**, so a test loads a fresh one: `vi.resetModules()` in `beforeEach`, then `(await import('../src/theme.svelte.js')).theme` ([example](../../../../packages/page/tests/theme.test.ts)). Clear `localStorage` and anything put on `document` too.
+- **The host is faked on `window`** and removed in `afterEach` ([example](../../../../packages/page/tests/bridge.test.ts)). Test both transports and the plain-browser case.
 - **Time is faked**: `vi.useFakeTimers()`, and `model.ts` gets `now` passed in, so no test waits.
 - **Components are tested for what a user can see or do** (Testing Library, by role and text), not for their markup.
 - **Saved data gets fixtures**: today's shape, each older shape the app ever wrote, `null`, a string that is not JSON, the right JSON with wrong types.

@@ -24,16 +24,16 @@
 	}: Props = $props();
 </script>
 
-<div class="agts">
+<div class="text-size">
 	<button type="button" aria-label={smallerLabel} onclick={onsmaller}>A−</button>
 	<!-- a plain span, as it has always been: a click shortcut next to the two buttons -->
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-	<span class="v" title={resetTitle} onclick={onreset}>{percent}</span>
+	<span class="percent" title={resetTitle} onclick={onreset}>{percent}</span>
 	<button type="button" aria-label={biggerLabel} onclick={onbigger}>A+</button>
 </div>
 
 <style>
-	.agts {
+	.text-size {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -64,7 +64,7 @@
 	button:active {
 		transform: scale(0.95);
 	}
-	.v {
+	.percent {
 		min-width: 44px;
 		text-align: center;
 		color: var(--text);

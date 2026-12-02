@@ -16,13 +16,13 @@
 
 <!-- "Text size 110%" for a moment after each change, on every tab -->
 {#if textSize.toastVisible !== null}
-	<div class="agts-toast" style:opacity={textSize.toastVisible ? 1 : 0}>
+	<div class="text-size-toast" style:opacity={textSize.toastVisible ? 1 : 0}>
 		Text size {textSize.percent}
 	</div>
 {/if}
 
 <style>
-	.agts-toast {
+	.text-size-toast {
 		position: fixed;
 		left: 50%;
 		bottom: 22px;

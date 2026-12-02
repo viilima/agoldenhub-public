@@ -9,7 +9,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
 	localStorage.clear();
-	hub.drawn = true;
+	hub.hasList = true;
 });
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -56,7 +56,7 @@ describe('Walkthrough', () => {
 	});
 
 	test('a group that is not ready yet is left out', () => {
-		hub.drawn = false;
+		hub.hasList = false;
 		const walk = new Walkthrough();
 		walk.start();
 		expect(walk.steps.map((step) => step.title)).toEqual(['Claude', 'Display', 'Updates']);

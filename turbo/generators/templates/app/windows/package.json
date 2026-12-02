@@ -18,10 +18,10 @@
 		"@agoldenhub/desktop": "*",
 		"@agoldenhub/eslint-config": "*",
 		"@agoldenhub/tsconfig": "*",
-		"@types/node": "{{ver "@types/node"}}",
-		"electron": "{{ver "electron"}}",
-		"electron-builder": "{{ver "electron-builder"}}",
-		"eslint": "{{ver "eslint"}}",
-		"typescript": "{{ver "typescript"}}"
+		"@types/node": "{{ver '@types/node'}}",
+		"electron": "{{ver 'electron'}}",
+		"electron-builder": "{{ver 'electron-builder'}}",
+		"eslint": "{{ver 'eslint'}}",
+		"typescript": "{{ver 'typescript'}}"
 	}
 }

@@ -4,29 +4,29 @@ import type { AppsLine } from '#lib/state/hub-overlays.svelte.js';
 import { asString, errorMessage, sleep } from '@agoldenhub/types';
 import { type AppEntry, type InstallResult } from '#lib/contract/index.js';
 import { writeJson } from '@agoldenhub/page';
-import { hold, load } from './actions.js';
-import { call, callRecord } from './bridge.js';
+import { pressButton, loadStatus } from './actions.js';
+import { call, callRecord } from '#lib/bridge.js';
 
-/** installs or updates one app. `all`: part of "Update all", which says what happened itself. */
-export async function install(key: string, all?: boolean): Promise<InstallResult> {
-	hub.busy[key] = true;
+/** installs or updates one app. `partOfUpdateAll`: part of "Update all", which says what happened itself. */
+export async function install(key: string, partOfUpdateAll?: boolean): Promise<InstallResult> {
+	hub.installing[key] = true;
 	let result: InstallResult;
 	try {
-		const answer = await callRecord('install', { key, all: !!all });
+		const answer = await callRecord('install', { key, all: !!partOfUpdateAll });
 		const note = asString(answer.note);
 		result = {
 			ok: answer.ok !== false,
 			skipped: !!answer.skipped,
 			note
 		};
-		if (note && !all) toast(note, 6000);
+		if (note && !partOfUpdateAll) toast(note, 6000);
 	} catch (e) {
 		result = { ok: false, note: errorMessage(e) };
-		if (!all) toast(errorMessage(e), 7000);
+		if (!partOfUpdateAll) toast(errorMessage(e), 7000);
 	}
-	delete hub.busy[key];
+	delete hub.installing[key];
 	delete hub.progress[key];
-	await load(false);
+	await loadStatus();
 	return result;
 }
 
@@ -88,7 +88,7 @@ export async function updateAll(): Promise<void> {
 
 /** the "Update all" button above the list */
 export async function updateAllFromBar(): Promise<void> {
-	const release = hold('all');
+	const release = pressButton('all');
 	try {
 		await updateAll();
 	} catch (err) {
@@ -98,11 +98,11 @@ export async function updateAllFromBar(): Promise<void> {
 	}
 }
 
-const unreachable = (): AppEntry[] =>
+const appsGitHubMissed = (): AppEntry[] =>
 	hub.apps.filter((app) => app.latestError && /reach GitHub|answered 5/.test(app.latestError));
 
 /** the "Apps: ..." line of the check screen */
-function checkResult(unchecked: AppEntry[], found: AppEntry[]): AppsLine {
+function appsLine(unchecked: AppEntry[], found: AppEntry[]): AppsLine {
 	if (hub.error !== null) return { bold: '', rest: "couldn't be checked" };
 	if (unchecked.length)
 		return {
@@ -125,27 +125,27 @@ export async function checkAll(): Promise<void> {
 	if (checking) return;
 	checking = true;
 	checkScreen.show();
-	let go = false; // updating now?
+	let updateNow = false; // updating now?
 	try {
-		await load(true);
-		let unchecked = unreachable();
+		await loadStatus({ askGitHub: true });
+		let unchecked = appsGitHubMissed();
 		if (unchecked.length || hub.error !== null) {
 			await sleep(1200);
-			await load(true);
-			unchecked = unreachable();
+			await loadStatus({ askGitHub: true });
+			unchecked = appsGitHubMissed();
 		}
 		const found = [...hub.updatable],
 			count = found.length;
-		checkScreen.appsLine = checkResult(unchecked, found);
+		checkScreen.appsLine = appsLine(unchecked, found);
 		if (count) {
 			// "Install right away when I press Check for updates" (Settings → Updates) on: they're installed here and now, and the
 			// screen stays until the last one is done. Off: shown, and nothing is downloaded until you press Update all.
-			go = updates.installNow;
-			if (!go) {
+			updateNow = updates.installNow;
+			if (!updateNow) {
 				checkScreen.title = count > 1 ? `${count} updates found` : '1 update found';
-				go = await checkScreen.offerUpdate();
+				updateNow = await checkScreen.offerUpdate();
 			}
-			if (go) {
+			if (updateNow) {
 				checkScreen.title = `Updating ${count > 1 ? `${count} apps` : (found[0]?.name ?? 'the app')}…`;
 				await updateAll();
 				const left = hub.updatable.length;
@@ -158,7 +158,7 @@ export async function checkAll(): Promise<void> {
 					? "Couldn't check everything"
 					: 'Everything is up to date';
 		checkScreen.done = true;
-		await sleep(go ? 4500 : 2200); // long enough to read the result
+		await sleep(updateNow ? 4500 : 2200); // long enough to read the result
 	} finally {
 		checkScreen.hide();
 		checking = false;
@@ -187,7 +187,7 @@ export async function checkFromButton(): Promise<void> {
 
 /** the "Clear the log" button in Settings */
 export async function clearUpdateLog(): Promise<void> {
-	const release = hold('clearLog');
+	const release = pressButton('clearLog');
 	try {
 		await call('updateLog', { clear: true });
 		toast('The update log is cleared.');

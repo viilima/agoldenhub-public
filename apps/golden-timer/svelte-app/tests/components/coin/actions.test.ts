@@ -53,7 +53,9 @@ test('a second flip while one is in the air does nothing', async () => {
 });
 
 test('with reduced motion a flip lands almost at once', async () => {
-	vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
+	vi.stubGlobal('matchMedia', (query: string) =>
+		Object.assign(new EventTarget(), { matches: query.includes('reduce') })
+	);
 	const { coin, flip } = await load();
 	void flip(() => 'busy', false, seq(TAILS));
 	await vi.advanceTimersByTimeAsync(50);

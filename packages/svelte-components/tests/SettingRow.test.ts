@@ -40,4 +40,30 @@ describe('SettingRow', () => {
 		const { container } = render(SettingRow, { props: { title: 'Menu', line: true } });
 		expect(container.querySelector('small')?.textContent).toBe('');
 	});
+
+	test('line rows put the control after the title block too', () => {
+		const { container } = render(SettingRow, {
+			props: {
+				title: 'Start with Windows',
+				line: true,
+				children: html('<input type="checkbox" aria-label="Start with Windows" />')
+			}
+		});
+		const row = container.firstElementChild;
+		expect(row?.firstElementChild).toHaveClass('t');
+		expect(row?.lastElementChild).toBe(
+			screen.getByRole('checkbox', { name: 'Start with Windows' })
+		);
+	});
+
+	test('a row without a control is just its title', () => {
+		const { container } = render(SettingRow, { props: { title: 'Version', hint: '1.2' } });
+		expect(container.firstElementChild?.children).toHaveLength(1);
+	});
+
+	test('follows a new title and hint from the caller', async () => {
+		const { container, rerender } = render(SettingRow, { props: { title: 'Theme' } });
+		await rerender({ title: 'Colours', hint: 'Dark, Light or AMOLED' });
+		expect(container.querySelector('.ag-t')).toHaveTextContent('ColoursDark, Light or AMOLED');
+	});
 });

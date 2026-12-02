@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "skills": {
+    "typescript-code-review": {
+      "source": "anyproto/anytype-ts",
+      "commit": "8961fbc617089288d634393d34440641642d1f10",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/typescript-code-review/SKILL.md",
+      "computedHash": "91a41dc838bbb37863fe92716a6913a29cd730f7072c47038a5d6fa8b23f6251",
+      "installMode": "copy"
+    },
+    "update-docs": {
+      "source": "anyproto/anytype-ts",
+      "commit": "8961fbc617089288d634393d34440641642d1f10",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/update-docs/SKILL.md",
+      "computedHash": "ff75a741aa679a9da02290cbed350f38745ef2372fc4b24c4e094a2a7234c78d",
+      "installMode": "copy"
+    }
+  }
+}

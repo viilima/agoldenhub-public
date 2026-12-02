@@ -15,16 +15,16 @@ test('two tab buttons, Apps chosen at first', () => {
 		'Apps',
 		'Settings'
 	]);
-	expect(screen.getByRole('button', { name: 'Apps' })).toHaveClass('on');
-	expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveClass('on');
+	expect(screen.getByRole('button', { name: 'Apps' })).toHaveAttribute('aria-pressed', 'true');
+	expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a click switches the tab, and the highlight follows', async () => {
 	render(Tabs);
 	await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
 	expect(tabs.current).toBe('set');
-	expect(screen.getByRole('button', { name: 'Settings' })).toHaveClass('on');
-	expect(screen.getByRole('button', { name: 'Apps' })).not.toHaveClass('on');
+	expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute('aria-pressed', 'true');
+	expect(screen.getByRole('button', { name: 'Apps' })).toHaveAttribute('aria-pressed', 'false');
 	await userEvent.click(screen.getByRole('button', { name: 'Apps' }));
 	expect(tabs.current).toBe('apps');
 });
@@ -33,6 +33,9 @@ test('follows a switch made elsewhere (the Back key)', async () => {
 	render(Tabs);
 	tabs.show('set');
 	await vi.waitFor(() => {
-		expect(screen.getByRole('button', { name: 'Settings' })).toHaveClass('on');
+		expect(screen.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 	});
 });

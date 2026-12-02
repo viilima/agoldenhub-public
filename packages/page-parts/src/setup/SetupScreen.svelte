@@ -1,7 +1,7 @@
 <!-- the start setup's full screen (shown by the app's root while its walkthrough is open): the welcome, one
      group of settings per step, then "All set" -->
 <script lang="ts">
-	import { Card } from '@agoldenhub/svelte-components';
+	import { Button, Card } from '@agoldenhub/svelte-components';
 	import { texts } from './texts.js';
 	import { veil, type Walkthrough } from './walkthrough.svelte.js';
 
@@ -70,8 +70,8 @@
 	</div>
 
 	<div class="footer">
-		<button
-			type="button"
+		<Button
+			variant="link"
 			class="skip"
 			hidden={walkthrough.isLast}
 			onclick={() => {
@@ -79,8 +79,8 @@
 			}}
 		>
 			{texts.skip}
-		</button><span class="spacer"></span><button
-			type="button"
+		</Button><span class="spacer"></span><Button
+			variant="ghost"
 			class="back"
 			hidden={walkthrough.isFirst}
 			onclick={() => {
@@ -88,8 +88,8 @@
 			}}
 		>
 			{texts.back}
-		</button><button
-			type="button"
+		</Button><Button
+			variant="gold"
 			class="next"
 			{@attach focusNext(walkthrough.index)}
 			onclick={() => {
@@ -97,7 +97,7 @@
 			}}
 		>
 			{walkthrough.isFirst ? texts.start : walkthrough.isLast ? texts.done : texts.next}
-		</button>
+		</Button>
 	</div>
 </div>
 
@@ -113,8 +113,8 @@
 		position: fixed;
 		inset: 0;
 		z-index: 2147483000;
-		background: var(--bg, #14161a);
-		color: var(--text, #eceef2);
+		background: var(--bg);
+		color: var(--text);
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
@@ -125,10 +125,10 @@
 		align-items: center;
 		gap: 10px;
 		flex-wrap: wrap;
-		border-bottom: 1px solid var(--line, #2c3038);
+		border-bottom: 1px solid var(--line);
 	}
 	.header b {
-		color: #e2b13c;
+		color: var(--gold);
 		font:
 			700 13px/1.3 system-ui,
 			-apple-system,
@@ -154,10 +154,10 @@
 		width: 8px;
 		height: 8px;
 		border-radius: 50%;
-		background: var(--line, #2c3038);
+		background: var(--line);
 	}
 	.dots i.on {
-		background: var(--gold, #e3b341);
+		background: var(--gold);
 	}
 	.content {
 		flex: 1;
@@ -181,7 +181,7 @@
 	}
 	#ag-setup-o .content > h2 {
 		margin: 4px 0 10px;
-		color: var(--text, #eceef2);
+		color: var(--text);
 		font:
 			700 22px/1.3 system-ui,
 			-apple-system,
@@ -194,7 +194,7 @@
 			-apple-system,
 			'Segoe UI',
 			sans-serif;
-		color: var(--text, #eceef2);
+		color: var(--text);
 		opacity: 0.85;
 		margin: 0 0 10px;
 	}
@@ -204,7 +204,7 @@
 		align-items: center;
 		flex-wrap: nowrap;
 		padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-		border-top: 1px solid var(--line, #2c3038);
+		border-top: 1px solid var(--line);
 		max-width: 900px;
 		width: 100%;
 		margin: 0 auto;
@@ -219,64 +219,22 @@
 		flex: 1 1 auto;
 		min-width: 8px;
 	}
-	/* Next / Start / Done gold, Back outlined, Skip a plain link on the left; nothing moves or changes size on hover */
-	.footer button {
-		box-sizing: border-box;
-		margin: 0;
+	/* Next / Start / Done gold, Back outlined, Skip a plain link on the left; the footer's buttons are ui/Button's own
+     elements, so :global. Nothing moves or changes size on hover. */
+	.footer > :global(button) {
 		min-height: 40px;
+		padding: 9px 20px;
 		border-radius: 8px;
-		font:
-			600 14px/1.2 system-ui,
-			-apple-system,
-			'Segoe UI',
-			sans-serif;
-		cursor: pointer;
-		transition:
-			background-color 0.15s,
-			color 0.15s,
-			border-color 0.15s;
-		outline: none;
+		font-size: 14px;
 		flex: 0 0 auto;
-		white-space: nowrap;
 	}
-	.footer button:focus-visible {
-		outline: 2px solid #e2b13c;
-		outline-offset: 2px;
-	}
-	.footer .next {
+	.footer > :global(.next) {
 		min-width: 120px;
-		padding: 9px 20px;
-		background: #e2b13c;
-		color: #1a1406;
-		border: 1px solid #e2b13c;
 	}
-	.footer .next:hover,
-	.footer .next:active {
-		background: #ebbd4f;
-		border-color: #ebbd4f;
-	}
-	.footer .back {
+	.footer > :global(.back) {
 		min-width: 96px;
-		padding: 9px 20px;
-		background: transparent;
-		color: var(--text, #e8e8e8);
-		border: 1px solid var(--line, #3a3f48);
 	}
-	.footer .back:hover,
-	.footer .back:active {
-		border-color: #e2b13c;
-	}
-	.footer .skip {
-		min-width: 0;
+	.footer > :global(.skip) {
 		padding: 9px 4px;
-		background: transparent;
-		border: 1px solid transparent;
-		color: var(--dim, #9aa1ad);
-		text-decoration: underline;
-		font-weight: 500;
-	}
-	.footer .skip:hover,
-	.footer .skip:active {
-		color: var(--text, #e8e8e8);
 	}
 </style>

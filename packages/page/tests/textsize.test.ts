@@ -88,14 +88,14 @@ describe('keys', () => {
 		['Insert', 'Numpad0', 1]
 	])('%s (%s) sets %d', async (key, code, zoom) => {
 		const textSize = await load();
-		expect(textSize.key(key, code)).toBe(true);
+		expect(textSize.handleShortcut(key, code)).toBe(true);
 		expect(textSize.zoom).toBe(zoom);
 	});
 
 	test('other keys are not text size keys and change nothing', async () => {
 		const textSize = await load();
-		expect(textSize.key('a')).toBe(false);
-		expect(textSize.key('1', 'Digit1')).toBe(false);
+		expect(textSize.handleShortcut('a')).toBe(false);
+		expect(textSize.handleShortcut('1', 'Digit1')).toBe(false);
 		expect(textSize.zoom).toBe(1);
 		expect(textSize.toastVisible).toBeNull();
 	});
@@ -154,7 +154,7 @@ describe('listen', () => {
 		stop();
 	});
 
-	// BUG (src/lib/state/textsize.svelte.ts:78): `deltaY < 0` bigger, else smaller, so Ctrl + a sideways scroll
+	// BUG (src/textsize.svelte.ts): `deltaY < 0` bigger, else smaller, so Ctrl + a sideways scroll
 	// (deltaY 0, e.g. a touchpad swipe with Ctrl held) makes the text smaller
 	test.fails('Ctrl + a sideways scroll (deltaY 0) leaves the size alone', async () => {
 		vi.setSystemTime(2_000_000);

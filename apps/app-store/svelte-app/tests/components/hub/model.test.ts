@@ -54,27 +54,31 @@ test('appIconUrl: the bundled icon, or undefined', () => {
 describe('appStatus', () => {
 	test('trusts the host’s updatable flag', () => {
 		expect(appStatus(app({ updatable: true }), 'windows')).toEqual({
-			kind: 'upd',
+			kind: 'update',
 			label: 'Update available',
-			pill: 'upd'
+			pill: 'update'
 		});
 		// even when the versions look equal
-		expect(appStatus(app({ updatable: true, latest: '1.0' }), 'windows').kind).toBe('upd');
+		expect(appStatus(app({ updatable: true, latest: '1.0' }), 'windows').kind).toBe('update');
 	});
 
 	test('up to date needs both versions, else just "Installed"', () => {
-		expect(appStatus(app(), 'windows')).toEqual({ kind: 'ok', label: 'Up to date', pill: 'ok' });
+		expect(appStatus(app(), 'windows')).toEqual({
+			kind: 'upToDate',
+			label: 'Up to date',
+			pill: 'ok'
+		});
 		expect(appStatus(app({ latest: '' }), 'windows')).toEqual({
-			kind: 'unk',
+			kind: 'unknown',
 			label: 'Installed',
 			pill: 'ok'
 		});
-		expect(appStatus(app({ version: '' }), 'windows').kind).toBe('unk');
+		expect(appStatus(app({ version: '' }), 'windows').kind).toBe('unknown');
 	});
 
 	test('self-updating apps are just installed, even with updatable set', () => {
 		expect(appStatus(app({ selfUpdates: true, updatable: true }), 'windows')).toEqual({
-			kind: 'self',
+			kind: 'selfUpdating',
 			label: 'Installed',
 			pill: 'ok'
 		});
@@ -82,7 +86,7 @@ describe('appStatus', () => {
 
 	test('not installed', () => {
 		expect(appStatus(app({ installed: false }), 'windows')).toEqual({
-			kind: 'none',
+			kind: 'notInstalled',
 			label: 'Not installed',
 			pill: ''
 		});
@@ -97,7 +101,7 @@ describe('appStatus', () => {
 		[{ platforms: 'android' as const }, 'linux' as const, 'Android only']
 	])('an app not here (%j on %s) says %s', (over, platform, label) => {
 		expect(appStatus(app({ here: false, ...over }), platform)).toEqual({
-			kind: 'na',
+			kind: 'otherDevice',
 			label,
 			pill: ''
 		});

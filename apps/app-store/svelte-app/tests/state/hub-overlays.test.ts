@@ -92,12 +92,12 @@ describe('checkScreen', () => {
 
 	test('offerUpdate waits for the answer, then clears the offer', async () => {
 		const offered = checkScreen.offerUpdate();
-		expect(checkScreen.answer).toBeTypeOf('function');
-		checkScreen.answer?.(true);
-		expect(checkScreen.answer).toBeNull();
+		expect(checkScreen.respond).toBeTypeOf('function');
+		checkScreen.respond?.(true);
+		expect(checkScreen.respond).toBeNull();
 		await expect(offered).resolves.toBe(true);
 		const later = checkScreen.offerUpdate();
-		checkScreen.answer?.(false);
+		checkScreen.respond?.(false);
 		await expect(later).resolves.toBe(false);
 	});
 });
@@ -139,14 +139,14 @@ describe('overlays.askAdmin', () => {
 	test('asks with the app’s name and what it gains, and resolves with the answer', async () => {
 		const asked = overlays.askAdmin(app({ name: 'aGoldenSpecs', adminCan: ['read sensors'] }));
 		expect(overlays.adminQuestion).toMatchObject({ name: 'aGoldenSpecs', can: ['read sensors'] });
-		overlays.adminQuestion?.answer(true);
+		overlays.adminQuestion?.respond(true);
 		expect(overlays.adminQuestion).toBeNull();
 		await expect(asked).resolves.toBe(true);
 	});
 
 	test('No resolves false', async () => {
 		const asked = overlays.askAdmin(app());
-		overlays.adminQuestion?.answer(false);
+		overlays.adminQuestion?.respond(false);
 		await expect(asked).resolves.toBe(false);
 	});
 });

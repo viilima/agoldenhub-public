@@ -19,7 +19,7 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	vi.stubGlobal('scrollTo', vi.fn());
 	localStorage.clear();
-	hub.drawn = false;
+	hub.hasList = false;
 	hub.error = null;
 	document.documentElement.classList.add('agsu-wait');
 });
@@ -41,7 +41,7 @@ test('waits for the app list, then opens with every group', () => {
 	run();
 	expect(walkthrough.isOpen).toBe(false);
 	expect(veiled()).toBe(true);
-	hub.drawn = true;
+	hub.hasList = true;
 	flushSync();
 	expect(walkthrough.isOpen).toBe(true);
 	expect(walkthrough.steps.map((step) => step.title)).toContain('General');
@@ -57,13 +57,13 @@ test('no app to answer (an error): opens without the app rows', () => {
 
 test('opens only once, even when the list comes again', () => {
 	run();
-	hub.drawn = true;
+	hub.hasList = true;
 	flushSync();
 	walkthrough.close();
 	localStorage.clear();
-	hub.drawn = false;
+	hub.hasList = false;
 	flushSync();
-	hub.drawn = true;
+	hub.hasList = true;
 	flushSync();
 	expect(walkthrough.isOpen).toBe(false);
 });

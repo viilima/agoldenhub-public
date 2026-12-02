@@ -1,6 +1,6 @@
 // The hub's own wiring of the shared transport (its behaviour is tested in packages/page/tests/bridge.test.ts).
 import { afterEach, expect, test, vi } from 'vitest';
-import { call, onCallDone } from '#lib/components/hub/bridge.js';
+import { call, onCallDone } from '#lib/bridge.js';
 
 afterEach(() => {
 	delete window.HUBW;

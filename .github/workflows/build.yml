@@ -15,25 +15,31 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  check:
+  # lint, format, typecheck, unit and end-to-end tests: ci.yml (also runs on pull requests)
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - run: npm clean-install --no-audit --no-fund
-      - name: Lint
-        run: npm run lint
-      - name: Check formatting
-        run: npm run check-format
-      - name: Typecheck
-        run: npm run typecheck
-      - name: Test
-        run: npm run test:workspaces
+      # the one version (semver, the same in every app's package.json); a release only when its tag is new
+      - name: Version
+        id: version
+        run: |
+          V=$(node version.mjs)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$V is already released: bump version (node version.mjs lists where) to release again."
+          else echo "release=true" >> "$GITHUB_OUTPUT"; fi
 
   build:
-    needs: check
+    needs: [ci, version]
+    if: needs.version.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +90,6 @@ jobs:
           UPDATE_TOKEN: ''
         run: |
           node -e "require('fs').writeFileSync('apps/app-store/windows/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
-          npm pkg set version="1.${{ github.run_number }}.0" -w @agoldenhub/app-store-windows
           npm install --no-audit --no-fund
           if [ -f apps/app-store/windows/helper/AgHelper.cs ]; then npm run helper -w @agoldenhub/app-store-windows; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
           npm run dist
@@ -96,7 +101,7 @@ jobs:
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           set +e
-          R="${{ github.repository }}"; NEW="v1.${{ github.run_number }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
+          R="${{ github.repository }}"; NEW="v${{ needs.version.outputs.version }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
           PREV=$(gh release list -R "$R" -L 1 --exclude-drafts --json tagName -q '.[0].tagName' 2>/dev/null)
           VT=""
           if [ -n "$VT_KEY" ]; then
@@ -159,8 +164,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.${{ github.run_number }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
-            --title "aGoldenHub 1.${{ github.run_number }}" --latest --notes-file release-body.md
+          gh release create "v${{ needs.version.outputs.version }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
+            --title "aGoldenHub ${{ needs.version.outputs.version }}" --latest --notes-file release-body.md
       - name: Keep only the 3 newest versions
         if: success()
         env:
@@ -172,7 +177,7 @@ jobs:
           done
 
   linux:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -184,7 +189,6 @@ jobs:
           UPDATE_TOKEN: ''
         run: |
           node -e "require('fs').writeFileSync('apps/app-store/linux-appimage/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
-          npm pkg set version="1.${{ github.run_number }}.0" -w @agoldenhub/app-store-linux-appimage
           npm install --no-audit --no-fund
           npm run dist:linux
           cp apps/app-store/linux-appimage/dist/aGoldenHub.AppImage aGoldenHub.AppImage
@@ -196,7 +200,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
-          R="${{ github.repository }}"; TAG="v1.${{ github.run_number }}"
+          R="${{ github.repository }}"; TAG="v${{ needs.version.outputs.version }}"
           gh release upload "$TAG" aGoldenHub.AppImage -R "$R"
           set +e
           SUM=$(sha256sum aGoldenHub.AppImage | cut -d' ' -f1); VTOK=""

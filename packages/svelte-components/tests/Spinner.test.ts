@@ -20,3 +20,11 @@ test('Spinner is small unless asked; large and done become classes', () => {
 	);
 	expect(large).toHaveClass('large', 'done');
 });
+
+test('done follows the caller, so the ring stops when the check ends', async () => {
+	const { container, rerender } = render(Spinner, { props: { size: 'large' } });
+	const ring = container.querySelector('i.spin');
+	expect(ring).not.toHaveClass('done');
+	await rerender({ done: true });
+	expect(ring).toHaveClass('done');
+});

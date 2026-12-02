@@ -16,7 +16,7 @@
 	<Modal
 		title={`Run ${question.name} as administrator?`}
 		onclose={() => {
-			question.answer(false);
+			question.respond(false);
 		}}
 	>
 		<div class="can">
@@ -49,7 +49,7 @@
 		{#snippet actions()}
 			<Button
 				onclick={() => {
-					question.answer(false);
+					question.respond(false);
 				}}
 				{@attach focusFirst}
 			>
@@ -57,7 +57,7 @@
 			</Button><Button
 				variant="gold"
 				onclick={() => {
-					question.answer(true);
+					question.respond(true);
 				}}
 			>
 				Turn it on

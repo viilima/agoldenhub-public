@@ -1,7 +1,7 @@
 {
 	"name": "@agoldenhub/app-store-linux-appimage",
 	"productName": "aGoldenHub",
-	"version": "1.8.0",
+	"version": "2.0.0",
 	"description": "aGoldenHub for Linux: all your aGolden apps in one place, with their versions and updates",
 	"author": "SirGoldenTaco",
 	"license": "MIT",
@@ -21,11 +21,11 @@
 	"devDependencies": {
 		"@agoldenhub/eslint-config": "*",
 		"@agoldenhub/tsconfig": "*",
-		"@types/node": "^26.6.11",
-		"electron": "45.5.0",
-		"electron-builder": "^26.18.1",
-		"eslint": "^10.16.0",
-		"typescript": "^6.0.3"
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*"
 	},
 	"desktopName": "aGoldenHub.desktop"
 }

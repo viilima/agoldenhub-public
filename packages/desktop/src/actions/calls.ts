@@ -1,5 +1,6 @@
 import {
 	adminCan,
+	askClaude,
 	bucket,
 	C_ROOT,
 	clearLog,
@@ -20,9 +21,11 @@ import {
 	lockDown,
 	NOT_ELECTRON,
 	noteOpened,
+	readClaudeKey,
 	readLog,
 	runningKeys,
 	save,
+	saveClaudeKey,
 	status,
 	stopTracking,
 	trackUse,
@@ -81,6 +84,29 @@ const calls: CallTable = {
 			return true;
 		}
 		return readLog(200);
+	},
+	// an error the page couldn't show (apps/app-store/svelte-app/src/lib/report.ts): one line in the same log, so a
+	// packaged app without devtools still leaves a trace
+	log: (a) => {
+		const text = argStr(a, 'text')
+			.replace(/[\r\n]+/g, ' ')
+			.slice(0, 2000);
+		if (text) ulog(`page error: ${text}`);
+		return {};
+	},
+	// Settings → Claude: `{ key }` keeps it encrypted (core/secret.ts; '' deletes it), `{}` only asks whether there is
+	// one. The key itself never goes back to the page.
+	claudeKey: async (a) => {
+		const key = prop(a, 'key');
+		if (typeof key === 'string') await saveClaudeKey(key.trim());
+		return { has: !!(await readClaudeKey()) };
+	},
+	// one Messages API request, sent from here with the kept key: `{ status, answer }` for the page to read
+	claude: (a) => {
+		const request = prop(a, 'request');
+		if (!isRecord(request)) throw new Error('Nothing to ask Claude.');
+		if (JSON.stringify(request).length > 200000) throw new Error('That request is too long.');
+		return askClaude(request);
 	},
 	uninstall: (a) => uninstall(argStr(a, 'key')),
 	open: async (a) => {

@@ -6,6 +6,18 @@ import { defineConfig } from 'vitest/config';
 // runs are `npm run test:workspaces`. See docs/monorepo.md.
 export default defineConfig({
 	test: {
-		projects: ['apps/*/*/vitest.config.ts', 'packages/*/vitest.config.ts']
+		projects: ['packages/*/vitest.config.ts', 'apps/**/vitest.config.ts'],
+		// `npm run coverage` (`--coverage`). Coverage options only take effect here, not in a project's config.
+		// docs/monorepo.md#coverage
+		coverage: {
+			provider: 'v8',
+			// every source file, so files no test imports show up at 0%
+			include: ['packages/*/src/**/*.{ts,svelte}', 'apps/*/*/src/**/*.{ts,svelte}'],
+			exclude: ['**/*.d.ts'],
+			reporter: ['text-summary', 'html', 'json-summary'],
+			reportsDirectory: './coverage',
+			// still write the report when a test fails (the run still exits non-zero)
+			reportOnFailure: true
+		}
 	}
 });

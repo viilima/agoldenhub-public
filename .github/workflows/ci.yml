@@ -1,0 +1,38 @@
+name: CI
+# checks only, no release: on every pull request, and called by build.yml before it builds anything
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # a new push to a pull request cancels its older run; a run called by build.yml is never cancelled
+    concurrency:
+      group: ci-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      # fails unless every app's package.json has the same valid semver version
+      - name: Version
+        run: node version.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm clean-install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Check formatting
+        run: npm run check-format
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm run test:workspaces
+      # the built page in the runner's Chrome and Firefox (WebdriverIO downloads the drivers)
+      - name: End-to-end tests
+        run: npm run e2e

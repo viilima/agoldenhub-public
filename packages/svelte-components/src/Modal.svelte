@@ -82,7 +82,7 @@
 	h2 {
 		margin: 0 34px 12px 0;
 		font-size: 18px;
-		color: var(--gold, #e3b341);
+		color: var(--gold);
 	}
 	.body {
 		font-size: 14px;

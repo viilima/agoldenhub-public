@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Toast from '#lib/components/Toast.svelte';
 import { checkScreen, textSize, toast, toastState } from '#lib/state/index.js';
 
-const box = (): HTMLElement | null => document.getElementById('toast');
+// the toast is always in the page (role status, so screen readers hear it); the `show` class slides it in
+const box = (): HTMLElement => screen.getByRole('status');
 
 beforeEach(() => {
 	vi.useFakeTimers();
@@ -43,7 +44,7 @@ test('a closable toast has a ✕ that closes it', async () => {
 
 test('the text size toast shows only after a change, with the new size', () => {
 	const { container } = render(Toast);
-	const sizeToast = (): HTMLElement | null => container.querySelector('.agts-toast');
+	const sizeToast = (): HTMLElement | null => container.querySelector('.text-size-toast');
 	expect(textSize.toastVisible).toBeNull();
 	expect(sizeToast()).toBeNull();
 	textSize.bigger();

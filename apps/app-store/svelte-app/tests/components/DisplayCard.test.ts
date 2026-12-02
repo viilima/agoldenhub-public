@@ -7,7 +7,7 @@ import { hub, textSize, theme } from '#lib/state/index.js';
 
 beforeEach(() => {
 	localStorage.clear();
-	hub.drawn = false;
+	hub.hasList = false;
 	hub.setView('cards');
 	theme.set('dark');
 	textSize.reset();
@@ -62,7 +62,7 @@ test('the theme picker shows the current theme and sets a new one', async () => 
 
 test('A− / A+ change the text size; the percentage goes back to 100%', async () => {
 	const { container } = render(DisplayCard);
-	const percent = container.querySelector('.agts .v');
+	const percent = container.querySelector('.text-size .percent');
 	expect(percent).toHaveTextContent('100%');
 	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
 	await userEvent.click(screen.getByRole('button', { name: 'Bigger text' }));
