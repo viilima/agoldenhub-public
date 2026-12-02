@@ -4,7 +4,7 @@ The Windows and Linux app's code: an Electron main process around the page from 
 
 It doesn't run or package on its own. Two apps do, each with a three-line `main.ts` that calls `clean()` then `start()` from here, and their own electron-builder target:
 
-- [apps/app-store/windows](../../apps/app-store/windows/README.md): the portable `aGoldenHub.exe` (plus the Windows helper program and `afterPack`)
+- [apps/app-store/windows](../../apps/app-store/windows/README.md): the portable `aGoldenHub.exe` (plus the Windows helper program)
 - [apps/app-store/linux-appimage](../../apps/app-store/linux-appimage/README.md): `aGoldenHub.AppImage`
 
 The code still checks `process.platform` where Windows and Linux differ ([architecture](docs/architecture.md)); the apps differ only in packaging.
