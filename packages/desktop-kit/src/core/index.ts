@@ -16,3 +16,4 @@ export {
 export { canEncrypt, vaultGet, vaultSet } from './vault.js';
 export { pageRun, type PageWindow } from './page.js';
 export { allowedUrl, headersOf, HTTP_ALLOWED, post, type PostAnswer } from './http.js';
+export { isPageHost, servedFile, servePage } from './serve.js';

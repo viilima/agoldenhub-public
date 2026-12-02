@@ -104,7 +104,7 @@ class FakeWindow extends EventEmitter {
  */
 async function load(
 	files: { tray?: unknown; window?: unknown } = {},
-	options: { tray?: () => unknown } = {}
+	options: { tray?: () => unknown; noTray?: boolean; lastResortIcon?: boolean } = {}
 ) {
 	fs.rmSync(userData, { recursive: true, force: true });
 	fs.mkdirSync(userData, { recursive: true });
@@ -124,7 +124,9 @@ async function load(
 		name: 'aGoldenHub',
 		pageUrl: PAGE_URL,
 		icon: '',
-		tray: (options.tray ?? (() => null)) as () => Electron.Tray | null
+		...(options.noTray
+			? { lastResortIcon: !!options.lastResortIcon }
+			: { tray: (options.tray ?? (() => null)) as () => Electron.Tray | null })
 	});
 	const opt = M.handlers.get('tray-opt');
 	if (!opt) throw new Error('tray-opt was not registered');
@@ -292,6 +294,16 @@ describe('quitting and the X', () => {
 		expect((await load({ tray: { close: true } }, { tray: () => ({}) })).tray.close()).toBe(true);
 		expect(M.trays).toHaveLength(0); // never beside the hub's own
 		expect((await load({ tray: { close: true } })).tray.close()).toBe(true);
+		expect(M.trays).toHaveLength(1);
+	});
+	test('an app without its own icon: one shows while a tray switch is on', async () => {
+		await load({ tray: { min: true } }, { noTray: true });
+		expect(M.trays).toHaveLength(1);
+	});
+	test('lastResortIcon: no icon while a switch is on, one made when the X hides the window', async () => {
+		const { tray } = await load({ tray: { close: true } }, { noTray: true, lastResortIcon: true });
+		expect(M.trays).toHaveLength(0);
+		expect(tray.close()).toBe(true);
 		expect(M.trays).toHaveLength(1);
 	});
 	test('"Minimize to the tray": minimizing hides the window only when it is on', async () => {

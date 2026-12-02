@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { root } = await vi.hoisted(async () => {
 	const { tempDir } = await import('../support/fixtures.js');
@@ -83,5 +83,70 @@ describe('listFiles', () => {
 		put(d, 'sub/b.txt', 'de');
 		put(d, 'LOCK', '');
 		expect(Object.fromEntries(home.listFiles(d))).toEqual({ 'a.txt': 3, 'sub/b.txt': 2 });
+	});
+});
+
+describe('moveSettings', () => {
+	const from = path.join(root, 'move', 'old'),
+		to = path.join(root, 'move', 'new');
+	beforeEach(() => {
+		fs.rmSync(path.join(root, 'move'), { recursive: true, force: true });
+		fs.mkdirSync(to, { recursive: true });
+		put(from, 'Preferences', 'abc');
+		put(from, 'Local Storage/leveldb/000003.log', 'timers');
+	});
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+	test('copied, noted with its date, then the old folder removed', () => {
+		home.moveSettings(from, to, {}, new Date('2026-12-02T00:00:00Z'));
+		expect(fs.readFileSync(path.join(to, 'Local Storage/leveldb/000003.log'), 'utf8')).toBe(
+			'timers'
+		);
+		expect(fs.readFileSync(path.join(to, home.NOTE), 'utf8')).toContain(
+			`from ${from} on 2026-12-02T00:00:00.000Z`
+		);
+		expect(fs.existsSync(from)).toBe(false);
+	});
+	test('by default sizes are checked: a copy of the right size but other bytes counts as moved', () => {
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			put(String(dest), 'Preferences', 'xyz');
+			put(String(dest), 'Local Storage/leveldb/000003.log', 'TIMERS');
+		});
+		home.moveSettings(from, to);
+		expect(fs.existsSync(from)).toBe(false);
+	});
+	test('thorough: other bytes keep the old folder, and the half copy is cleared', () => {
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			put(String(dest), 'Preferences', 'xyz');
+		});
+		expect(() => {
+			home.moveSettings(from, to, { thorough: true });
+		}).toThrow("the copy didn't match");
+		expect(fs.readFileSync(path.join(from, 'Preferences'), 'utf8')).toBe('abc');
+		expect(fs.readdirSync(to)).toEqual([]);
+	});
+	test('thorough: a copy that stops half way is cleared, and the next try moves everything', () => {
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			put(String(dest), 'Preferences', 'abc');
+			throw new Error('file locked');
+		});
+		expect(() => {
+			home.moveSettings(from, to, { thorough: true });
+		}).toThrow('file locked');
+		expect(fs.readdirSync(to)).toEqual([]);
+		home.moveSettings(from, to, { thorough: true });
+		expect(fs.readFileSync(path.join(to, 'Preferences'), 'utf8')).toBe('abc');
+		expect(fs.existsSync(from)).toBe(false);
+	});
+	test('without thorough a half copy stays where it stopped', () => {
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			put(String(dest), 'Preferences', 'abc');
+			throw new Error('file locked');
+		});
+		expect(() => {
+			home.moveSettings(from, to);
+		}).toThrow('file locked');
+		expect(fs.readdirSync(to)).toEqual(['Preferences']);
 	});
 });

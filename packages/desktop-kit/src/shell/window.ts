@@ -13,7 +13,7 @@ export interface SecureWindowOptions extends Omit<
 	BrowserWindowConstructorOptions,
 	'webPreferences'
 > {
-	/** the page's URL (file://…/index.html): navigation never leaves its folder */
+	/** the page's URL (file://…/index.html, or the http address core/serve.ts answers): navigation never leaves its folder */
 	pageUrl: string;
 	/** the preload's file: the page's only bridge */
 	preload: string;
