@@ -99,6 +99,17 @@ test('stop fades out and puts the audio system to sleep a moment later', async (
 	expect(audio.raw.suspend).toHaveBeenCalled();
 });
 
+test('stop before the audio system has woken keeps it quiet and makes no loop', async () => {
+	const audio = fakeAudio();
+	const preview = new Preview(() => audio.ctx);
+	const playing = preview.play(DEFAULTS, 1);
+	preview.stop();
+	await settle();
+	await playing;
+	expect(audio.targets.at(-1)).toBe(0);
+	expect(audio.started).toHaveLength(0);
+});
+
 test('a change after stop makes nothing', async () => {
 	const audio = fakeAudio();
 	const preview = new Preview(() => audio.ctx);

@@ -144,6 +144,9 @@ export class Preview {
 		clearTimeout(this.#sleep);
 		const ctx = this.#init();
 		await ctx.resume();
+		// stopped while the audio system woke: don't turn the old loop back up or make a new one (the getter, as
+		// TypeScript would take #playing for the true set above)
+		if (!this.playing) return;
 		this.#level(volume);
 		await this.#build(params);
 	}
