@@ -1,7 +1,7 @@
 {
 	"name": "@agoldenhub/golden-finder-svelte-app",
 	"private": true,
-	"description": "The aGoldenFinder screen: one self-contained index.html that the desktop and Android apps load from disk",
+	"description": "The aGoldenFinder screen: one self-contained index.html that the desktop app loads from disk",
 	"type": "module",
 	"scripts": {
 		"dev": "vite dev",
@@ -32,6 +32,7 @@
 	},
 	"dependencies": {
 		"@agoldenhub/page": "*",
+		"@agoldenhub/page-parts": "*",
 		"@agoldenhub/svelte-components": "*",
 		"@agoldenhub/types": "*"
 	}

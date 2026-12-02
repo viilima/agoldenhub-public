@@ -1,0 +1,13 @@
+/* Page-wide rules only aGoldenFinder uses: hint lines and button rows inside its cards. */
+p.hint {
+	margin: 6px 0;
+	font-size: 0.82rem;
+	color: var(--dim);
+}
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 10px 0;
+}
