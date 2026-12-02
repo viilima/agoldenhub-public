@@ -1,10 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const load = async () => await import('#lib/state/app.svelte.js');
+const load = async () => await import('../src/updates.svelte.js');
 
 beforeEach(() => {
 	localStorage.clear();
-	document.documentElement.lang = '';
 	vi.resetModules();
 });
 
@@ -18,4 +17,13 @@ test('installNow is off until switched on, and is kept', async () => {
 	expect((await load()).updates.installNow).toBe(true);
 	(await load()).updates.setInstallNow(false);
 	expect(localStorage.getItem('ag-upd-now')).toBe('0');
+});
+
+test('checkOnOpen is off until switched on, and is kept (the released apps’ key)', async () => {
+	const { updates } = await load();
+	expect(updates.checkOnOpen).toBe(false);
+	updates.setCheckOnOpen(true);
+	expect(localStorage.getItem('ag-autocheck')).toBe('1');
+	vi.resetModules();
+	expect((await load()).updates.checkOnOpen).toBe(true);
 });
