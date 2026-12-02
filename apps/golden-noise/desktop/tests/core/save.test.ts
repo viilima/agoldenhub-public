@@ -40,6 +40,20 @@ describe('writing a file', () => {
 		expect(seen).toEqual([...Array(101).keys()]); // 0 % (the first rounds) up to 100 %
 		expect(fs.statSync(file).size).toBe(1000);
 	});
+	test('end waits for a flush on its way', async () => {
+		await save.begin(file);
+		save.append(new Uint8Array(4096));
+		const flushing = save.flush(200, () => {});
+		expect(await save.end()).toEqual({ path: file });
+		expect(await flushing).toEqual({});
+		expect(fs.statSync(file).size).toBe(4096 * 200);
+	});
+	test('a second begin while the first is still opening is refused; only the first file is open', async () => {
+		const other = path.join(root, `other-${n}.mp3`);
+		const answers = await Promise.all([save.begin(file), save.begin(other)]);
+		expect(answers).toEqual([{ path: file }, { error: 'open' }]);
+		expect(fs.existsSync(other)).toBe(false);
+	});
 	test('a folder that cannot be written: open', async () => {
 		expect(await save.begin(path.join(root, 'missing', 'x.mp3'))).toEqual({ error: 'open' });
 	});

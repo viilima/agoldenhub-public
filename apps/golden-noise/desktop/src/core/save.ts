@@ -37,14 +37,24 @@ export const lastSaved = (): string => last;
 /** a file is being written */
 export const saving = (): boolean => current !== null;
 
-/** Opens `file` for writing (made or emptied). An unfinished file from before is deleted first. */
+/** a begin is on its way (a second one at the same time is refused: both would open, one file left open) */
+let opening = false;
+
+/**
+ * Opens `file` for writing (made or emptied). An unfinished file from before is deleted first. Refused ('open')
+ * while another begin is still opening its file.
+ */
 export async function begin(file: string): Promise<SaveAnswer> {
-	await cancel();
+	if (opening) return { error: 'open' };
+	opening = true;
 	try {
+		await cancel();
 		current = { file, fh: await fs.open(file, 'w'), pending: [], stop: false, busy: null };
 		return { path: file };
 	} catch {
 		return { error: 'open' };
+	} finally {
+		opening = false;
 	}
 }
 
@@ -99,6 +109,8 @@ export async function end(): Promise<SaveAnswer> {
 	const s = current;
 	if (!s) return { error: 'write' };
 	current = null;
+	// a flush on its way finishes first: closing under it would cut the file short
+	await s.busy;
 	try {
 		await s.fh.sync();
 	} catch {}
