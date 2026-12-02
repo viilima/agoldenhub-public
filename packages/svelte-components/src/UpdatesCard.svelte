@@ -6,6 +6,7 @@
 	import { PressToConfirm } from './press-to-confirm.svelte.js';
 	import SettingRow from './SettingRow.svelte';
 	import Switch from './Switch.svelte';
+	import type { Snippet } from 'svelte';
 	import type { UpdatesTexts } from './updates-texts.js';
 
 	interface Props {
@@ -21,6 +22,8 @@
 		oncheck: () => void;
 		/** Force update, on the second tap: what to say about it (now, or once it is done) */
 		onforce: () => string | Promise<string>;
+		/** the app's own update rows, first ("Check for updates when the app opens") */
+		children?: Snippet;
 	}
 
 	let {
@@ -30,7 +33,8 @@
 		installNow,
 		oninstallnow,
 		oncheck,
-		onforce: forceUpdate
+		onforce: forceUpdate,
+		children
 	}: Props = $props();
 
 	let message = $state('');
@@ -73,6 +77,7 @@
 <!-- Settings → Updates, the last thing in Settings: the "Install right away" switch, "Check for updates" and
      "Force update" -->
 <Card heading={showHeading ? text.heading : undefined}>
+	{@render children?.()}
 	<SettingRow title={text.installNow} hint={text.installNowWhy}>
 		<Switch
 			bind:checked={

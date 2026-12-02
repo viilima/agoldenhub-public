@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import UpdatesCard from '../src/UpdatesCard.svelte';
 import { updatesTexts } from '../src/updates-texts.js';
+import { text } from './snippets.js';
 
 const texts = updatesTexts(false);
 
@@ -58,4 +59,21 @@ test('a force update that answers later, or fails', async () => {
 	await userEvent.click(screen.getByRole('button', { name: 'Force update' }));
 	await userEvent.click(screen.getByRole('button', { name: 'Tap again to reinstall it' }));
 	expect(await screen.findByText("That didn't work: no network")).toBeInTheDocument();
+});
+
+test('the app’s own rows come first', () => {
+	const { container } = render(UpdatesCard, {
+		props: {
+			texts,
+			version: '1.2',
+			installNow: false,
+			oninstallnow: vi.fn(),
+			oncheck: vi.fn(),
+			onforce: vi.fn(() => ''),
+			children: text('Check when the app opens')
+		}
+	});
+	expect(container.querySelector('.card .sec + span')).toHaveTextContent(
+		'Check when the app opens'
+	);
 });
