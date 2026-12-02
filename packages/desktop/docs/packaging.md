@@ -65,9 +65,13 @@ Bump it in the change that should be released: PATCH for fixes, MINOR for new fe
 
 ## CI
 
-[.github/workflows/build.yml](../../../.github/workflows/build.yml) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
+Two workflows: one checks, the other releases.
 
-**Job `check`** (ubuntu-latest): `node version.mjs` (fails on a bad version; `build` and `linux` run only when tag `v<version>` doesn't exist yet), `npm clean-install`, then `npm run lint`, `check-format`, `typecheck` and `test:workspaces`. Every other job waits for it.
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node version.mjs` (fails on a bad version), turbo's `.turbo` cache restored with `actions/cache` (key `<os>-turbo-<sha>`, falls back to the newest), npm's download cache via `setup-node`, `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
+
+[.github/workflows/build.yml](../../../.github/workflows/build.yml) (**Build apps**) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
+
+**Job `ci`**: calls `ci.yml`. **Job `version`** (ubuntu-latest): `node version.mjs`; `build` and `linux` run only when tag `v<version>` doesn't exist yet and `ci` passed.
 
 **Job `build`** (windows-latest):
 

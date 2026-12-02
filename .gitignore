@@ -7,3 +7,10 @@ dist/
 .envrc
 .claude/skills/create-agolden-app/evals
 coverage/
+
+# git worktrees (one per agent, see CLAUDE.md)
+.worktrees/
+*.jks
+
+# Turborepo
+.turbo
