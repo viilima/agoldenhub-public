@@ -15,6 +15,7 @@ Root
 - [.github/RELEASE-NOTES.md](.github/RELEASE-NOTES.md): the text at the top of the next GitHub release.
 - [docs/monorepo.md](docs/monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, the README badges (tests, coverage, benchmarks, CodeQL), test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
 - [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
+- [docs/README.md](docs/README.md): the gallery of every aGolden app's screenshots (linked from each app's own repo, plus `docs/screenshots/`).
 
 apps/app-store/svelte-app (`@agoldenhub/app-store-svelte-app`): the page
 
