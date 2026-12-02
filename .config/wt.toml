@@ -1,0 +1,115 @@
+# Worktrunk project config for aGoldenHub (committed, shared with the team).
+# Schema checked against `wt v0.81.0`: `wt hook --help`, `wt config show`, `wt step --help`.
+#
+# Where things run:
+#   pre-*  blocks the command; a failing step aborts it.
+#   post-* runs in the background; output goes to a log (`wt config state logs`).
+#          Run one inline with `wt hook post-start --foreground`.
+#   Project hooks need one-time approval on first run (`wt config approvals`).
+#
+# Messages: each step prints "▶" when it starts (what and why), "✓" on success,
+# "✗" plus the next action on failure.
+
+# Hooks with several ordered steps use [[name]] blocks (a pipeline): each step waits for
+# the one before it. A single command is a plain `name = "..."` string instead.
+
+# --- Worktree location (NOT settable here) -----------------------------------
+# worktree-path is user-config only. To place this repo's worktrees in
+# <repo>/.worktrees/, add this to ~/.config/worktrunk/config.toml (not done here):
+#
+#   [projects."github.com/viilima/agoldenhub-public"]
+#   worktree-path = "{{ repo_path }}/.worktrees/{{ branch | sanitize }}"
+#
+# `.worktrees/` is already in .gitignore.
+
+# --- Dev server URL ----------------------------------------------------------
+# Shows in `wt list` as URL. Each branch gets a stable port (10000-19999).
+[list]
+url = "http://localhost:{{ branch | hash_port }}"
+
+# --- Creation hooks ----------------------------------------------------------
+
+# Blocking: install before anything else, so a new worktree is usable when wt returns.
+# node_modules is per worktree (npm workspaces links them), so every worktree installs.
+[[pre-start]]
+hooks = "echo '▶ Pointing git at the repo hooks in .githooks (pre-commit checks; config is shared by all worktrees)…' && git config core.hooksPath .githooks && echo '✓ Git hooks set' || { echo '✗ Could not set core.hooksPath'; exit 1; }"
+
+[[pre-start]]
+install = "echo '▶ Installing npm workspaces: node_modules is per worktree, npm ci uses the exact versions in package-lock.json…' && npm ci && echo '✓ Dependencies installed' || { echo '✗ npm ci failed: fix the errors above, then rerun npm ci in this worktree'; exit 1; }"
+
+# Background: copy local files and start the dev server without blocking `wt switch`.
+# Pipeline order matters: copy first, then the server that may read .env.
+# copy-ignored copies gitignored files from the primary worktree; the excludes skip
+# dependencies, build output and caches, which are rebuilt or reinstalled per worktree.
+# Tracked files are never touched and existing files in the new worktree are kept.
+# No .worktreeinclude file exists, so every non-excluded gitignored file is copied.
+[[post-start]]
+copy = "echo '▶ Copying gitignored local files (.env, caches) from the primary worktree…' && wt step copy-ignored && echo '✓ Local files copied' || { echo '✗ copy-ignored failed: see the error above'; exit 1; }"
+
+# Dev server for the page, on this branch's port. `wt step tether` ties the process to
+# the worktree: it is killed when the worktree is removed, even by `git worktree remove`
+# (experimental feature, no pre-remove hook needed).
+[[post-start]]
+dev = "echo '▶ Starting the page dev server on http://localhost:{{ branch | hash_port }} (background; logs: wt config state logs)…' && wt step tether -- npx turbo run dev --filter=@agoldenhub/app-store-svelte-app -- --port {{ branch | hash_port }}"
+
+# --- Merge gate --------------------------------------------------------------
+# Runs after rebase, before the merge into main. Same checks CI runs, limited to what
+# changed since main (--affected) so the gate stays fast.
+[[pre-merge]]
+format = "echo '▶ Checking Prettier formatting (CI runs the same check; fix with npm run format)…' && npm run check-format && echo '✓ Formatting OK' || { echo '✗ Formatting differs: run npm run format, commit it, then retry the merge'; exit 1; }"
+
+[[pre-merge]]
+checks = "echo '▶ Lint, typecheck and tests for workspaces changed since main (turbo --affected; the root tsc check is not included)…' && npx turbo run lint typecheck test --affected --output-logs=errors-only --log-order=grouped && echo '✓ Lint, typecheck and tests passed' || { echo '✗ Checks failed: see the errors above, fix them, then retry the merge'; exit 1; }"
+
+# No post-merge, pre-remove or post-remove hooks: nothing deploys from here, and the
+# dev server is cleaned up by the tether step above.
+
+# --- Aliases: `wt <name>` ----------------------------------------------------
+# Run in the current worktree. Use them instead of remembering the long commands.
+[aliases]
+# Foreground dev server with Ctrl+C to stop. If the background one from post-start is
+# already serving this worktree, stop it first (same port).
+dev = "echo '▶ Dev server on http://localhost:{{ branch | hash_port }} (foreground, Ctrl+C stops it)…' && npx turbo run dev --filter=@agoldenhub/app-store-svelte-app -- --port {{ branch | hash_port }}"
+# Same checks as the merge gate, on demand, without merging.
+check = "echo '▶ Format, lint, typecheck and tests for changed workspaces…' && npm run check-format && npx turbo run lint typecheck test --affected --output-logs=errors-only --log-order=grouped && echo '✓ All checks passed'"
+test = "echo '▶ Tests for workspaces changed since main…' && npx turbo run test --affected --output-logs=errors-only --log-order=grouped"
+build = "echo '▶ Building every workspace in dependency order (cached)…' && npm run build"
+# Desktop app (Electron) in its own window; builds dependencies first.
+start = "echo '▶ Building and starting the desktop app for this system…' && npm start"
+e2e = "echo '▶ End-to-end tests: built page in Chrome and Firefox with a fake host…' && npm run e2e"
+apk = "echo '▶ Building the Android APK (pinned toolchain when JDK 17 + SDK are missing)…' && npm run apk"
+
+# --- Commit messages --------------------------------------------------------
+# Appended to the LLM commit prompt (the LLM command itself lives in user config).
+# Matches the style of recent history, for example:
+#   CI: separate checks (ci.yml) from the release build (build.yml)
+[commit.generation]
+template-append = """
+- Subject: short imperative, prefixed with the area when clear (CI:, Desktop:, Svelte app:, Android:, Docs:)
+- Body: explain why, not only what
+- If the change alters behaviour a doc owns, update that doc in the same commit; the doc index is in CLAUDE.md
+- Reference issues and PRs as "Closes #<n>" (or "Refs #<n>" if only partly resolved)
+"""
+
+# --- copy-ignored excludes ---------------------------------------------------
+# Built-in excludes already skip .worktrees/, VCS metadata and tool state.
+# These are this repo's generated folders, all rebuilt or reinstalled per worktree.
+[step.copy-ignored]
+exclude = [
+  "node_modules/",
+  ".turbo/",
+  ".svelte-kit/",
+  "coverage/",
+  ".gradle/",
+  "apps/app-store/svelte-app/build/",
+  "packages/desktop/out/",
+  "packages/desktop/page/",
+  "apps/*/windows/dist/",
+  "apps/*/linux-appimage/dist/",
+  "apps/*/windows/native/",
+  "packages/types/dist/",
+  ".worktrees/",
+]
+
+# --- Forge --------------------------------------------------------------------
+# No [forge] block: the remote is github.com, so GitHub is detected automatically.

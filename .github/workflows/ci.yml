@@ -1,5 +1,6 @@
 name: CI
 # checks only, no release: on every pull request, and called by build.yml before it builds anything
+# set up as in Turborepo's guide: https://turborepo.dev/docs/guides/ci-vendors/github-actions
 on:
   pull_request:
   workflow_call:
@@ -12,18 +13,31 @@ defaults:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # a new push to a pull request cancels its older run; a run called by build.yml is never cancelled
     concurrency:
       group: ci-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - uses: actions/checkout@v4
+      # depth 2: turbo can compare against the parent commit
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       # fails unless every app's package.json has the same valid semver version
       - name: Version
         run: node version.mjs
-      - uses: actions/setup-node@v4
+      # turbo's local cache (.turbo/cache) carried between runs: the newest run's cache is restored
+      - name: Cache turbo
+        uses: actions/cache@v6
         with:
-          node-version: '22'
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
       - run: npm clean-install --no-audit --no-fund
       - name: Lint
         run: npm run lint
