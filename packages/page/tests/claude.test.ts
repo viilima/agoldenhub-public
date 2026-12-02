@@ -136,7 +136,7 @@ describe('AGC.ask', () => {
 	});
 
 	test('reads text and tool_use blocks; unknown or malformed blocks are "other"', async () => {
-		respond(200, {
+		const body = {
 			content: [
 				{ type: 'text', text: 'hi' },
 				{ type: 'tool_use', input: { a: 1 } },
@@ -145,8 +145,10 @@ describe('AGC.ask', () => {
 				{ type: 'thinking' },
 				null
 			]
-		});
+		};
+		respond(200, body);
 		expect(await AGC.ask('app', {})).toEqual({
+			raw: body,
 			content: [
 				{ type: 'text', text: 'hi' },
 				{ type: 'tool_use', input: { a: 1 } },
@@ -160,7 +162,7 @@ describe('AGC.ask', () => {
 
 	test('an OK answer that is not JSON has no content', async () => {
 		respond(200, 'not json');
-		expect(await AGC.ask('app', {})).toEqual({ content: [] });
+		expect(await AGC.ask('app', {})).toEqual({ content: [], raw: null });
 	});
 
 	test('no connection', async () => {
@@ -203,6 +205,15 @@ describe('a transport of the app’s own (its host sends the request)', () => {
 			body: JSON.stringify({ model: 'm' }),
 			headers: expect.objectContaining({ 'x-api-key': 'sk-host' }) as Record<string, string>
 		});
+	});
+
+	test('the answer as it came is kept, for what the blocks leave out (citations, a paused turn)', async () => {
+		const body = {
+			stop_reason: 'pause_turn',
+			content: [{ type: 'text', text: 'x', citations: [{ url: 'https://a.example/' }] }]
+		};
+		const viaHost = claude({ key, transport: () => Promise.resolve({ status: 200, body }) });
+		expect((await viaHost.ask('app', {})).raw).toBe(body);
 	});
 
 	test('a transport that fails: no connection', async () => {

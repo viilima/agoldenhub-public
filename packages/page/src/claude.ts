@@ -48,6 +48,9 @@ type ContentBlock =
 /** the part of a Messages API answer that is used here */
 export interface ClaudeAnswer {
 	content: ContentBlock[];
+	/** the answer as it came (unchecked): for what the blocks above leave out (citations, stop_reason, handing a paused
+	 * turn's content back) */
+	raw?: unknown;
 }
 
 function parseBlock(raw: unknown): ContentBlock {
@@ -162,7 +165,7 @@ export function claude({ key, transport = fetchTransport }: ClaudeOptions): Clau
 			throw new Error('Claude is busy right now. Try again in a minute.');
 		if (status < 200 || status > 299)
 			throw new Error(errorReason(answer) || `Claude couldn't answer (${status}).`);
-		return parseAnswer(answer);
+		return { ...parseAnswer(answer), raw: answer };
 	}
 
 	return { ready, ask, text, tool, md };
