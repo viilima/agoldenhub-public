@@ -69,7 +69,7 @@ Bump it in the change that should be released: PATCH for fixes, MINOR for new fe
 
 Two workflows: one checks, the other releases.
 
-[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node version.mjs` (fails on a bad version), turbo's `.turbo` cache restored with `actions/cache` (key `<os>-turbo-<sha>`, falls back to the newest), npm's download cache via `setup-node`, `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node version.mjs` (fails on a bad version), turbo's remote cache on Vercel signed in by OIDC ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), npm's download cache via `setup-node`, `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
 
 [.github/workflows/build.yml](../../../.github/workflows/build.yml) (**Build apps**) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
 
@@ -77,7 +77,7 @@ Two workflows: one checks, the other releases.
 
 **Job `build`** (windows-latest):
 
-1. Node 22, `npm clean-install`, `npx turbo run build`.
+1. Node 26, `npm clean-install`, `npx turbo run build`.
 2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), or a one-off key with a warning (such an APK can't update an earlier install).
 3. `npm run apk` → `aGoldenHub.apk`.
 4. Writes `apps/app-store/windows/update-config.json`, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
