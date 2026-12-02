@@ -5,7 +5,7 @@ import UpdatesCard from '../src/UpdatesCard.svelte';
 import { updatesTexts } from '../src/updates-texts.js';
 import { text } from './snippets.js';
 
-const texts = updatesTexts(false);
+const texts = updatesTexts();
 
 function show(extra: Partial<{ onforce: () => string | Promise<string>; heading: boolean }> = {}) {
 	const props = {
@@ -22,7 +22,7 @@ function show(extra: Partial<{ onforce: () => string | Promise<string>; heading:
 }
 
 test('English and French have the same words', () => {
-	expect(Object.keys(updatesTexts(true)).sort()).toEqual(Object.keys(texts).sort());
+	expect(Object.keys(updatesTexts('fr')).sort()).toEqual(Object.keys(texts).sort());
 });
 
 test('heading, version and the install-right-away switch', async () => {

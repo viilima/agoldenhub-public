@@ -22,6 +22,7 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
+		"@agoldenhub/i18n": "*",
 		"@agoldenhub/page": "*",
 		"@agoldenhub/types": "*"
 	},

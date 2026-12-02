@@ -1,5 +1,6 @@
 // The first-run "Start setup" while it is on screen: which step shows, and what opening and closing it does to the rest
 // of the page. The app passes in its steps (its Settings cards), where "done" is kept, and its Back key.
+import { hasLanguageChoice, markLanguageAsked } from '@agoldenhub/i18n';
 import { markSetupDone } from '@agoldenhub/page';
 import type { Component } from 'svelte';
 
@@ -26,19 +27,51 @@ export interface WalkthroughOptions {
 	onBack?: (handler: () => boolean) => () => void;
 	/** true once it is known that the steps that wait (`ready` false) will get nothing to show (no host to answer) */
 	noAnswer?: () => boolean;
+	/** a first screen with the language list, before the welcome (only when there is more than one language) */
+	language?: boolean;
+}
+
+/** sessionStorage: '1' while the page reloads in the language picked on the setup's first screen */
+const RESUME_KEY = 'ag-setup-lang';
+
+function takeResume(): boolean {
+	try {
+		const resume = sessionStorage.getItem(RESUME_KEY) === '1';
+		sessionStorage.removeItem(RESUME_KEY);
+		return resume;
+	} catch {
+		return false;
+	}
 }
 
 export class Walkthrough {
 	isOpen = $state(false);
-	/** the groups of settings; around them, the welcome screen and the last one */
+	/** the groups of settings; around them, the welcome screen and the last one (and the language list first) */
 	steps = $state.raw<SetupStep[]>([]);
 	index = $state(0);
-	count = $derived(this.steps.length + 2);
+	/** the screens before the welcome: the language list, or none */
+	readonly lead: 0 | 1;
 	isFirst = $derived(this.index === 0);
-	isLast = $derived(this.index === this.count - 1);
-	/** the settings group on screen; undefined on the welcome and last screens */
-	step = $derived<SetupStep | undefined>(this.steps[this.index - 1]);
 	readonly doneKey: string;
+
+	/** every screen: the language list (or not), the welcome, the groups of settings, the last one */
+	get count(): number {
+		return this.steps.length + 2 + this.lead;
+	}
+	get isLast(): boolean {
+		return this.index === this.count - 1;
+	}
+	/** the language list is on screen */
+	get isLanguage(): boolean {
+		return this.lead === 1 && this.index === 0;
+	}
+	get isWelcome(): boolean {
+		return this.index === this.lead;
+	}
+	/** the settings group on screen; undefined on the language, welcome and last screens */
+	get step(): SetupStep | undefined {
+		return this.steps[this.index - 1 - this.lead];
+	}
 
 	#options: WalkthroughOptions;
 	#stopBack: (() => void) | undefined;
@@ -47,6 +80,7 @@ export class Walkthrough {
 	constructor(options: WalkthroughOptions) {
 		this.#options = options;
 		this.doneKey = options.doneKey;
+		this.lead = options.language && hasLanguageChoice ? 1 : 0;
 	}
 
 	/** every step has something to show, or it is known that some never will (read in an effect: it follows both) */
@@ -61,7 +95,9 @@ export class Walkthrough {
 	start({ afterClose }: { afterClose?: () => void } = {}): boolean {
 		if (this.isOpen) return true;
 		this.steps = this.#options.steps.filter((step) => !step.ready || step.ready());
-		this.index = 0;
+		// back from a reload into the language picked on the first screen: carry on at the welcome
+		this.index = takeResume() ? this.lead : 0;
+		if (this.lead === 1) markLanguageAsked();
 		this.#afterClose = afterClose;
 		this.isOpen = true; // the page shows SetupScreen
 
@@ -81,6 +117,13 @@ export class Walkthrough {
 
 	back(): void {
 		if (!this.isFirst) this.index -= 1;
+	}
+
+	/** The language picked on the first screen reloads the page: the setup comes back at the welcome. */
+	resumeAfterReload(): void {
+		try {
+			sessionStorage.setItem(RESUME_KEY, '1');
+		} catch {}
 	}
 
 	close(): void {

@@ -1,49 +1,28 @@
-// The words of the start setup and of its Settings card (the app picks the language).
-const FRENCH = {
-	title: 'Configuration de départ',
-	runAgain: 'Refaire la configuration de départ',
-	runAgainWhy: 'Passe en revue tous les réglages, un groupe à la fois.',
-	skip: 'Passer la configuration',
-	back: 'Retour',
-	next: 'Suivant',
-	done: 'Terminer',
-	welcome: 'Bienvenue dans ',
-	updated:
-		"Si vous venez de mettre l'app à jour, vos réglages sont gardés tels quels : ces écrans les montrent comme ils sont maintenant.",
-	hello:
-		"Quelques écrans passent en revue tous les réglages, un groupe à la fois. Changez ce que vous voulez, ou laissez tout comme c'est : rien ne change si vous ne le changez pas.",
-	again:
-		'Vous pourrez refaire cette configuration en tout temps : Réglages → Configuration de départ.',
-	step: 'Étape ',
-	of: ' sur ',
-	allSet: 'Tout est prêt',
-	allSetWhy: 'Vos choix sont enregistrés. Tout se change plus tard dans Réglages.',
-	start: 'Commencer',
-	general: 'Général'
-};
+// The words of the start setup and of its Settings card (@agoldenhub/i18n messages `setup_*`).
+import { type Locale, m } from '@agoldenhub/i18n';
 
-const ENGLISH = {
-	title: 'Start setup',
-	runAgain: 'Run the start setup again',
-	runAgainWhy: 'Goes through every setting again, one group at a time.',
-	skip: 'Skip the start setup',
-	back: 'Back',
-	next: 'Next',
-	done: 'Done',
-	welcome: 'Welcome to ',
-	updated:
-		'If you just updated from an older version, your settings are kept as they are: these screens show them as they are now.',
-	hello:
-		'A few screens go through every setting, one group at a time. Change what you want, or leave everything as it is: nothing changes unless you change it.',
-	again: 'You can run this again any time: Settings → Start setup.',
-	step: 'Step ',
-	of: ' of ',
-	allSet: 'All set',
-	allSetWhy: 'Your choices are saved. Everything can be changed later in Settings.',
-	start: 'Start',
-	general: 'General'
-};
+/** the words in the language on screen, or in `locale` */
+export function setupTexts(locale?: Locale) {
+	const options = locale ? { locale } : {};
+	return {
+		title: m.setup_title({}, options),
+		runAgain: m.setup_runAgain({}, options),
+		runAgainWhy: m.setup_runAgainWhy({}, options),
+		skip: m.setup_skip({}, options),
+		back: m.setup_back({}, options),
+		next: m.setup_next({}, options),
+		done: m.setup_done({}, options),
+		welcome: m.setup_welcome({}, options),
+		updated: m.setup_updated({}, options),
+		hello: m.setup_hello({}, options),
+		again: m.setup_again({}, options),
+		step: m.setup_step({}, options),
+		of: m.setup_of({}, options),
+		allSet: m.setup_allSet({}, options),
+		allSetWhy: m.setup_allSetWhy({}, options),
+		start: m.setup_start({}, options),
+		general: m.setup_general({}, options)
+	};
+}
 
-export type SetupTexts = typeof ENGLISH;
-
-export const setupTexts = (french: boolean): SetupTexts => (french ? FRENCH : ENGLISH);
+export type SetupTexts = ReturnType<typeof setupTexts>;

@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The Settings tab: speakers and Claude, display (with the desktop app's window rows), aGoldenHub, the Danger zone
+	// The Settings tab: the language, speakers and Claude, display (with the desktop app's window rows), aGoldenHub, the Danger zone
 	// and updates, the start setup.
 	import { findDangerBridge } from '@agoldenhub/page';
 	import { hasHost } from '#lib/bridge.js';
@@ -7,6 +7,7 @@
 		Card,
 		DangerZone,
 		DisplayCard,
+		LanguageCard,
 		SetupCard,
 		TrayRows,
 		dangerTexts,
@@ -16,17 +17,18 @@
 	import { HubCard } from '#lib/components/hub/index.js';
 	import { SpeakerSettings } from '#lib/components/speakers/index.js';
 	import { UpdatesSettings } from '#lib/components/updates/index.js';
-	import { isFrench, tabs } from '#lib/state/index.js';
+	import { tabs } from '#lib/state/index.js';
 
 	// both hosts put their bridge on window before the page's scripts run
 	const dangerBridge = findDangerBridge(window);
-	const dangerWords = dangerTexts(isFrench);
+	const dangerWords = dangerTexts();
 </script>
 
 <div class="tab" hidden={tabs.current !== 'set'}>
+	<LanguageCard />
 	<SpeakerSettings />
 	<DisplayCard>
-		<TrayRows trayOpt={window.trayOpt} texts={trayTexts(isFrench)} />
+		<TrayRows trayOpt={window.trayOpt} texts={trayTexts()} />
 	</DisplayCard>
 	<HubCard />
 	<Card>

@@ -83,9 +83,9 @@ test('French words when asked', async () => {
 	const testing = await import('@testing-library/svelte');
 	cleanup = testing.cleanup;
 	const { default: TrayRows } = await import('../src/TrayRows.svelte');
-	testing.render(TrayRows, { trayOpt, texts: trayTexts(true) });
+	testing.render(TrayRows, { trayOpt, texts: trayTexts('fr') });
 	await vi.waitFor(() => {
 		expect(testing.screen.getByText('Demander avant de quitter')).toBeInTheDocument();
 	});
-	expect(Object.keys(trayTexts(true))).toEqual(Object.keys(trayTexts(false)));
+	expect(Object.keys(trayTexts('fr'))).toEqual(Object.keys(trayTexts()));
 });

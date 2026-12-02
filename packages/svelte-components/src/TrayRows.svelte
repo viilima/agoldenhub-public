@@ -52,7 +52,7 @@
 		onchange?: () => void;
 	}
 
-	let { trayOpt, texts = trayTexts(false), onchange }: Props = $props();
+	let { trayOpt, texts = trayTexts(), onchange }: Props = $props();
 
 	onMount(() => {
 		if (trayOpt) void read(trayOpt);

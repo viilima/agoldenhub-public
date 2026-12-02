@@ -15,7 +15,7 @@ Everything aGoldenNoise keeps is one JSON object in `localStorage` under `agn.s`
 | `spk`, `spkOn`, `spkKeep`, `spkLock`, `spkModel`, `safeBass` | my speakers and their settings                                                                              | [speakers/saved.ts](../src/lib/components/speakers/saved.ts) |
 | `spkKey`                                                     | only in a plain browser, or left by an older version: handed to the host's vault (`agn.spkKey`) and removed | [speakers/key.ts](../src/lib/components/speakers/key.ts)     |
 
-Other keys, shared by every aGolden app (@agoldenhub/page): `agolden-theme`, `agolden-textsize`, `ag-setup-done`, `ag-upd-now`, `ag-autocheck`, `ag-hubbar`.
+Other keys, shared by every aGolden app (@agoldenhub/page): `agolden-theme`, `agolden-textsize`, `ag-setup-done`, `ag-upd-now`, `ag-autocheck`, `ag-hubbar`. The language ([@agoldenhub/i18n](../../../../packages/i18n/README.md#which-language-shows), Settings → Language and the start setup's first screen): `ag-lang` (the picked language; missing: the system's), `ag-lang-asked` (the released key: the setup showed the list), `ag-lang-open` (the released key: the Language card left open).
 
 ## Modules
 

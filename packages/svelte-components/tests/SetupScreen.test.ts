@@ -7,7 +7,7 @@ import { setupTexts } from '../src/setup-texts.js';
 import { Walkthrough } from '../src/walkthrough.svelte.js';
 import { STEPS, answer } from './setup-steps.svelte.js';
 
-const texts = setupTexts(false);
+const texts = setupTexts();
 let walkthrough: Walkthrough;
 
 beforeEach(() => {
@@ -52,4 +52,43 @@ test('the Settings card starts it again, and is put away while it is up', async 
 	await userEvent.click(screen.getByRole('button', { name: 'Run the start setup again' }));
 	expect(walkthrough.isOpen).toBe(true);
 	expect(container.querySelector('.card')).not.toBeVisible();
+});
+
+test('an app that asks for it gets the language list first, before the welcome', async () => {
+	walkthrough = new Walkthrough({ doneKey: 'test-setup-done', steps: STEPS, language: true });
+	walkthrough.start();
+	render(SetupScreen, { props: { walkthrough, texts, reload: () => {} } });
+	expect(screen.getByRole('heading', { name: 'Language' })).toBeInTheDocument();
+	expect(screen.getByRole('radiogroup', { name: 'Language' })).toBeInTheDocument();
+	expect(screen.getByText('Step 1 of 6')).toBeInTheDocument();
+	expect(localStorage.getItem('ag-lang-asked')).toBe('1');
+	await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+	expect(screen.getByRole('heading', { name: 'Welcome to aGoldenTest' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
+});
+
+test('after picking another language the page reloads, and the setup carries on at the welcome', async () => {
+	walkthrough = new Walkthrough({ doneKey: 'test-setup-done', steps: STEPS, language: true });
+	walkthrough.start();
+	let reloaded = false;
+	render(SetupScreen, {
+		props: {
+			walkthrough,
+			texts,
+			reload: () => {
+				reloaded = true;
+			}
+		}
+	});
+	await userEvent.click(screen.getByRole('radio', { name: 'Français' }));
+	expect(reloaded).toBe(true);
+	expect(localStorage.getItem('ag-lang')).toBe('fr');
+	// the reloaded page opens it again
+	walkthrough.close();
+	const again = new Walkthrough({ doneKey: 'test-setup-done', steps: STEPS, language: true });
+	again.start();
+	expect(again.isWelcome).toBe(true);
+	expect(again.index).toBe(1);
+	again.close();
+	sessionStorage.clear();
 });

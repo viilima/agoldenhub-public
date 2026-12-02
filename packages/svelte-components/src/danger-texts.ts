@@ -1,46 +1,25 @@
-// The Danger zone's words, in English and French (the app picks the language). They say "the app", never its name.
-const ENGLISH = {
-	heading: 'Danger zone',
-	show: 'Show',
-	hide: 'Hide',
-	why: 'Reset the app or uninstall it without anything else installed. Press a button 3 times, then the app asks once more.',
-	reset: 'Reset the app',
-	resetWhy:
-		'Every setting goes back to how it was on the first start, and what the app keeps (sign-ins, lists, history) is deleted. Files you saved stay.',
-	uninstall: 'Uninstall',
-	uninstallWhy:
-		'Closes the app and deletes it from this device. Its settings stay in case you install it again. Files you saved stay.',
-	uninstallAll: 'Uninstall and delete its settings',
-	uninstallAllWhy: 'Like Uninstall, and its settings folder is deleted too. Files you saved stay.',
-	uninstallAndroid: 'Uninstall',
-	uninstallAndroidWhy:
-		'Android asks you to confirm, then removes the app and what it keeps. Files you saved (Documents or the folder you picked) stay.',
-	pressMore: (count: number) => `Press ${count} more time${count === 1 ? '' : 's'}`,
-	failed: "That didn't work: "
-};
+// The Danger zone's words (@agoldenhub/i18n messages `danger_*`). They say "the app", never its name.
+import { type Locale, m } from '@agoldenhub/i18n';
 
-const FRENCH = {
-	heading: 'Zone de danger',
-	show: 'Afficher',
-	hide: 'Masquer',
-	why: "Pour remettre l'app à zéro ou la désinstaller sans autre programme. Chaque bouton s'appuie 3 fois, puis l'app demande encore une fois.",
-	reset: "Réinitialiser l'app",
-	resetWhy:
-		"Remet tous les réglages comme au premier démarrage et efface ce que l'app garde (connexions, listes, historique). Vos fichiers enregistrés restent.",
-	uninstall: 'Désinstaller',
-	uninstallWhy:
-		"Ferme l'app et la supprime de cet appareil. Vos réglages restent au cas où vous la réinstallez. Vos fichiers enregistrés restent.",
-	uninstallAll: 'Désinstaller et effacer ses réglages',
-	uninstallAllWhy:
-		'Comme Désinstaller, et efface aussi son dossier de réglages. Vos fichiers enregistrés restent.',
-	uninstallAndroid: 'Désinstaller',
-	uninstallAndroidWhy:
-		"Android demande de confirmer, puis supprime l'app et ce qu'elle garde. Vos fichiers enregistrés (Documents ou le dossier choisi) restent.",
-	pressMore: (count: number) =>
-		count === 1 ? 'Appuyez encore 1 fois' : `Appuyez encore ${count} fois`,
-	failed: "Ça n'a pas marché : "
-};
+/** the words in the language on screen, or in `locale` */
+export function dangerTexts(locale?: Locale) {
+	const options = locale ? { locale } : {};
+	return {
+		heading: m.danger_heading({}, options),
+		show: m.danger_show({}, options),
+		hide: m.danger_hide({}, options),
+		why: m.danger_why({}, options),
+		reset: m.danger_reset({}, options),
+		resetWhy: m.danger_resetWhy({}, options),
+		uninstall: m.danger_uninstall({}, options),
+		uninstallWhy: m.danger_uninstallWhy({}, options),
+		uninstallAll: m.danger_uninstallAll({}, options),
+		uninstallAllWhy: m.danger_uninstallAllWhy({}, options),
+		uninstallAndroid: m.danger_uninstallAndroid({}, options),
+		uninstallAndroidWhy: m.danger_uninstallAndroidWhy({}, options),
+		failed: m.danger_failed({}, options),
+		pressMore: (count: number) => m.danger_pressMore({ count }, options)
+	};
+}
 
-export type DangerTexts = typeof ENGLISH;
-
-export const dangerTexts = (french: boolean): DangerTexts => (french ? FRENCH : ENGLISH);
+export type DangerTexts = ReturnType<typeof dangerTexts>;
