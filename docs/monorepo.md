@@ -45,7 +45,7 @@ A workspace without a script for a task is skipped for it (for example `svelte-c
 Two ways to run the tests, following Turborepo's [hybrid approach](https://turborepo.dev/docs/guides/tools/vitest#hybrid-approach):
 
 - `npm run test` (once) and `npm run test:watch` (watch mode): one Vitest process at the root runs every workspace's tests as a [Vitest project](https://vitest.dev/guide/projects), with one report. [vitest.config.mjs](../vitest.config.mjs) lists each workspace's own `vitest.config.ts`, so a workspace's settings stay in its own config. Each project is named after its package: `npm run test -- -- --project @agoldenhub/desktop` (or `npx vitest run --project …` once `types` is built).
-- `npm run test:workspaces` (`turbo run test`): turbo runs each workspace's own `test` script. It is cached per workspace, so a change only re-runs the workspaces it touches. CI and the pre-commit hook use this.
+- `npm run test:workspaces` (`turbo run test`): turbo runs each workspace's own `test` script. It is cached per workspace, so a change only re-runs the workspaces it touches. CI uses this.
 
 The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`) so `@agoldenhub/types` is built and `svelte-kit sync` has run first. A root task's inputs are the whole repository, so `//#vitest:run` misses the cache on any change. A new workspace with a `vitest.config.ts` under `apps/*/*` or `packages/*` is picked up without changing the root config.
 
@@ -53,9 +53,11 @@ The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`
 
 [.githooks/pre-commit](../.githooks/pre-commit) runs before every commit:
 
-1. `prettier --check` on the staged files (their working-tree content; files Prettier doesn't know are skipped). Fix with `npm run format`.
-2. `turbo run lint typecheck test --affected`: the workspaces changed since `main`, cached, failing tasks' logs only.
-3. `tsc -p tsconfig.json` for the root `*.mjs` files.
+1. Prettier on the staged files. A file staged whole is formatted and staged again, so the commit holds the formatted text. A file only partly staged is checked, not written (staging it again would add the hunks left out on purpose): if it isn't formatted, the commit stops; run `npm run format` and stage it again. Files Prettier doesn't know are skipped.
+2. `tsc -p tsconfig.json` for the root `*.mjs` files.
+3. `npm run test` (`turbo run vitest:run`): every workspace's tests in one Vitest run, after `@agoldenhub/types` is built and every page's `svelte-kit sync` has run (a plain `npx vitest run` fails after an `npm install` until the pages are synced: `$app/tsconfig` not found).
+
+Lint and typecheck of the workspaces are left to CI and to `npm run lint` / `npm run typecheck` before you push.
 
 `npm install` turns it on: the root `prepare` script sets `git config core.hooksPath .githooks` (shared by all worktrees of the clone). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
 
