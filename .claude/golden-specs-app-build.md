@@ -27,26 +27,30 @@ Status: in progress · Working tree: clean
 ## Features (what it is — what it saves — host calls)
 
 - [x] report (example feature: components/report/): scan, four levels, cards, maker links, Minimal + Copy, browser preview — `agoldenspecs:level` — `scan`, `info`
-- [ ] exports: Save as JPEG + TXT, Quick summary picture, open / show / share / folder, auto-save when the hardware changed — `autoSave`, `savedPrint` — `saveFile`, `openFile`, `showFile`, `shareFile`, `openFolder`
-- [ ] explain: ✨ Explain it with the user's Claude key — vault `agc.key` (old plain `localStorage['agc.key']` moved once) — `vaultGet/Set`, `httpPost`
-- [ ] save folder card: Where files are saved, Change…, Use the default — `savedir.json` (host) — `saveDir*`
-- [ ] frame: update line, tabs, Settings (Claude, Reports, Display + tray rows, save folder, hub bar card, Danger zone, Updates, Start setup), pull to check (Android) — `ag-*` — `updateCheck/Install`, `trayOpt`, `AGDanger`
-- [ ] desktop host: `apps/golden-specs/desktop` (collector on systeminformation, save, save folder, vault, httpPost, updates) — skeleton parked, see helper B
-- [ ] Android host (helper done, branch app/golden-specs-android d425564: debug APK builds, never run on a device; review + merge): Java collector (root readings), save / SAF folder, share, vault, httpPost, updates, Danger
+- [ ] (with helper, branch app/golden-specs-exports) exports: Save as JPEG + TXT, Quick summary picture, open / show / share / folder, auto-save when the hardware changed — `autoSave`, `savedPrint` — `saveFile`, `openFile`, `showFile`, `shareFile`, `openFolder`
+- [ ] (with helper, branch app/golden-specs-explain) explain: ✨ Explain it with the user's Claude key — vault `agc.key` (old plain `localStorage['agc.key']` moved once) — `vaultGet/Set`, `httpPost`
+- [ ] (with helper, branch app/golden-specs-explain) save folder card: Where files are saved, Change…, Use the default — `savedir.json` (host) — `saveDir*`
+- [x] frame: update line, tabs, Settings (Claude, Reports, Display + tray rows, save folder, hub bar card, Danger zone, Updates, Start setup), pull to check (Android) — `ag-*` — `updateCheck/Install`, `trayOpt`, `AGDanger`
+- [x] desktop host: `apps/golden-specs/desktop` (merged 860c499; 87 tests; collector run on this Linux PC; Electron window not opened: first run would move the real ~/.config/aGoldenSpecs)
+- [x] Android host (merged f231503; debug APK builds; never run on a device: emulator stayed offline): Java collector (root readings), save / SAF folder, share, vault, httpPost, updates, Danger
 
 ## Shared work
 
 - [x] desktop-kit: httpPost, githubHeaders, updater moved from aGoldenNoise (c9d4f34)
 - [x] page: hostKeyStore + hostTransport moved from aGoldenNoise (9a03786)
-- [ ] page-parts: self-update line + card — helper on branch app/golden-specs-updates (review, then merge in)
+- [x] page-parts: SelfUpdates, UpdateLine, UpdatesSettings moved from aGoldenNoise (8418501)
 - Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), `@agoldenhub/electron` vs `desktop-kit`, aGoldenNoise's own hub bar vs page-parts', Android classes copied per app (Danger, Vault, Updates)
+
+## Open questions for the user
+
+- aGoldenHub's uninstall reads `<appData>/<App>/savedir.json`, but apps that moved to ~/aGolden keep it in `~/aGolden/<App>/Settings/`: fix the hub (packages/desktop/src/actions/calls.ts:194)? Changes the shipped hub.
+- `.config/git-hooks/pre-commit` is not executable here, so the hook never runs (checks run by hand).
+- Maybe later: desktop `core/savedir.ts` + `core/files.ts` are app-free, candidates for desktop-kit when a second app saves files.
 
 ## Not verified / known gaps
 
 - Section titles come from the collectors in English (as released); the page frame is English + French
 
-Helper branches to review and merge into app/golden-specs: app/golden-specs-android, app/golden-specs-desktop, app/golden-specs-updates (each its own worktree in .worktrees/).
-Next for the lead: review/merge helper branches; brief helpers for exports, explain, save-folder card; then the frame.
-Open for host-bridge.md (from the Android helper): `moved` is a count; no error code for a failed scan (rejects with the message). Android dropped the FileProvider (updates install via PackageInstaller).
+Next for the lead: review/merge exports + explain branches, wire them (ReportPanel actions snippet, Settings cards, afterScan), then Phases 7-11.
 
-Last gates: 9a03786, page + all dependents lint/typecheck/test green
+Last gates: page workspace lint/typecheck/test green after the frame; desktop-kit and dependents green after 86ece71

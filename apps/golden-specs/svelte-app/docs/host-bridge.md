@@ -36,7 +36,7 @@ In a plain browser (`npm run dev`) there is no host: the page shows a small prev
 | `updateCheck`   | `{}`                                                        | `{ available, latest?, current }`                                                                                                                       |    ✓    |    ✓    |
 | `updateInstall` | `{}`                                                        | `{}`; progress through `updateProgress`                                                                                                                 |    ✓    |    ✓    |
 
-A failed `scan` rejects with the collector's own message, shown as is. Error codes the page explains: `write` (the file couldn't be written), `not-allowed` (a path outside the save folder), `picker`, `network`, `permission`, `not-portable`, `no-asset`, `no-token`, `http-<status>`.
+A failed `scan` rejects with the collector's own message, shown as is. Error codes the page explains: `write` (the file couldn't be written), `open` (the system couldn't open a saved file), `not-allowed` (a path outside the save folder), `picker`, `network`, `permission`, `not-portable`, `no-asset`, `no-token`, `http-<status>`.
 
 The Claude key is kept under the released app's name `agc.key` (vault). Why `httpPost`: the page opens from disk and can't always reach the Claude API itself; the host sends the request, and only to `api.anthropic.com`.
 
