@@ -2,6 +2,27 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 1.9
+
+- **Changed: everything the app keeps is in one folder,** `C:\Users\<you>\aGolden\aGoldenHub` (Linux `~/aGolden/aGoldenHub`): `Settings`, `Files` and, if it needs one, its helper program in `bin` (checked against its SHA-256 before every start). Your settings are moved there once from `%APPDATA%\aGoldenHub` (Linux `~/.config/aGoldenHub`); the old folder is removed only after the copy is checked.
+- **Changed:** the .exe and the AppImage run from any folder, and you can move them any time; the app never moves itself.
+- **Changed: your Claude API key is kept encrypted** (Windows: DPAPI; Linux: the system keyring, or only while the app runs if there's none; Android: the Android Keystore). One kept in plain text by an earlier version is encrypted the first time it's read.
+- **Changed: Danger zone.** **Uninstall** now also removes the app's settings, and **keeps your saved files** unless you tick **Also delete my saved files (N files, X MB)** (unticked). **Reset the app** empties only its settings. A folder you picked yourself always stays.
+- **Changed:** every pop-up is the app's own, in its look. A command window (while an update installs, or for Reset / Uninstall) is announced first by a pop-up saying what it does.
+- **Changed: Settings** is one panel with a card per group; each group's title folds it (remembered on this device).
+- **Fixed:** opening the app right after closing it no longer says it's already open: it waits a few seconds and opens.
+- **New: Install asks where** the app goes: by default `C:\Users\<you>\aGolden\<app>`, or **Choose another folder…**, with an unticked box *Put a shortcut on my desktop* (your last choice is remembered).
+- **New: Move to its own folder** for an app whose .exe sits somewhere else, and for aGoldenHub itself: only when you press it and say yes in a pop-up that shows **From** and **To**; its shortcuts and "start with Windows" follow.
+- **Changed:** installing or updating another app starts no command window: aGoldenHub copies the new .exe itself. Only updating aGoldenHub itself shows one, announced first.
+- **Changed:** [aGoldenDiagnose](https://github.com/SirGoldenTaco/agoldendiagnose-app) is one .exe like the others (no zip).
+- **Changed:** opening an app says **aGoldenX is opening!** (already running: brought to the front, **aGoldenX is open**); [aGoldenTimer](https://github.com/SirGoldenTaco/agoldentimer-public) now comes to the front on a second launch too.
+- **Changed:** in the List view every card's buttons are laid out the same; Settings starts with a titled General card, with Updates and the Danger zone last.
+- **Fixed:** an uninstalled app no longer shows the Admin mark: uninstalling clears *Run as administrator*, and a new install starts without it.
+- **Fixed:** saving or removing your Claude key shows or hides the **What's new** buttons at once.
+- **Changed:** uninstalling an app from aGoldenHub removes it with its settings (and its helper programs, shortcuts and "start with Windows" entry), and keeps its saved files unless you tick **Also delete my saved files (N files, X MB)** (unticked; shown only when there are saved files). A folder you picked always stays.
+
+No new internet connections, and every setting stays off.
+
 ## 1.8
 
 - **Fixed (privacy):** with **Sort my apps by how much I use them** off, earlier versions still saved, on this computer only, when you opened an app from aGoldenHub and how many times. Nothing was ever sent anywhere. 1.8 no longer notes anything with the switch off, and deletes what earlier versions noted as soon as it starts (and whenever you turn the switch off). Versions 1.5 to 1.7 are removed from GitHub; please update to 1.8.
@@ -10,7 +31,7 @@ Newest first. Each release on GitHub also lists the files changed since the one 
 - **New: feedback when opening an app.** Its tile or button pulses gold and says **Starting…** until it's running, then **aGoldenX is open**; if it doesn't start within 15 seconds, or you press No in Windows' prompt, it says so.
 - **Tiles at the top:** running apps first, then the most recently used, then the rest. With usage sorting off, "recently used" only comes from what this computer already shows (each app's own window-position file date, only read) and the apps opened since aGoldenHub started (kept in memory, not saved).
 - **Changed: where new apps go (Windows):** `C:\Users\<you>\aGolden\<app>`, with each app's files in `<app>\Files`, so each account on a shared PC has its own. **Settings → Install new apps in** picks another folder. Apps already installed elsewhere stay and are updated there. **Open folder** and **Files** buttons on installed apps. Uninstalling never deletes an app's **Files** folder.
-- **First start:** a line says _Press Check for updates to see what you can install_; nothing is asked from GitHub by itself.
+- **First start:** a line says *Press Check for updates to see what you can install*; nothing is asked from GitHub by itself.
 
 No new internet connections.
 
@@ -43,7 +64,7 @@ No new internet connections.
 
 ## 1.3 (taken down: closed with an error on Windows; replaced by 1.4)
 
-- **New: Linux (64-bit).** Download `aGoldenHub.AppImage` from the release, make it runnable and open it; nothing to install, no administrator rights. Built by GitHub on its own Linux machine, with its SHA-256, a build attestation and a VirusTotal scan on the release page, like the Windows and Android files. On Linux it installs the apps into `~/Applications`; _Add apps to the app menu_ and _Start when I sign in_ are optional (off).
+- **New: Linux (64-bit).** Download `aGoldenHub.AppImage` from the release, make it runnable and open it; nothing to install, no administrator rights. Built by GitHub on its own Linux machine, with its SHA-256, a build attestation and a VirusTotal scan on the release page, like the Windows and Android files. On Linux it installs the apps into `~/Applications`; *Add apps to the app menu* and *Start when I sign in* are optional (off).
 - **Every download is checked:** before an app is installed or updated, its SHA-256 must match the one GitHub lists for that release; if it doesn't, nothing is installed.
 - **[aGoldenDiagnose](https://github.com/SirGoldenTaco/agoldendiagnose-app) on Windows now installs from its zip** (`aGoldenDiagnose-windows.zip`, the app and its helper side by side) into `%LOCALAPPDATA%\Programs\aGoldenDiagnose`; its settings and reports aren't touched. On Linux it installs its `.AppImage`.
 - **New, off: Install right away when I press Check for updates** (Settings → Updates). On: a new version found by a check you start installs at once. Off (the default): the app only says what it found and waits for you to press Update. Update all / Later stays the default.

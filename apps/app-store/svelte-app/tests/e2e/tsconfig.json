@@ -1,9 +1,0 @@
-{
-	"extends": "@agoldenhub/tsconfig/node.json",
-	"compilerOptions": {
-		"lib": ["ES2024", "DOM"],
-		"types": ["node", "@wdio/globals/types", "@wdio/mocha-framework"],
-		"noEmit": true
-	},
-	"include": [".", "../data.ts", "../../wdio.conf.ts"]
-}
