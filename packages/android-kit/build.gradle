@@ -1,0 +1,14 @@
+// The aGolden Android kit: a library module each app's settings.gradle includes as ':kit' (README.md).
+// The Android Gradle Plugin's version is the including app's (its root build.gradle).
+plugins { id 'com.android.library' }
+
+// build output under the including app (apps/<app>/android/build/kit), so two apps never share one build folder
+layout.buildDirectory = new File(rootProject.projectDir, 'build/kit')
+
+android {
+    namespace 'com.agolden.kit'
+    compileSdk 34
+    // the lowest of the apps that use it (aGoldenTimer: Android 7); an app's own minSdk is never lowered by this
+    defaultConfig { minSdk 24 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing to merge: each app's own manifest declares the permissions the kit's classes need (README.md). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

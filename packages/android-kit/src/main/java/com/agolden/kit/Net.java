@@ -1,4 +1,4 @@
-package com.agolden.goldenspecs;
+package com.agolden.kit;
 
 import org.json.JSONObject;
 
@@ -11,18 +11,16 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 
-/* httpPost (host-bridge.md): "Explain it" asks Claude from here, because the page opens from the APK's assets and
- * can't always reach the API itself. Only https://api.anthropic.com/.
- * Copied unchanged (but this package line and this comment) from aGoldenNoise's Net.java
- * (apps/golden-noise/android/app/src/main/java/com/agolden/goldennoise/Net.java); cross-app copy, recorded debt.
- * The released aGoldenSpecs's Android code had no httpPost. */
-final class Net {
-    static final String CLAUDE = "https://api.anthropic.com/";
+/* httpPost (host-bridge.md): the page asks Claude from here (aGoldenNoise's speaker lookup, aGoldenSpecs's "Explain
+ * it"), because it opens from the APK's assets and can't always reach the API itself. Only https://api.anthropic.com/.
+ * Ported from the released aGoldenNoise's MainActivity.httpPost. */
+public final class Net {
+    public static final String CLAUDE = "https://api.anthropic.com/";
 
     private Net() { }
 
     /** POSTs `body` with `headers`; {status, body} whatever the status. "not-allowed" for any other address, "network" when it can't get there. */
-    static JSONObject postToClaude(String url, JSONObject headers, String body) throws Exception {
+    public static JSONObject postToClaude(String url, JSONObject headers, String body) throws Exception {
         if (url == null || !url.startsWith(CLAUDE)) throw new Exception("not-allowed");
         HttpURLConnection c = null;
         try {
@@ -48,7 +46,7 @@ final class Net {
     }
 
     /** All of a stream as UTF-8 text; closes it. */
-    static String readAll(InputStream in) throws IOException {
+    public static String readAll(InputStream in) throws IOException {
         try (InputStream i = in) {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             byte[] buf = new byte[16384];

@@ -1,4 +1,4 @@
-package com.agolden.goldennoise;
+package com.agolden.kit;
 
 import android.app.Activity;
 import android.app.PendingIntent;
@@ -22,14 +22,21 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.function.Consumer;
 
-/* updateCheck / updateInstall (host-bridge.md): the newest GitHub release of aGoldenNoise and its APK.
+/* updateCheck / updateInstall (host-bridge.md): the newest GitHub release of the app and its APK. What differs per app
+ * comes in through the constructor: the GitHub repository, the app's name (the APK asset is "<name>.apk", the
+ * User-Agent "<name>-Android", and it is named in one message), its version and the optional GitHub token (the app's
+ * own BuildConfig.VERSION_NAME and BuildConfig.UPDATE_TOKEN, not this library's).
  * Ported from the released aGoldenNoise's MainActivity (checkUpdate / installUpdate): the same release, asset name and
- * token handling. Changed: the APK goes to Android's PackageInstaller in a session, as aGoldenHub installs apps (twin:
- * apps/app-store/android/app/src/main/java/com/agolden/hub/MainActivity.java → install), instead of a cached file
- * opened through androidx's FileProvider, so this app needs no AndroidX library and no provider. */
-final class Updates {
-    private static final String RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldennoise-public/releases/latest";
-    private static final String APK_NAME = "aGoldenNoise.apk";
+ * token handling; the released aGoldenSpecs's was the same. Changed: the APK goes to Android's PackageInstaller in a
+ * session, as aGoldenHub installs apps (its own code: apps/app-store/android/app/src/main/java/com/agolden/hub/
+ * MainActivity.java → install), instead of a cached file opened through androidx's FileProvider, so the app needs no
+ * AndroidX library and no provider. The app's manifest holds INTERNET and REQUEST_INSTALL_PACKAGES. */
+public final class Updates {
+    private final String releases;
+    private final String apkName;
+    private final String appName;
+    private final String version;
+    private final String token;
 
     private final Activity a;
     private final Consumer<String> js;
@@ -39,7 +46,20 @@ final class Updates {
     /** the newest release's APK (its GitHub API address), from the last check */
     private volatile String apkUrl;
 
-    Updates(Activity a, Consumer<String> js, Consumer<String> toast) {
+    /**
+     * @param js      runs code in the page (progress: window.updateProgress)
+     * @param toast   shows a message (why an install failed)
+     * @param repo    the GitHub repository, "owner/name"
+     * @param appName the app's name: the release's APK is "<appName>.apk"
+     * @param version this copy's version (the app's BuildConfig.VERSION_NAME)
+     * @param token   a GitHub token for the check and download, "" for none (the app's BuildConfig.UPDATE_TOKEN)
+     */
+    public Updates(Activity a, Consumer<String> js, Consumer<String> toast, String repo, String appName, String version, String token) {
+        this.releases = "https://api.github.com/repos/" + repo + "/releases/latest";
+        this.apkName = appName + ".apk";
+        this.appName = appName;
+        this.version = version;
+        this.token = token == null ? "" : token;
         this.a = a;
         this.js = js;
         this.toast = toast;
@@ -47,11 +67,11 @@ final class Updates {
     }
 
     /** {available, latest, current}. Errors: "network", "http-<status>". */
-    JSONObject check() throws Exception {
-        String current = BuildConfig.VERSION_NAME;
+    public JSONObject check() throws Exception {
+        String current = version;
         HttpURLConnection c = null;
         try {
-            c = github(RELEASES, "application/vnd.github+json");
+            c = github(releases, "application/vnd.github+json");
             int code = c.getResponseCode();
             if (code != 200) throw new Exception("http-" + code);
             JSONObject rel = new JSONObject(Net.readAll(c.getInputStream()));
@@ -60,7 +80,7 @@ final class Updates {
             String url = null;
             for (int i = 0; assets != null && i < assets.length(); i++) {
                 JSONObject asset = assets.getJSONObject(i);
-                if (APK_NAME.equals(asset.optString("name"))) url = asset.optString("url");
+                if (apkName.equals(asset.optString("name"))) url = asset.optString("url");
             }
             apkUrl = url;          // kept even when it's this version: Force update reinstalls it
             JSONObject out = new JSONObject().put("available", url != null && cmp(latest, current) > 0).put("current", current);
@@ -75,7 +95,7 @@ final class Updates {
 
     /** Downloads the newest APK into an install session and commits it: Android asks to install. Errors: "permission",
      *  "no-asset", "network", "http-<status>", "write". Progress through window.updateProgress. */
-    JSONObject install() throws Exception {
+    public JSONObject install() throws Exception {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             a.runOnUiThread(() -> {
                 try { a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName()))); } catch (Exception ignored) { }
@@ -137,7 +157,7 @@ final class Updates {
     }
 
     /** Android's answer to an install: asks the user when it must, says why when it failed. Success replaces this app. */
-    void register() {
+    public void register() {
         receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent i) {
                 int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
@@ -150,7 +170,7 @@ final class Updates {
                 } else if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED) {
                     String why = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
                     toast.accept(why.contains("signatures") || why.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")
-                        ? "The update is signed with a different key than this copy. Uninstall aGoldenNoise, then install the new version."
+                        ? "The update is signed with a different key than this copy. Uninstall " + appName + ", then install the new version."
                         : "The update didn't install: " + why);
                 }
             }
@@ -159,25 +179,25 @@ final class Updates {
         if (Build.VERSION.SDK_INT >= 33) a.registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
         else a.registerReceiver(receiver, f);
     }
-    void unregister() {
+    public void unregister() {
         if (receiver != null) { try { a.unregisterReceiver(receiver); } catch (Exception ignored) { } receiver = null; }
     }
 
-    private static HttpURLConnection github(String url, String accept) throws IOException {
+    private HttpURLConnection github(String url, String accept) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Accept", accept);
-        c.setRequestProperty("User-Agent", "aGoldenNoise-Android");
+        c.setRequestProperty("User-Agent", appName + "-Android");
         c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-        if (!BuildConfig.UPDATE_TOKEN.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
+        if (!token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
         return c;
     }
 
     /** -1, 0, 1 as version a is older, the same, newer than b. Twin: Hub.cmp in aGoldenHub's Android app, itself the
      *  twin of compareVersions in packages/types/src/versions.ts. */
-    static int cmp(String a, String b) {
+    public static int cmp(String a, String b) {
         String[] x = a.replaceFirst("^v", "").split("\\."), y = b.replaceFirst("^v", "").split("\\.");
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
             int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;

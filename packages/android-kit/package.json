@@ -1,0 +1,5 @@
+{
+	"name": "@agoldenhub/android-kit",
+	"private": true,
+	"description": "The Java classes every aGolden Android app shares: a Gradle library module each app's settings.gradle includes as ':kit' (README.md)"
+}

@@ -27,3 +27,6 @@ android {
     sourceSets { main { assets.srcDirs = ['../../svelte-app/build'] } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+// the Java classes every aGolden Android app shares (packages/android-kit/README.md)
+dependencies { implementation project(':kit') }

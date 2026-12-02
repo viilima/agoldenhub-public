@@ -6,6 +6,7 @@
 		"apk": "gradle :app:assembleRelease --no-daemon"
 	},
 	"devDependencies": {
+		"@agoldenhub/android-kit": "*",
 		"@agoldenhub/golden-noise-svelte-app": "*"
 	}
 }

@@ -1,6 +1,6 @@
 # Android architecture
 
-How aGoldenSpecs's Android app is built. It follows [aGoldenNoise's Android app](../../../golden-noise/android/README.md) and [aGoldenHub's](../../../app-store/android/docs/architecture.md) where they do the same thing (loading the page, `HUBA`, `AGDanger`, `agAndroid`, Back, the vault, updates). Classes are in [app/src/main/java/com/agolden/goldenspecs/](../app/src/main/java/com/agolden/goldenspecs/).
+How aGoldenSpecs's Android app is built. It follows [aGoldenNoise's Android app](../../../golden-noise/android/README.md) and [aGoldenHub's](../../../app-store/android/docs/architecture.md) where they do the same thing (loading the page, `HUBA`, `AGDanger`, `agAndroid`, Back, the vault, updates). Classes are in [app/src/main/java/com/agolden/goldenspecs/](../app/src/main/java/com/agolden/goldenspecs/); `Page`, `Danger`, `Updates`, `Vault` and `Net` are the shared [android-kit](../../../../packages/android-kit/README.md)'s.
 
 ## Keeping existing installs
 
@@ -19,7 +19,7 @@ The app updates the released aGoldenSpecs in place. These are that app's and sta
 
 - [app/build.gradle](../app/build.gradle) reads `../../svelte-app/build` as the APK's assets.
 - [MainActivity](../app/src/main/java/com/agolden/goldenspecs/MainActivity.java) creates a WebView with JavaScript and DOM storage on, file and content access off (the assets still load), focusable for TV remotes, and loads `file:///android_asset/index.html`. Any other link opens in the system browser.
-- Calls into the page before `onPageFinished` are queued and run once it has loaded (except `hubDone`).
+- Calls into the page before `onPageFinished` are queued and run once it has loaded (except `hubDone`): the kit's `Page`.
 - At start, `SaveDir.moveHomeOnce` moves the files the released app saved in its older folders (below).
 
 ## Bridges
@@ -29,8 +29,8 @@ The names, arguments and answers are in [host-bridge.md](../../svelte-app/docs/h
 | Interface   | Class                                                                   | Notes                                                                                                                                                                                                                                                                                           |
 | ----------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HUBA`      | `MainActivity.Bridge`                                                   | `call(name, argsJson, id)` runs `handle(name, args)` on a cached thread pool (never the UI thread: `scan` takes seconds and `saveDirPick` waits for the user, while other calls still answer), then `window.hubDone(id, ok, json)`. An exception becomes `ok = false` with `{ error: code }`; unknown names throw `Not found`. Only the app's own page (`file:///android_asset/`) may call. |
-| `AGDanger`  | [Danger.java](../app/src/main/java/com/agolden/goldenspecs/Danger.java) | `info()` / `run(action)`, aGoldenNoise's copy: asks again in a dialog the app draws; uninstalling offers to delete the files the app saved (`Documents/aGoldenApps/aGoldenSpecs` and its older folders; never a folder the user picked).                                                     |
-| `agAndroid` | anonymous class in `MainActivity`                                       | `theme("name\|colour")`: status and navigation bars take the page's background (AMOLED black included), with dark icons in Light                                                                                                                                                              |
+| `AGDanger`  | [kit Danger.java](../../../../packages/android-kit/src/main/java/com/agolden/kit/Danger.java) | `info()` / `run(action)`, the same as aGoldenNoise's: asks again in a dialog the app draws; uninstalling offers to delete the files the app saved (`Documents/aGoldenApps/aGoldenSpecs` and its older folders; never a folder the user picked).                                                     |
+| `agAndroid` | the kit's `Page.theme()`                                                | `theme("name\|colour")`: status and navigation bars take the page's background (AMOLED black included), with dark icons in Light                                                                                                                                                              |
 
 The released page's `AndroidNative`, `AGSaveDir` and `agVault` objects and its `__nativeCb` / `__updateProgress` / `agSaveDirChanged` / `goBack` callbacks are gone: everything goes through `HUBA` calls.
 
