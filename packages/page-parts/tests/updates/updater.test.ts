@@ -1,43 +1,22 @@
 import { updates } from '@agoldenhub/page';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { onCallDone } from '#lib/bridge.js';
-import { check, downloadProgress, force, install } from '#lib/components/updates/actions.js';
-import { updateLine } from '#lib/components/updates/updates.svelte.js';
-import { hostInfo } from '#lib/state/index.js';
+import { type FakeHost, NEWER, UP_TO_DATE, failing, fakeHost } from './host.js';
 
-type Answer = () => unknown;
-
-/** the desktop app: each call takes the next answer for its name (the last one repeats); remembers the names */
-function desktop(answers: Partial<Record<string, Answer[]>>) {
-	const names: string[] = [];
-	const used: Record<string, number> = {};
-	window.HUBW = {
-		call: (name) => {
-			names.push(name);
-			const list = answers[name] ?? [];
-			const at = used[name] ?? 0;
-			used[name] = at + 1;
-			const answer = (list[at] ?? list.at(-1))?.() ?? {};
-			return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
-		}
-	};
-	return names;
-}
-
-const UP_TO_DATE = () => ({ available: false, current: '1.4.0' });
-const NEWER = () => ({ available: true, latest: '1.5.0', current: '1.4.0' });
-const failing = (code: string) => () => ({ error: code });
+let host: FakeHost;
+/** a fresh updater on a host with these answers */
+const desktop = (answers: Parameters<typeof fakeHost>[0]): string[] => {
+	host = fakeHost(answers);
+	return host.names;
+};
+const check = (byUser?: boolean) => host.updater.check(byUser);
+const install = () => host.updater.install();
+const force = () => host.updater.force();
 
 beforeEach(() => {
-	updateLine.busy = false;
-	updateLine.message = '';
-	updateLine.latest = '';
 	updates.setInstallNow(false);
-	hostInfo.receive({ version: '1.4.0', platform: 'windows' });
+	host = fakeHost();
 });
 afterEach(() => {
-	delete window.HUBW;
-	delete window.HUBA;
 	vi.useRealTimers();
 });
 
@@ -47,38 +26,38 @@ test('an up-to-date check says so, with the version the host has', async () => {
 });
 
 test('an up-to-date check shows its answer on the update line, with no newer version', async () => {
-	updateLine.latest = '1.3.0';
+	host.updater.latest = '1.3.0';
 	desktop({ updateCheck: [UP_TO_DATE] });
 	await check();
-	expect([updateLine.message, updateLine.latest]).toEqual([
+	expect([host.updater.message, host.updater.latest]).toEqual([
 		'You have the latest version (v1.4.0).',
 		''
 	]);
 });
 
 test('an up-to-date check without the current version names the one the app said at start', async () => {
-	hostInfo.receive({ version: '1.3.9', platform: 'linux' });
 	desktop({ updateCheck: [() => ({ available: false })] });
+	host.version = '1.3.9';
 	expect(await check()).toBe('You have the latest version (v1.3.9).');
 });
 
 test('a check says "Checking…" while it waits', () => {
 	desktop({ updateCheck: [UP_TO_DATE] });
 	void check();
-	expect([updateLine.message, updateLine.busy]).toEqual(['Checking…', true]);
+	expect([host.updater.message, host.updater.busy]).toEqual(['Checking…', true]);
 });
 
 test('a check is no longer busy once answered', async () => {
 	desktop({ updateCheck: [UP_TO_DATE] });
 	await check();
-	expect(updateLine.busy).toBe(false);
+	expect(host.updater.busy).toBe(false);
 });
 
 test('a newer version is kept for the "Update to" button, and the line is cleared', async () => {
-	updateLine.message = 'old words';
+	host.updater.message = 'old words';
 	desktop({ updateCheck: [NEWER] });
 	await check();
-	expect([updateLine.latest, updateLine.message]).toEqual(['1.5.0', '']);
+	expect([host.updater.latest, host.updater.message]).toEqual(['1.5.0', '']);
 });
 
 test('a newer version is not installed unless "Install right away" is on', async () => {
@@ -97,13 +76,13 @@ test('with "Install right away" on, the check at start-up only says what it foun
 	updates.setInstallNow(true);
 	const names = desktop({ updateCheck: [NEWER] });
 	await check(false);
-	expect([names, updateLine.latest]).toEqual([['updateCheck'], '1.5.0']);
+	expect([names, host.updater.latest]).toEqual([['updateCheck'], '1.5.0']);
 });
 
 test('a check while one is running asks nothing and gives the line as it is', async () => {
 	const names = desktop({ updateCheck: [UP_TO_DATE] });
-	updateLine.busy = true;
-	updateLine.message = 'Checking…';
+	host.updater.busy = true;
+	host.updater.message = 'Checking…';
 	expect([await check(), names]).toEqual(['Checking…', []]);
 });
 
@@ -143,6 +122,7 @@ test('an error with no sentence of its own names its code', async () => {
 });
 
 test('a check in a plain browser fails with the no-host sentence as its code', async () => {
+	desktop({ updateCheck: [() => new Error('Open this inside the aGoldenNoise app.')] });
 	expect(await check()).toBe(
 		"Couldn't check for updates (Open this inside the aGoldenNoise app.)."
 	);
@@ -151,7 +131,7 @@ test('a check in a plain browser fails with the no-host sentence as its code', a
 test('a failed check is no longer busy', async () => {
 	desktop({ updateCheck: [failing('no-token')] });
 	await check();
-	expect(updateLine.busy).toBe(false);
+	expect(host.updater.busy).toBe(false);
 });
 
 test('an answer that is no object counts as up to date', async () => {
@@ -162,12 +142,12 @@ test('an answer that is no object counts as up to date', async () => {
 test('install says "Downloading…" while it waits', () => {
 	desktop({});
 	void install();
-	expect([updateLine.message, updateLine.busy]).toEqual(['Downloading…', true]);
+	expect([host.updater.message, host.updater.busy]).toEqual(['Downloading…', true]);
 });
 
 test('install on the desktop says it is restarting', async () => {
 	const names = desktop({});
-	expect([await install(), names, updateLine.busy]).toEqual([
+	expect([await install(), names, host.updater.busy]).toEqual([
 		'Restarting…',
 		['updateInstall'],
 		false
@@ -175,14 +155,8 @@ test('install on the desktop says it is restarting', async () => {
 });
 
 test('install on Android says to tap Install when Android asks', async () => {
-	hostInfo.receive({ version: '1.4.0', platform: 'android' });
-	window.HUBA = {
-		call: (_name, _args, id) => {
-			queueMicrotask(() => {
-				onCallDone(id, true, '{}');
-			});
-		}
-	};
+	desktop({});
+	host.android = true;
 	expect(await install()).toBe('Tap Install when Android asks.');
 });
 
@@ -193,8 +167,8 @@ test('a failed install explains its code', async () => {
 
 test('install while busy asks nothing', async () => {
 	const names = desktop({});
-	updateLine.busy = true;
-	updateLine.message = 'Checking…';
+	host.updater.busy = true;
+	host.updater.message = 'Checking…';
 	expect([await install(), names]).toEqual(['Checking…', []]);
 });
 
@@ -223,6 +197,6 @@ test('force retries a check with no network once, then installs', async () => {
 });
 
 test('the download progress shows on the update line as a whole percentage', () => {
-	downloadProgress(42.6);
-	expect(updateLine.message).toBe('Downloading… 43%');
+	host.updater.downloadProgress(42.6);
+	expect(host.updater.message).toBe('Downloading… 43%');
 });

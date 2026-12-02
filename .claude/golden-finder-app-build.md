@@ -4,7 +4,7 @@ Hand-over note for whoever continues (skill: `create-agolden-app`). It lists wha
 
 Branch: `app/golden-finder` · Base: `release/v2.1.0` · Worktree: `.worktrees/app-golden-finder` (inside the `agoldenimagefinder` checkout)
 Source: `https://github.com/SirGoldenTaco/agoldenfinder-public` (clone outside the repository; not kept). Released 1.5.
-Status: in progress (stopped at a usage limit) · Working tree: UNCOMMITTED half-done move of noise `components/updates/` into `packages/page-parts/src/updates/` (files moved + parameterised: Updater class, UpdateLine/UpdatesSettings take updater/appName/version; NOT done: adapt moved tests in `packages/page-parts/tests/updates/`, rewire noise `components/updates/index.ts` + App/SettingsTab/steps/host.ts, page-parts README). Gates not run on it.
+Status: in progress · Working tree: clean
 
 ## Resume
 
@@ -40,7 +40,7 @@ Status: in progress (stopped at a usage limit) · Working tree: UNCOMMITTED half
 
 ## Shared work
 
-- [ ] noise page `components/updates/` → `@agoldenhub/page-parts` (app name and call passed in)
+- [x] noise page update line + card → page-parts `Updater`, `UpdateLine`, `UpdatesSettings`
 - [x] noise desktop update + GitHub headers → desktop-kit `appUpdate` / `githubHeaders` (b042275); finder uses it
 - [ ] "Where files are saved" (`savedir.json`, Change… / Use the default / move files) → desktop-kit + page-parts (new, generic)
 - Debt seen: noise `components/hub/` duplicates page-parts `hubbar/` (not this app's to fix)

@@ -8,7 +8,7 @@ const install = async () => {
 	stop = installHostApi();
 	const state = await import('#lib/state/index.js');
 	const { making } = await import('#lib/components/file/making.svelte.js');
-	const { updateLine } = await import('#lib/components/updates/index.js');
+	const { updater: updateLine } = await import('#lib/components/updates/index.js');
 	const { textSize } = await import('@agoldenhub/page');
 	const { call } = await import('#lib/bridge.js');
 	return { ...state, making, updateLine, textSize, call };
