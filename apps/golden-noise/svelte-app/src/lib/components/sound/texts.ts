@@ -2,6 +2,9 @@
 import { isFrench } from '#lib/state/language.js';
 import type { ColorId, Grain, NumberKey } from './presets.js';
 
+/** a colour's tilt rounded to the nearest multiple of 3 dB/oct, which has a hint */
+export type ColorHintKey = '-9' | '-6' | '-3' | '0' | '3' | '6';
+
 interface SliderWords {
 	readonly label: string;
 	readonly hint: string;
@@ -33,7 +36,7 @@ const en = {
 		'0': 'Bright hiss, like a fan or radio static. Best at covering voices.',
 		'3': 'Thin and airy, most of it up high.',
 		'6': 'Very bright, almost only the top end.'
-	} as Record<string, string>,
+	} satisfies Record<ColorHintKey, string>,
 	greyHint: 'Pink, evened out the way ears hear it: no part sounds louder than another.',
 	grains: {
 		smooth: 'Smooth',

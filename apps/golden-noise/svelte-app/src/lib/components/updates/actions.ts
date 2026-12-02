@@ -1,6 +1,6 @@
 // Updates: ask the host (it reads GitHub and installs), show what it said on the update line.
 import { updates } from '@agoldenhub/page';
-import { asBoolean, asString, errorMessage, isRecord, sleep } from '@agoldenhub/types';
+import { asBoolean, asString, errorMessage, isKeyOf, isRecord, sleep } from '@agoldenhub/types';
 import { call } from '#lib/bridge.js';
 import { hostInfo } from '#lib/state/index.js';
 import { texts } from './texts.js';
@@ -9,7 +9,8 @@ import { updateLine } from './updates.svelte.js';
 /** a failed check is tried once more after this long (a phone waking up has no network for a moment) */
 const RETRY_MS = 1200;
 
-const why = (code: string): string => texts.errors[code] ?? texts.failed(code);
+const why = (code: string): string =>
+	isKeyOf(texts.errors, code) ? texts.errors[code] : texts.failed(code);
 
 async function ask(): Promise<Record<string, unknown>> {
 	try {

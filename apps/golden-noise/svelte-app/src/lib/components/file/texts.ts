@@ -1,6 +1,9 @@
 // The words of Length, File type and Create the file, English and French. Data only.
 import { isFrench } from '#lib/state/language.js';
 
+/** what making a file can fail with that has its own words (the host's save codes, and the page's own) */
+export type FileErrorCode = 'full' | 'toobig' | 'write' | 'open' | 'picker' | 'mp3';
+
 const en = {
 	length: 'Length',
 	other: 'Other:',
@@ -38,7 +41,7 @@ const en = {
 		open: "Couldn't create the file there.",
 		picker: "Couldn't open the file picker.",
 		mp3: "Couldn't load the MP3 encoder."
-	} as Readonly<Record<string, string>>,
+	} satisfies Record<FileErrorCode, string>,
 	failed: 'Something went wrong while making the file.',
 	safeBass: (cut: number, setting: string) =>
 		`No speakers added: the bass is cut below ${cut} Hz (not ${setting}) so it can't overheat your speakers. Add your speakers in Settings → Speakers for limits made for them, or turn this off there.`,

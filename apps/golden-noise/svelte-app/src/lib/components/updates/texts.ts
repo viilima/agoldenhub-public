@@ -1,6 +1,10 @@
 // The words of the update line, English and French. Data only.
 import { isFrench } from '#lib/state/language.js';
 
+/** what an update can fail with that has its own words (the host's codes, and the page's own) */
+export type UpdateErrorCode =
+	'no-token' | 'network' | 'permission' | 'not-portable' | 'no-asset' | 'write';
+
 const en = {
 	checkOnOpen: 'Check for updates when the app opens',
 	checkOnOpenWhy: 'Off: the app goes online only when you press something.',
@@ -19,7 +23,7 @@ const en = {
 		'not-portable': 'Updates only work from the downloaded .exe.',
 		'no-asset': "The new version isn't ready yet. Try again in a minute.",
 		write: "Couldn't save the update (disk full or file locked)."
-	} as Readonly<Record<string, string>>,
+	} satisfies Record<UpdateErrorCode, string>,
 	failed: (code: string) => `Couldn't check for updates (${code}).`
 };
 

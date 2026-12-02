@@ -4,6 +4,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** `key` is one of `table`'s own keys (a code looked up in a table of words, say) */
+export const isKeyOf = <T extends object>(table: T, key: PropertyKey): key is keyof T =>
+	Object.hasOwn(table, key);
+
 /** what an error says (a thrown value is not always an Error) */
 export function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);

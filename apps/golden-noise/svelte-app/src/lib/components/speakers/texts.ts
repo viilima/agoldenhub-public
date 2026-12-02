@@ -1,6 +1,9 @@
 // The words of My speakers and Settings → Speakers, English and French. Data only.
 import { isFrench } from '#lib/state/language.js';
 import type { LimitedKey } from './presets.js';
+import type { Speaker } from './saved.js';
+
+type Confidence = NonNullable<Speaker['confidence']>;
 
 const en = {
 	heading: 'My speakers',
@@ -25,7 +28,7 @@ const en = {
 	again: 'Look up again',
 	remove: 'Remove',
 	noSpecs: 'No specs yet: type them with Edit specs.',
-	confidence: (c: string) => `${c} confidence`,
+	confidence: (c: Confidence) => `${c} confidence`,
 	confidenceWhy: 'How sure the lookup was',
 	powered: 'Powered (amplifier built in)',
 	passive: 'Passive (needs an amplifier)',
@@ -122,8 +125,8 @@ const fr: typeof en = {
 	again: 'Chercher à nouveau',
 	remove: 'Retirer',
 	noSpecs: 'Pas encore de caractéristiques : tapez-les avec Modifier.',
-	confidence: (c: string) =>
-		`confiance ${({ high: 'haute', medium: 'moyenne', low: 'faible' } as Record<string, string>)[c] ?? c}`,
+	confidence: (c: Confidence) =>
+		`confiance ${({ high: 'haute', medium: 'moyenne', low: 'faible' } satisfies Record<Confidence, string>)[c]}`,
 	confidenceWhy: 'À quel point la recherche était sûre',
 	powered: 'Actives (ampli intégré)',
 	passive: 'Passives (demandent un ampli)',

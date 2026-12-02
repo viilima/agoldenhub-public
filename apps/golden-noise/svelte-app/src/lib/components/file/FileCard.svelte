@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Length and file type, then Create the file with its progress and what came of it.
 	import { Button, Card, ProgressBar, SegmentedControl } from '@agoldenhub/svelte-components';
+	import { isKeyOf } from '@agoldenhub/types';
 	import { hasHost } from '#lib/bridge.js';
 	import { soundName } from '#lib/components/sound/model.js';
 	import { texts as soundTexts } from '#lib/components/sound/texts.js';
@@ -136,7 +137,8 @@
 		<p class="hint" role="status">{texts.stopped}</p>
 	{:else if outcome.kind === 'failed'}
 		<p class="hint bad" role="alert">
-			{(texts.errors[outcome.code] ?? texts.failed) + texts.nothingSaved}
+			{(isKeyOf(texts.errors, outcome.code) ? texts.errors[outcome.code] : texts.failed) +
+				texts.nothingSaved}
 		</p>
 	{/if}
 </Card>

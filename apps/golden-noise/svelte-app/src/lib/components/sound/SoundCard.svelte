@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Sound card: colour, texture, Randomize / Nudge / Reset, Listen and its volume, the sound's code, the moving line.
 	import { Button, Card, SegmentedControl, Slider } from '@agoldenhub/svelte-components';
+	import { isKeyOf } from '@agoldenhub/types';
 	import { CodeField } from '#lib/components/code/index.js';
 	import { listen, setVolume, toggle, Wave } from '#lib/components/listen/index.js';
 	import { making } from '#lib/components/file/making.svelte.js';
@@ -46,10 +47,14 @@
 		})
 	);
 	const grainOptions = GRAINS.map((grain) => ({ value: grain, label: texts.grains[grain] }));
+	/** the tilt's hint: by the nearest multiple of 3 dB/oct */
+	const hintKey = $derived(String(Math.max(-9, Math.min(6, Math.round(params.tilt / 3) * 3))));
 	const colorHint = $derived(
 		isGrey(params)
 			? texts.greyHint
-			: (texts.colorHints[String(Math.max(-9, Math.min(6, Math.round(params.tilt / 3) * 3)))] ?? '')
+			: isKeyOf(texts.colorHints, hintKey)
+				? texts.colorHints[hintKey]
+				: ''
 	);
 	const showDensity = $derived(params.grain === 'velvet' || params.grain === 'crackle');
 	const tiltOutside = $derived(!!limits && 'tilt' in outside(params, limits));
