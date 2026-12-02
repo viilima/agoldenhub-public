@@ -59,6 +59,16 @@ Two ways to run the tests, following Turborepo's [hybrid approach](https://turbo
 
 The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`) so `@agoldenhub/types` is built and `svelte-kit sync` has run first. A root task's inputs are the whole repository, so `//#vitest:run` misses the cache on any change. A new workspace with a `vitest.config.ts` under `apps/*/*` or `packages/*` is picked up without changing the root config.
 
+## Vitest defaults
+
+Every workspace's `vitest.config.ts` sets the same four options (projects loaded from a file inherit nothing from the root config, so each one repeats them):
+
+- `fsModuleCache: true`: transformed modules (Svelte components, TypeScript) are kept on disk in `node_modules/.vitest-cache` and reused by the next run and by other processes, so a warm run skips almost all transform work. `npx vitest --clearCache` empties it.
+- `restoreMocks: true`: every `vi.spyOn` spy is restored before each test, so a spy can't leak into the next test. (Vitest 5 already clears mock call history before each test: `clearMocks` defaults to `true`.)
+- `unstubGlobals: true`, `unstubEnvs: true`: globals and env vars set with `vi.stubGlobal` / `vi.stubEnv` are put back before each test.
+
+A test that wants a spy or stub to last across tests creates it in `beforeEach`.
+
 ## Coverage
 
 `npm run coverage` (`turbo run vitest:coverage`, the root script `vitest run --coverage`) runs the same single Vitest process as `npm run test` with V8 coverage ([@vitest/coverage-v8](https://vitest.dev/guide/coverage)) and writes the report to the root `coverage/` (git- and Prettier-ignored):
@@ -67,9 +77,9 @@ The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`
 - `coverage/coverage-summary.json`: statements, branches, functions and lines per file and in total, for scripts and CI.
 - the terminal prints the totals (`text-summary`).
 
-The settings are in the root [vitest.config.mjs](../vitest.config.mjs), not in the workspaces' `vitest.config.ts`: with Vitest projects only the root config's `coverage` options apply. It counts every `.ts` and `.svelte` file under `packages/*/src/` and `apps/*/*/src/` (without `*.d.ts`), so a file no test imports shows at 0%. Barrels and type-only files have no statements and don't change the numbers. The report is written even when a test fails; the run still fails.
+The settings are in the root [vitest.config.mjs](../vitest.config.mjs), not in the workspaces' `vitest.config.ts`: with Vitest projects only the root config's `coverage` options apply. It counts every `.ts` and `.svelte` file under `packages/*/src/` and `apps/*/*/src/` (without `*.d.ts`), so a file no test imports shows at 0%. The root config has the Svelte plugin only so that `.svelte` files no test imports (such as `+error.svelte`) are compiled and counted; without it coverage can't parse them and drops them from the report. Barrels and type-only files have no statements and don't change the numbers. The report is written even when a test fails; the run still fails.
 
-There are no thresholds yet: once the baseline is known, `coverage.thresholds` in the root config will make the run fail when coverage drops.
+`coverage.thresholds` in the root config fails the run when coverage drops below about a point under the measured baseline (statements 86, branches 77, functions 87, lines 87; measured 87.4 / 78.2 / 88.8 / 88.0). Raise them when coverage grows, never lower them to make a run pass.
 
 ## Benchmarks
 
@@ -120,7 +130,7 @@ The badge row at the top of [README.md](../README.md):
 
 ## Test parallelism
 
-Vitest already runs test files in parallel (`forks` pool, one worker per CPU core) and that is [the biggest speed factor](https://vitest.dev/guide/parallelism); keep it. Nothing here needs more: `test.concurrent` only helps tests that wait on I/O, timers or the network, and these are synchronous, and no test shares an external resource that would need `fileParallelism: false`. Per-file isolation costs the most (~350 ms worker start per file); `isolate: false` would save about a second but lets module state leak between files, so it stays off.
+Vitest already runs test files in parallel (one worker per CPU core: the default `forks` pool, `threads` in the page's project, see its `vitest.config.ts`) and that is [the biggest speed factor](https://vitest.dev/guide/parallelism); keep it. Nothing here needs more: `test.concurrent` only helps tests that wait on I/O, timers or the network, and these are synchronous, and no test shares an external resource that would need `fileParallelism: false`. Per-file isolation costs the most (~350 ms worker start per file); `isolate: false` would save about a second but lets module state leak between files, so it stays off.
 
 ## Pre-commit hook
 
