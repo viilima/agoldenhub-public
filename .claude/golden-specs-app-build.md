@@ -28,8 +28,8 @@ Status: in progress · Working tree: clean
 
 - [x] report (example feature: components/report/): scan, four levels, cards, maker links, Minimal + Copy, browser preview — `agoldenspecs:level` — `scan`, `info`
 - [ ] (with helper, branch app/golden-specs-exports) exports: Save as JPEG + TXT, Quick summary picture, open / show / share / folder, auto-save when the hardware changed — `autoSave`, `savedPrint` — `saveFile`, `openFile`, `showFile`, `shareFile`, `openFolder`
-- [ ] (with helper, branch app/golden-specs-explain) explain: ✨ Explain it with the user's Claude key — vault `agc.key` (old plain `localStorage['agc.key']` moved once) — `vaultGet/Set`, `httpPost`
-- [ ] (with helper, branch app/golden-specs-explain) save folder card: Where files are saved, Change…, Use the default — `savedir.json` (host) — `saveDir*`
+- [x] explain: ✨ Explain it with the user's Claude key — vault `agc.key` (old plain `localStorage['agc.key']` moved once) — `vaultGet/Set`, `httpPost`
+- [x] save folder card: Where files are saved, Change…, Use the default — `savedir.json` (host) — `saveDir*`
 - [x] frame: update line, tabs, Settings (Claude, Reports, Display + tray rows, save folder, hub bar card, Danger zone, Updates, Start setup), pull to check (Android) — `ag-*` — `updateCheck/Install`, `trayOpt`, `AGDanger`
 - [x] desktop host: `apps/golden-specs/desktop` (merged 860c499; 87 tests; collector run on this Linux PC; Electron window not opened: first run would move the real ~/.config/aGoldenSpecs)
 - [x] Android host (merged f231503; debug APK builds; never run on a device: emulator stayed offline): Java collector (root readings), save / SAF folder, share, vault, httpPost, updates, Danger

@@ -5,6 +5,7 @@
 	import { PullToRefresh, Tabs, Toast } from '@agoldenhub/svelte-components';
 	import { onMount } from 'svelte';
 	import { call, hasHost } from '#lib/bridge.js';
+	import { claudeKey, ExplainButton, ExplainCard } from '#lib/components/explain/index.js';
 	import { report, ReportPanel, scan } from '#lib/components/report/index.js';
 	import { SettingsPage } from '#lib/components/settings/index.js';
 	import { walkthrough } from '#lib/components/setup/index.js';
@@ -24,6 +25,8 @@
 
 	onMount(() => {
 		const stopHost = installHostApi();
+		// the Claude key starts loading now (an old plain-text one moves to the host), so Settings shows it filled
+		claudeKey();
 		let openCheck: ReturnType<typeof setTimeout> | undefined;
 		if (hasHost())
 			void call('info')
@@ -52,7 +55,10 @@
 		}}
 	/>
 	<section hidden={tabs.current !== 'main'} aria-label={texts.specs}>
-		<ReportPanel />
+		<ReportPanel>
+			{#snippet actions()}<ExplainButton />{/snippet}
+		</ReportPanel>
+		<ExplainCard />
 	</section>
 	<section hidden={tabs.current !== 'set'} aria-label={texts.settings}>
 		<SettingsPage />

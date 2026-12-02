@@ -5,14 +5,16 @@ const en = {
 	tabs: 'aGoldenSpecs',
 	specs: 'Specs',
 	settings: 'Settings',
-	display: 'Display'
+	display: 'Display',
+	claude: 'Claude'
 };
 
 const fr: typeof en = {
 	tabs: 'aGoldenSpecs',
 	specs: 'Specs',
 	settings: 'Réglages',
-	display: 'Affichage'
+	display: 'Affichage',
+	claude: 'Claude'
 };
 
 export const texts = isFrench ? fr : en;
