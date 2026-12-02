@@ -46,6 +46,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	tl.cleanup();
+	document.documentElement.lang = '';
 });
 
 test('shows what is known about the speakers', async () => {
@@ -64,6 +65,12 @@ test('shows what is known about the speakers', async () => {
 	expect(text()).toContain(
 		'Powered (amplifier built in) · 40 W RMS (20 W each) · 55 Hz – 20 kHz · 4" woofer · 1" tweeter · 4 Ω'
 	);
+});
+
+test('in French, the units’ words are French too', async () => {
+	document.documentElement.lang = 'fr';
+	await show(speaker('a', { rms_w: 40, rms_each: 20, woofer_in: 4, tweeter_in: 1 }));
+	expect(text()).toContain('40 W RMS (20 W chacune) · woofer de 4" · tweeter de 1"');
 });
 
 test('without any specs, says to type them', async () => {

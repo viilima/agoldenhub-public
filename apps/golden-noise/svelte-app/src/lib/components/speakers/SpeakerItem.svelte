@@ -24,14 +24,13 @@
 	const facts = $derived.by(() => {
 		const list: string[] = [];
 		if (speaker.kind) list.push(speaker.kind === 'active' ? texts.powered : texts.passive);
-		if (speaker.rms_w)
-			list.push(`${speaker.rms_w} W RMS${speaker.rms_each ? ` (${speaker.rms_each} W each)` : ''}`);
+		if (speaker.rms_w) list.push(texts.rms(speaker.rms_w, speaker.rms_each));
 		if (speaker.low_hz || speaker.high_hz)
 			list.push(
 				`${speaker.low_hz ? `${speaker.low_hz} Hz` : '?'} – ${speaker.high_hz ? hz(speaker.high_hz) : '?'}`
 			);
-		if (speaker.woofer_in) list.push(`${speaker.woofer_in}" woofer`);
-		if (speaker.tweeter_in) list.push(`${speaker.tweeter_in}" tweeter`);
+		if (speaker.woofer_in) list.push(texts.woofer(speaker.woofer_in));
+		if (speaker.tweeter_in) list.push(texts.tweeter(speaker.tweeter_in));
 		if (speaker.ohms) list.push(`${speaker.ohms} Ω`);
 		return list;
 	});

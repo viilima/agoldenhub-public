@@ -30,6 +30,9 @@ const en = {
 	powered: 'Powered (amplifier built in)',
 	passive: 'Passive (needs an amplifier)',
 	from: 'From: ',
+	rms: (watts: number, each: number | null) => `${watts} W RMS${each ? ` (${each} W each)` : ''}`,
+	woofer: (inches: number) => `${inches}" woofer`,
+	tweeter: (inches: number) => `${inches}" tweeter`,
 	fields: {
 		low_hz: 'Lowest note (Hz)',
 		high_hz: 'Highest note (Hz)',
@@ -125,6 +128,10 @@ const fr: typeof en = {
 	powered: 'Actives (ampli intégré)',
 	passive: 'Passives (demandent un ampli)',
 	from: 'Sources : ',
+	rms: (watts: number, each: number | null) =>
+		`${watts} W RMS${each ? ` (${each} W chacune)` : ''}`,
+	woofer: (inches: number) => `woofer de ${inches}"`,
+	tweeter: (inches: number) => `tweeter de ${inches}"`,
 	fields: {
 		low_hz: 'Note la plus basse (Hz)',
 		high_hz: 'Note la plus haute (Hz)',
