@@ -35,3 +35,23 @@ test('inside the app, Settings has the Updates card', async () => {
 	const screen = await show();
 	expect(screen.getByRole('button', { name: 'Check for updates' })).toBeInTheDocument();
 });
+
+test('Settings starts with the Language card, showing what is in use', async () => {
+	const screen = await show();
+	expect(screen.getByText('Language')).toBeInTheDocument();
+	expect(
+		screen.getByRole('button', { name: /^Same as the computer \(English\)/ })
+	).toBeInTheDocument();
+});
+
+test('in French (the picked language), Settings shows French words', async () => {
+	localStorage.setItem('ag-lang', 'fr');
+	localStorage.setItem('ag-setup-done', '1');
+	const screen = await show();
+	expect(screen.getByText('Langue')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: /^Français/ })).toBeInTheDocument();
+	expect(screen.getByRole('checkbox', { name: /^Protéger les graves/ })).toBeInTheDocument();
+	expect(
+		screen.getByRole('button', { name: 'Refaire la configuration de départ' })
+	).toBeInTheDocument();
+});

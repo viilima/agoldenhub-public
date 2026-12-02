@@ -34,13 +34,13 @@ In a plain browser the page works except what needs a host: Listen plays, but Cr
 | `components/updates/`, `components/setup/`                         | the name bar (shared `NameBar`, its icon in `src/lib/assets/name-bar.png`) with Check for updates, the update line, the updates card and the version footer; the start setup's steps         |
 | [src/lib/styles/noise.css](src/lib/styles/noise.css)               | page-wide rules only this page uses (section titles, hints, rows, fields, tabs)                                                                                                              |
 
-Every feature folder keeps words (`texts.ts`, English and French), data, pure logic, state and markup apart: [page-architecture.md](../../../.claude/skills/create-agolden-app/references/page-architecture.md).
+Every feature folder keeps words (`texts.ts`: its [@agoldenhub/i18n](../../../packages/i18n/README.md) messages, `noise_<feature>_*` in `packages/i18n/messages/golden-noise/`), data, pure logic, state and markup apart: [page-architecture.md](../../../.claude/skills/create-agolden-app/references/page-architecture.md).
 
 Imports across folders go through the folder's barrel; inside a folder, files import each other directly. Two barrels per feature where needed:
 
 - `index.ts`: what the rest of the page uses (actions, cards, the feature's state).
 - `data.ts` (`sound/`, `speakers/`, `file/`): the component-free way in: data, words and pure logic (`file/`: its presets and `making`), with no state of `state/`, no actions and no components. `state/`, `engine/` and other features' pure files and actions import these, since going through `index.ts` (which pulls in the cards) would be an import cycle. A `data.ts` file never imports an `index.ts`.
-- The `texts.ts` files take `isFrench` from `@agoldenhub/page` (not `state/`), so `data.ts` can carry the words without a cycle.
+- The `texts.ts` files read their messages from `@agoldenhub/i18n` (not `state/`), so `data.ts` can carry the words without a cycle. They are read once, when the page loads: picking another language reloads the page.
 - One exception: `code/actions.ts` imports `sound/actions.ts` itself, as `sound/index.ts` shows `CodeField`, whose actions these are.
 
 Generated, git-ignored: `build/`, `.svelte-kit/`.

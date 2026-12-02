@@ -1,28 +1,14 @@
-// The words of the sound's code, English and French. Data only.
-import { isFrench } from '@agoldenhub/page';
+// The words of the sound's code (@agoldenhub/i18n messages `noise_code_*`), read once when the page loads.
+import { m } from '@agoldenhub/i18n';
 
-const en = {
-	label: 'Sound code',
-	why: 'This code is the whole sound. Paste one here to get its settings back.',
-	copy: 'Copy code',
-	load: 'Load it',
-	hint: "That code is this exact sound. Copy it to keep or share it, and paste one here to get its settings back. A custom sound's file is named after it, so the code is also in the file name.",
-	copied: 'Code copied',
-	copyByHand: "Couldn't copy: the code is selected, copy it by hand.",
-	loaded: 'Sound loaded from its code',
-	notACode: "That isn't a sound code (or it has a typo)."
+export const texts = {
+	label: m.noise_code_label(),
+	why: m.noise_code_why(),
+	copy: m.noise_code_copy(),
+	load: m.noise_code_load(),
+	hint: m.noise_code_hint(),
+	copied: m.noise_code_copied(),
+	copyByHand: m.noise_code_copyByHand(),
+	loaded: m.noise_code_loaded(),
+	notACode: m.noise_code_notACode()
 };
-
-const fr: typeof en = {
-	label: 'Code du son',
-	why: 'Ce code est le son entier. Collez-en un ici pour retrouver ses réglages.',
-	copy: 'Copier le code',
-	load: 'Le charger',
-	hint: "Ce code est exactement ce son. Copiez-le pour le garder ou le partager, et collez-en un ici pour retrouver ses réglages. Le fichier d'un son personnalisé porte son nom, donc le code est aussi dans le nom du fichier.",
-	copied: 'Code copié',
-	copyByHand: 'Copie impossible : le code est sélectionné, copiez-le à la main.',
-	loaded: 'Son chargé depuis son code',
-	notACode: "Ce n'est pas un code de son (ou il a une faute de frappe)."
-};
-
-export const texts = isFrench ? fr : en;

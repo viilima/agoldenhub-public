@@ -75,3 +75,9 @@ describe('the start setup veil', () => {
 		expect(html).not.toHaveClass('agsu-wait');
 	});
 });
+
+test('the language on screen goes on <html lang> before anything paints', async () => {
+	localStorage.setItem('ag-lang', 'fr');
+	await boot();
+	expect(html.lang).toBe('fr');
+});

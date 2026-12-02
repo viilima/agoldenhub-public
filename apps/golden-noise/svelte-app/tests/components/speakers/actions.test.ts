@@ -196,7 +196,7 @@ test('a refused key shows Claude’s reason', async () => {
 
 describe('Claude’s errors in the page’s language', () => {
 	afterEach(() => {
-		document.documentElement.lang = '';
+		localStorage.removeItem('ag-lang');
 	});
 	/** the desktop app, the vault holding a key, Claude answering `status` with `body` */
 	const refusing = (status: number, body: unknown = {}) => {
@@ -214,7 +214,7 @@ describe('Claude’s errors in the page’s language', () => {
 		[500, null, "Claude n'a pas pu répondre (500)."],
 		[400, { error: { message: 'bad model' } }, "Claude n'a pas pu répondre : bad model"]
 	])('in French, status %d', async (status, body, message) => {
-		document.documentElement.lang = 'fr';
+		localStorage.setItem('ag-lang', 'fr');
 		refusing(status, body);
 		const { lookUp, lookup } = await loadWithKey();
 		await lookUp('MEVOSTO DS19');
@@ -229,7 +229,7 @@ describe('Claude’s errors in the page’s language', () => {
 	});
 
 	test('no connection, in French', async () => {
-		document.documentElement.lang = 'fr';
+		localStorage.setItem('ag-lang', 'fr');
 		window.HUBW = {
 			call: (name) =>
 				name === 'vaultGet'

@@ -1,8 +1,8 @@
 import { isRecord } from '@agoldenhub/types';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
-// every texts.ts module: the language is picked from <html lang> when the module loads, so each language gets fresh
-// modules
+// every texts.ts module: its words are read in the language on screen when the module loads (@agoldenhub/i18n: the
+// picked one, `ag-lang`), so each language gets fresh modules
 const MODULES = {
 	page: () => import('#lib/components/texts.js'),
 	sound: () => import('#lib/components/sound/texts.js'),
@@ -26,7 +26,7 @@ const emptyTexts: Record<Name, unknown> = {
 };
 
 async function textsIn(lang: string): Promise<Record<Name, unknown>> {
-	document.documentElement.lang = lang;
+	localStorage.setItem('ag-lang', lang);
 	vi.resetModules();
 	const loaded: Partial<Record<Name, unknown>> = {};
 	for (const name of NAMES) loaded[name] = (await MODULES[name]()).texts;
@@ -61,7 +61,7 @@ beforeAll(async () => {
 	fr = await textsIn('fr');
 });
 afterAll(() => {
-	document.documentElement.lang = '';
+	localStorage.removeItem('ag-lang');
 	vi.resetModules();
 });
 
