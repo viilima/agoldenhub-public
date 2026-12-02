@@ -75,7 +75,7 @@ Two workflows: one checks, the other releases.
 
 **Job `build`** (windows-latest):
 
-1. Node 22, `npm clean-install`, `npx turbo run build`.
+1. Node 26, `npm clean-install`, `npx turbo run build`.
 2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), or a one-off key with a warning (such an APK can't update an earlier install).
 3. `npm run apk` → `aGoldenHub.apk`.
 4. Writes `apps/app-store/windows/update-config.json`, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
