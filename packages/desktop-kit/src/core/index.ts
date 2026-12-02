@@ -12,5 +12,6 @@ export {
 	type GhRelease,
 	type ReleaseFile
 } from './github.js';
+export { githubHeaders } from './gh-headers.js';
 export { canEncrypt, vaultGet, vaultSet } from './vault.js';
 export { pageRun, type PageWindow } from './page.js';

@@ -1,30 +1,38 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { ChecksumError } from '@agoldenhub/desktop-kit/actions';
+import { ChecksumError } from '../../src/actions/self-update.js';
 
 const M = vi.hoisted(() => ({
 	latestRelease: vi.fn(),
 	fetchChecked: vi.fn(),
 	replaceSelf: vi.fn(() => Promise.resolve()),
-	portableFile: vi.fn(() => Promise.resolve('/apps/aGoldenNoise.AppImage')),
-	tellPage: vi.fn(() => Promise.resolve())
+	portableFile: vi.fn(() => Promise.resolve('/apps/aGoldenX.AppImage')),
+	onPercent: vi.fn()
 }));
-vi.mock('electron', () => ({ app: { getAppPath: () => '/nowhere' } }));
-vi.mock('@agoldenhub/desktop-kit/core', async (load) => ({
-	...(await load<typeof import('@agoldenhub/desktop-kit/core')>()),
+vi.mock('../../src/core/index.js', async (load) => ({
+	...(await load<typeof import('../../src/core/index.js')>()),
 	latestRelease: M.latestRelease
 }));
-vi.mock('@agoldenhub/desktop-kit/actions', async (load) => ({
-	...(await load<typeof import('@agoldenhub/desktop-kit/actions')>()),
+vi.mock('../../src/actions/self-update.js', async (load) => ({
+	...(await load<typeof import('../../src/actions/self-update.js')>()),
 	fetchChecked: M.fetchChecked,
 	replaceSelf: M.replaceSelf
 }));
-vi.mock('../../src/platform/index.js', () => ({ portableFile: M.portableFile }));
-vi.mock('../../src/core/index.js', () => ({
-	ghHeaders: (accept = 'json') => Promise.resolve({ Accept: accept }),
-	tellPage: M.tellPage
-}));
 
-const { updateCheck, updateInstall } = await import('../../src/actions/update.js');
+const { appUpdate } = await import('../../src/actions/app-update.js');
+
+/** a new updater per test: each keeps what its last check found */
+const make = () =>
+	appUpdate({
+		name: 'aGoldenX',
+		repo: 'SirGoldenTaco/agoldenx-public',
+		asset: 'aGoldenX.AppImage',
+		portableFile: M.portableFile,
+		headers: (accept = 'json') => Promise.resolve({ Accept: accept }),
+		onPercent: M.onPercent
+	});
+let updater = make();
+const updateCheck = (current: string) => updater.check(current);
+const updateInstall = (quit: () => void) => updater.install(quit);
 
 const release = (version: string, url = 'https://api/x', sha = 'ab') => ({
 	status: 200,
@@ -33,6 +41,7 @@ const release = (version: string, url = 'https://api/x', sha = 'ab') => ({
 const fetched = { tmp: '/t/x', tmpDir: '/t', drop: () => Promise.resolve() };
 beforeEach(() => {
 	vi.clearAllMocks();
+	updater = make();
 });
 
 describe('updateCheck', () => {
@@ -43,7 +52,7 @@ describe('updateCheck', () => {
 			latest: '1.7.0',
 			current: '1.6.0'
 		});
-		expect(M.latestRelease.mock.calls[0]?.[0]).toBe('SirGoldenTaco/agoldennoise-public');
+		expect(M.latestRelease.mock.calls[0]?.[0]).toBe('SirGoldenTaco/agoldenx-public');
 	});
 	test('the same version, or no file for this system: not available', async () => {
 		M.latestRelease.mockResolvedValueOnce(release('1.6.0'));
@@ -69,7 +78,7 @@ describe('updateInstall', () => {
 		expect(M.fetchChecked.mock.calls[0]?.slice(0, 2)).toEqual(['https://api/new', 'cd']);
 		expect(M.replaceSelf.mock.calls[0]).toEqual([
 			fetched,
-			expect.objectContaining({ self: '/apps/aGoldenNoise.AppImage', version: '1.7.0' })
+			expect.objectContaining({ self: '/apps/aGoldenX.AppImage', version: '1.7.0' })
 		]);
 		expect(quit).toHaveBeenCalled();
 	});
@@ -83,7 +92,7 @@ describe('updateInstall', () => {
 			}
 		);
 		await updateInstall(() => {});
-		expect(M.tellPage).toHaveBeenCalledWith('updateProgress', 40);
+		expect(M.onPercent).toHaveBeenCalledWith(40);
 	});
 	test('pressed twice, the second waits for the first run instead of downloading again', async () => {
 		M.latestRelease.mockResolvedValueOnce(release('1.7.0'));
@@ -114,7 +123,7 @@ describe('updateInstall', () => {
 		expect(await updateInstall(quit)).toEqual({ error: 'write' });
 		M.fetchChecked.mockResolvedValueOnce(fetched);
 		M.replaceSelf.mockRejectedValueOnce(
-			new Error("aGoldenNoise couldn't start its update. Try again.")
+			new Error("aGoldenX couldn't start its update. Try again.")
 		);
 		expect(await updateInstall(quit)).toEqual({ error: 'write' });
 		M.fetchChecked.mockRejectedValueOnce(new Error('The download failed (500).'));

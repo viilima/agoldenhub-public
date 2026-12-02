@@ -9,3 +9,9 @@ export {
 	type Fetched,
 	type ReplaceOptions
 } from './self-update.js';
+export {
+	appUpdate,
+	type AppUpdate,
+	type AppUpdateOptions,
+	type UpdateAnswer
+} from './app-update.js';
