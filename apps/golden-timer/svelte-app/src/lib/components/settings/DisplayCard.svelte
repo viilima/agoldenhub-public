@@ -10,10 +10,13 @@
 	import { textSize, theme } from '#lib/state/index.js';
 	import { texts } from './texts.js';
 
+	/** `heading`: false when the start setup shows its own title instead */
+	let { heading = true }: { heading?: boolean } = $props();
+
 	const themeOptions = THEMES.map((value) => ({ value, label: texts.themes[value] }));
 </script>
 
-<Card heading={texts.displayCard}>
+<Card heading={heading ? texts.displayCard : undefined}>
 	<SettingRow title={texts.textSize.title} hint={texts.textSize.hint}>
 		<TextSizeControl
 			percent={textSize.percent}

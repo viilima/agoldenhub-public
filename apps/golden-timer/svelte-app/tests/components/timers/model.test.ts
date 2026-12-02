@@ -4,10 +4,12 @@ import {
 	canStart,
 	dueIds,
 	type FormInput,
+	isMissed,
 	kindCategory,
 	leftMs,
 	leftPercent,
 	lengthMs,
+	newAlarmTimer,
 	newId,
 	newTimer,
 	nextEnd,
@@ -15,6 +17,7 @@ import {
 	pickLength,
 	readForm,
 	resumeTimer,
+	sameDay,
 	shortLength,
 	shownEnd,
 	splitLength
@@ -132,9 +135,51 @@ describe('readForm', () => {
 	});
 });
 
-test('canStart: up to 20 at once', () => {
-	expect(canStart(19)).toBe(true);
-	expect(canStart(20)).toBe(false);
+test('canStart: up to 20 at once, the alarms’ countdowns not counted', () => {
+	const many = (n: number, over: Partial<ActiveTimer> = {}): ActiveTimer[] =>
+		Array.from({ length: n }, (_, i) => ({ ...running, id: `t${i}`, ...over }));
+	expect(canStart(many(19))).toBe(true);
+	expect(canStart(many(20))).toBe(false);
+	expect(canStart([...many(19), ...many(5, { alarm: 'a' })])).toBe(true);
+});
+
+describe('alarms’ countdowns', () => {
+	const alarm = newAlarmTimer(
+		'x',
+		{ alarm: 'a1', label: '⏰ Wake · 07:30', at: NOW + DAY * 3 },
+		NOW
+	);
+
+	test('newAlarmTimer counts down to the alarm’s time, days long if need be', () => {
+		expect(alarm).toEqual({
+			id: 'x',
+			label: '⏰ Wake · 07:30',
+			cat: 'custom',
+			dur: DAY * 3,
+			endAt: NOW + DAY * 3,
+			remain: DAY * 3,
+			state: 'running',
+			alarm: 'a1'
+		});
+	});
+
+	test('never paused, never +1 min', () => {
+		expect(pauseTimer(alarm, NOW)).toBe(alarm);
+		expect(addTime(alarm, 60_000, NOW)).toEqual({ timer: alarm, added: 0 });
+	});
+
+	test('isMissed: an alarm’s countdown more than 15 min past its time; a timer never', () => {
+		const end = alarm.endAt;
+		expect(isMissed(alarm, end + 15 * 60_000)).toBe(false);
+		expect(isMissed(alarm, end + 15 * 60_000 + 1)).toBe(true);
+		expect(isMissed({ ...running, endAt: end }, end + DAY)).toBe(false);
+	});
+});
+
+test('sameDay: the same local date', () => {
+	const at = (d: number, h: number): number => new Date(2026, 0, d, h).getTime();
+	expect(sameDay(at(1, 0), at(1, 23))).toBe(true);
+	expect(sameDay(at(1, 23), at(2, 0))).toBe(false);
 });
 
 test('newTimer runs from now for its length', () => {

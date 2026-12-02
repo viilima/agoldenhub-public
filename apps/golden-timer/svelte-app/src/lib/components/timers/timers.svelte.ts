@@ -1,10 +1,13 @@
 // The custom timers: several at once, each counting down from timestamps (what is left is endAt - now, `now` from the
 // one clock), one entry each in the timer log. They go on while the app is closed (`ff.tactive`): one due by then
 // rings when the app starts. One one-shot timer waits for the soonest end; time's up does the ringing.
+// The alarms' countdowns live in the same list (and in ff.tactive, which only this module writes): Alarms arms them
+// (`syncAlarms`) and hears back through the hooks it connects (`connectAlarms`) when one rings, is missed or cancelled.
 import { readJson, writeJson } from '@agoldenhub/page';
 import { cryptoRandom, Timer } from '@agoldenhub/types';
 import {
 	ACTIVE_KEY,
+	ALARM_SOURCE,
 	categories,
 	clock,
 	FORM_KEY,
@@ -16,11 +19,15 @@ import { keepAwake, lit, timesUp } from '#lib/components/timesup/index.js';
 import { randomTimer } from '#lib/components/random/index.js';
 import {
 	addTime,
+	type AlarmArm,
+	type AlarmHooks,
 	canStart,
 	dueIds,
 	type FormError,
+	isMissed,
 	kindCategory,
 	lengthMs,
+	newAlarmTimer,
 	newId,
 	newTimer,
 	nextEnd,
@@ -34,7 +41,6 @@ import { ADD_MS, CUSTOM_CATEGORY, type Kind, MAX_PRESETS, QUICK_LENGTHS } from '
 import {
 	type ActiveTimer,
 	activeToSave,
-	alarmLogIds,
 	parseActive,
 	parseForm,
 	parsePresets,
@@ -60,6 +66,8 @@ class Timers {
 	#catPicked = false;
 	#rings = new Map<string, number>();
 	#endTimer = new Timer();
+	#alarms: AlarmHooks | null = null;
+	#restored = false;
 
 	constructor() {
 		this.load();
@@ -85,10 +93,19 @@ class Timers {
 		return categories.list.some((c) => c.id === cat) ? cat : CUSTOM_CATEGORY;
 	});
 
-	/** log ids of the timers still counting (and of the alarms' ones kept in ff.tactive), for timerLog.settle */
+	/** log ids of the timers (and alarms' countdowns) still counting, for timerLog.settle */
 	get logIds(): string[] {
-		const own = this.list.filter((t) => t.state !== 'ringing').map((t) => t.id);
-		return [...own, ...alarmLogIds(readJson(ACTIVE_KEY))];
+		return this.list.filter((t) => t.state !== 'ringing').map((t) => t.id);
+	}
+
+	/** `restore` ran: the list holds what ff.tactive held */
+	get restored(): boolean {
+		return this.#restored;
+	}
+
+	/** Alarms connects here once, before `restore`, so what rang while the app was closed reaches it. */
+	connectAlarms(hooks: AlarmHooks): void {
+		this.#alarms = hooks;
 	}
 
 	/** Once, at start: the timers saved before the app closed go on; those due by now ring. */
@@ -98,11 +115,56 @@ class Timers {
 		this.list = parseActive(readJson(ACTIVE_KEY));
 		for (const t of this.list) if (t.state === 'ringing') this.#ring(t);
 		this.#update(now);
+		this.#restored = true;
+		this.#alarms?.rearm(now);
+	}
+
+	/**
+	 * Alarms' countdowns: those of alarms not in `on` (switched off, deleted) end unless they ring; `arms` start, one
+	 * log entry each.
+	 */
+	syncAlarms(arms: readonly AlarmArm[], on: ReadonlySet<string>, now = Date.now()): void {
+		const off = this.list.filter(
+			(t) => t.alarm !== undefined && !on.has(t.alarm) && t.state !== 'ringing'
+		);
+		if (!off.length && !arms.length) return;
+		for (const t of off) timerLog.finish(t.id, 'cancelled', now);
+		const started = arms.map((arm) =>
+			newAlarmTimer(
+				timerLog.start(
+					{ src: ALARM_SOURCE, label: arm.label, cat: CUSTOM_CATEGORY, dur: arm.at - now },
+					now
+				),
+				arm,
+				now
+			)
+		);
+		this.list = [...this.list.filter((t) => !off.includes(t)), ...started];
+		this.#update(now);
+	}
+
+	/**
+	 * The alarm notification's Dismiss: every alarm's countdown due by `upTo` is logged done (a one-time alarm
+	 * switches off), and with every one ringing it goes. Returns how many went.
+	 */
+	dismissAlarmsDue(upTo: number, now = Date.now()): number {
+		const due = this.list.filter(
+			(t) => t.alarm !== undefined && t.state === 'running' && t.endAt <= upTo
+		);
+		const ringing = this.list.filter((t) => t.alarm !== undefined && t.state === 'ringing');
+		for (const t of due) timerLog.finish(t.id, 'completed', t.endAt);
+		for (const t of ringing) this.#silence(t.id);
+		const gone = [...due, ...ringing];
+		if (!gone.length) return 0;
+		this.list = this.list.filter((t) => !gone.includes(t));
+		this.#update(now);
+		this.#told(due, now);
+		return gone.length;
 	}
 
 	/** Starts a timer (New timer, a preset, the log's "again"). Returns its log id, or null when 20 already run. */
 	start(start: TimerStart, now = Date.now()): string | null {
-		if (!canStart(this.list.length)) {
+		if (!canStart(this.list)) {
 			this.error = 'tooMany';
 			return null;
 		}
@@ -191,9 +253,12 @@ class Timers {
 		this.#change(id, () => timer, now);
 	}
 
+	/** Cancel (an alarm's countdown: that alarm switches off) */
 	cancel(id: string, now = Date.now()): void {
-		if (!this.list.some((t) => t.id === id && t.state !== 'ringing')) return;
+		const t = this.list.find((each) => each.id === id && each.state !== 'ringing');
+		if (!t) return;
 		timerLog.finish(id, 'cancelled', now);
+		if (t.alarm !== undefined) this.#alarms?.cancelled(t.alarm, now);
 		this.#remove(id, now);
 	}
 
@@ -203,10 +268,10 @@ class Timers {
 		this.#remove(id, now);
 	}
 
-	/** Run again on a ringing card: the same name, category and length */
+	/** Run again on a ringing card: the same name, category and length (not an alarm's) */
 	again(id: string, now = Date.now()): void {
 		const t = this.shown.find((each) => each.id === id);
-		if (!t || t.state !== 'ringing') return;
+		if (!t || t.state !== 'ringing' || t.alarm !== undefined) return;
 		this.dismiss(id, now);
 		this.start({ label: t.label, cat: t.cat, dur: t.dur }, now);
 	}
@@ -242,20 +307,29 @@ class Timers {
 		return true;
 	}
 
+	/** one goes (an alarm's: Alarms arms its next) */
 	#remove(id: string, now: number): void {
-		this.list = this.list.filter((t) => t.id !== id);
+		const gone = this.list.find((t) => t.id === id);
+		this.list = this.list.filter((t) => t !== gone);
 		this.#update(now);
+		if (gone?.alarm !== undefined) this.#alarms?.rearm(now);
 	}
 
-	/** rings what is due, waits for the next end, holds the clock while anything runs, saves */
+	/**
+	 * Rings what is due (an alarm's countdown long past its time is logged missed and goes), waits for the next end,
+	 * holds the clock while anything runs and the wake lock while a timer (not an alarm) runs, saves.
+	 */
 	#update(now: number): void {
-		const due = new Set(dueIds(this.list, now));
-		if (due.size) {
-			this.list = this.list.map((t) => (due.has(t.id) ? { ...t, state: 'ringing' } : t));
-			for (const t of this.list) {
-				if (!due.has(t.id)) continue;
-				timerLog.finish(t.id, 'completed', t.endAt);
-				this.#ring(t);
+		const ids = new Set(dueIds(this.list, now));
+		const due = this.list.filter((t) => ids.has(t.id));
+		if (due.length) {
+			const missed = new Set(due.filter((t) => isMissed(t, now)).map((t) => t.id));
+			this.list = this.list.flatMap((t) =>
+				!ids.has(t.id) ? [t] : missed.has(t.id) ? [] : [{ ...t, state: 'ringing' as const }]
+			);
+			for (const t of due) {
+				timerLog.finish(t.id, missed.has(t.id) ? 'missed' : 'completed', t.endAt);
+				if (!missed.has(t.id)) this.#ring(t);
 			}
 		}
 		const end = nextEnd(this.list);
@@ -268,8 +342,20 @@ class Timers {
 				Math.max(0, end - now)
 			);
 		clock.hold(HOLDER, end !== null);
-		keepAwake.hold(HOLDER, end !== null);
-		writeJson(ACTIVE_KEY, activeToSave(this.shown, readJson(ACTIVE_KEY)));
+		keepAwake.hold(
+			HOLDER,
+			this.list.some((t) => t.state === 'running' && t.alarm === undefined)
+		);
+		writeJson(ACTIVE_KEY, activeToSave(this.shown));
+		this.#told(due, now);
+	}
+
+	/** tells Alarms which of its countdowns reached their time, then lets it arm the next */
+	#told(due: readonly ActiveTimer[], now: number): void {
+		const alarms = due.filter((t) => t.alarm !== undefined);
+		if (!alarms.length || !this.#alarms) return;
+		for (const t of alarms) if (t.alarm !== undefined) this.#alarms.rang(t.alarm, t.endAt);
+		this.#alarms.rearm(now);
 	}
 
 	#ring(t: ActiveTimer): void {

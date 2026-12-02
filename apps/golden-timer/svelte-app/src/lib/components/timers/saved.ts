@@ -1,7 +1,7 @@
 // What the custom timers keep on this device, under the keys the earlier aGoldenTimer used (all JSON):
 //
 //   ff.tactive   [{ id, label, cat, dur, endAt, remain, state, alarm? }]: the timers going (`id` is its log entry;
-//                entries with `alarm` belong to Alarms and are kept as they are)
+//                `alarm`: the id of the alarm whose countdown it is, in ff.alarms)
 //   ff.tpresets  [{ id, label, cat, dur }]: the saved presets
 //   ff.tform     { tH, tM, tS, cat, kind }: the New timer card (h/m/s as the inputs held them, as text)
 import { asNumber, asString, isRecord } from '@agoldenhub/types';
@@ -24,20 +24,21 @@ export interface ActiveTimer {
 	/** ms left (paused) */
 	readonly remain: number;
 	readonly state: TimerState;
+	/** an alarm's countdown to its set time: the alarm's id (no pause, no "+1 min"; Cancel switches the alarm off) */
+	readonly alarm?: string;
 }
-
-/** belongs to Alarms (a countdown to a set time) */
-const isAlarm = (value: unknown): boolean => isRecord(value) && Boolean(value['alarm']);
 
 function parseTimer(value: unknown): ActiveTimer | null {
 	if (!isRecord(value)) return null;
 	const id = asString(value['id']);
 	const state = STATES.find((s) => s === value['state']);
-	const dur = Math.min(MAX_MS, asNumber(value['dur']));
+	const alarm = asString(value['alarm']);
+	// an alarm's countdown may be days long (to its next day); a custom timer is at most 24 h
+	const dur = alarm ? asNumber(value['dur']) : Math.min(MAX_MS, asNumber(value['dur']));
 	const endAt = asNumber(value['endAt']);
 	if (!id || !state || dur <= 0) return null;
 	if (state === 'running' && endAt <= 0) return null;
-	return {
+	const timer: ActiveTimer = {
 		id,
 		label: asString(value['label']),
 		cat: asString(value['cat']) || CUSTOM_CATEGORY,
@@ -46,16 +47,16 @@ function parseTimer(value: unknown): ActiveTimer | null {
 		remain: Math.max(0, asNumber(value['remain'])),
 		state
 	};
+	return alarm ? { ...timer, alarm } : timer;
 }
 
-/** the custom timers in ff.tactive (not the alarms'), those that make no sense dropped */
+/** the timers in ff.tactive (the alarms' countdowns too), those that make no sense dropped */
 export function parseActive(value: unknown): ActiveTimer[] {
 	if (!Array.isArray(value)) return [];
 	const items: readonly unknown[] = value;
 	const seen = new Set<string>();
 	const out: ActiveTimer[] = [];
 	for (const item of items) {
-		if (isAlarm(item)) continue;
 		const timer = parseTimer(item);
 		if (!timer || seen.has(timer.id)) continue;
 		seen.add(timer.id);
@@ -64,35 +65,13 @@ export function parseActive(value: unknown): ActiveTimer[] {
 	return out;
 }
 
-/** the alarms' entries in ff.tactive, untouched */
-export function alarmEntries(value: unknown): unknown[] {
-	if (!Array.isArray(value)) return [];
-	const items: readonly unknown[] = value;
-	return items.filter(isAlarm);
-}
-
-/** the log ids of the alarms' entries still counting (so the log does not settle them) */
-export function alarmLogIds(value: unknown): string[] {
-	return alarmEntries(value)
-		.filter((x) => isRecord(x) && (x['state'] === 'running' || x['state'] === 'paused'))
-		.map((x) => asString(isRecord(x) ? x['id'] : undefined))
-		.filter(Boolean);
-}
-
-/** what ff.tactive becomes: the custom timers, then the alarms' entries as they were stored (`stored`) */
-export function activeToSave(timers: readonly ActiveTimer[], stored: unknown): unknown[] {
-	return [
-		...timers.map(({ id, label, cat, dur, endAt, remain, state }) => ({
-			id,
-			label,
-			cat,
-			dur,
-			endAt,
-			remain,
-			state
-		})),
-		...alarmEntries(stored)
-	];
+/** what ff.tactive becomes: each timer in the earlier app's shape (`alarm` only on an alarm's countdown) */
+export function activeToSave(timers: readonly ActiveTimer[]): ActiveTimer[] {
+	return timers.map(({ id, label, cat, dur, endAt, remain, state, alarm }) =>
+		alarm === undefined
+			? { id, label, cat, dur, endAt, remain, state }
+			: { id, label, cat, dur, endAt, remain, state, alarm }
+	);
 }
 
 /** one saved preset: tapping it starts a timer */

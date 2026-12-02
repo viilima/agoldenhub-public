@@ -15,6 +15,8 @@ beforeEach(() => {
 	Element.prototype.scrollIntoView = vi.fn();
 	localStorage.clear();
 	localStorage.setItem('ff.autoOffV2', 'true');
+	// the start setup has been through (its own tests are @agoldenhub/page-parts')
+	localStorage.setItem('ag-setup-done', '1');
 	coin.load();
 	randomTimer.stop();
 	randomTimer.setAuto(false);
@@ -112,4 +114,10 @@ test('at start, a log entry a closed app left running is settled, the random tim
 	);
 	render(App);
 	expect(timerLog.get(id)?.status).toBe('completed');
+});
+
+test('the first time, the start setup opens over the page, with the timer’s Settings cards', () => {
+	localStorage.removeItem('ag-setup-done');
+	render(App);
+	expect(screen.getByRole('dialog', { name: 'Start setup' })).toBeInTheDocument();
 });

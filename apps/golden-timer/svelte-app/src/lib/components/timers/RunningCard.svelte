@@ -1,11 +1,12 @@
 <script lang="ts">
 	// "Running": the random timer while it goes (driven through randomTimer), then every custom timer running, paused or
-	// ringing. What is left comes from the one clock.
+	// ringing, and each alarm's countdown to its set time (no pause or +1 min; Cancel turns the alarm off). What is
+	// left comes from the one clock.
 	import { Button, Card } from '@agoldenhub/svelte-components';
 	import { categories, clock, timerLog } from '#lib/state/index.js';
 	import { randomTimer } from '#lib/components/random/index.js';
 	import { formatMs } from '#lib/components/random/index.js';
-	import { leftMs, leftPercent, shownEnd } from './model.js';
+	import { leftMs, leftPercent, sameDay, shownEnd } from './model.js';
 	import type { ActiveTimer } from './saved.js';
 	import { texts } from './texts.js';
 	import TimerCard from './TimerCard.svelte';
@@ -28,7 +29,8 @@
 	function detail(t: ActiveTimer): string {
 		const end = shownEnd(timerLog.get(t.id), t.dur, t.endAt);
 		const of = texts.of(formatMs(t.dur));
-		if (t.state === 'ringing') return texts.finishedAt(end);
+		if (t.state === 'ringing') return texts.finishedAt(t.alarm === undefined ? end : t.endAt);
+		if (t.alarm !== undefined) return texts.rings(t.endAt, !sameDay(t.endAt, clock.now));
 		if (t.state === 'paused') return `${texts.paused} · ${of}`;
 		return `${of} · ${texts.estDone(end)}`;
 	}
@@ -111,12 +113,22 @@
 						>
 							{texts.dismiss}
 						</Button>
+						{#if t.alarm === undefined}
+							<Button
+								onclick={() => {
+									timers.again(t.id);
+								}}
+							>
+								{texts.again}
+							</Button>
+						{/if}
+					{:else if t.alarm !== undefined}
 						<Button
 							onclick={() => {
-								timers.again(t.id);
+								timers.cancel(t.id);
 							}}
 						>
-							{texts.again}
+							{texts.turnOffAlarm}
 						</Button>
 					{:else}
 						{#if t.state === 'running'}

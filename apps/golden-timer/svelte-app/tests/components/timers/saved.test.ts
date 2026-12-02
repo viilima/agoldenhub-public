@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
 	activeToSave,
-	alarmEntries,
-	alarmLogIds,
 	parseActive,
 	parseForm,
 	parsePresets
@@ -37,8 +35,8 @@ const ACTIVE = [
 ];
 
 describe('ff.tactive', () => {
-	test('today’s shape: the custom timers, not the alarms’ entries', () => {
-		expect(parseActive(ACTIVE)).toEqual(ACTIVE.slice(0, 3));
+	test('today’s shape: the custom timers and the alarms’ countdowns', () => {
+		expect(parseActive(ACTIVE)).toEqual(ACTIVE);
 	});
 
 	test('nothing saved, not a list, or not JSON (read as null): no timers', () => {
@@ -71,17 +69,20 @@ describe('ff.tactive', () => {
 		]);
 	});
 
-	test('the alarms’ entries are kept as they are, their running log ids known', () => {
-		expect(alarmEntries(ACTIVE)).toEqual([ACTIVE[3]]);
-		expect(alarmEntries(null)).toEqual([]);
-		expect(alarmLogIds(ACTIVE)).toEqual(['d']);
-		expect(alarmLogIds([{ ...ACTIVE[3], state: 'ringing' }])).toEqual([]);
+	test('an alarm’s countdown may be longer than 24 h (to its next day); an `alarm` not text is no alarm', () => {
+		const long = { ...ACTIVE[3], dur: DAY * 3, endAt: NOW + DAY * 3 };
+		expect(parseActive([long])).toEqual([long]);
+		const [notAlarm] = parseActive([{ ...long, alarm: 5 }]);
+		expect(notAlarm?.dur).toBe(DAY);
+		expect(notAlarm).not.toHaveProperty('alarm');
 	});
 
-	test('saving writes the custom timers in the old shape, then the alarms’ entries untouched', () => {
-		const timers = parseActive(ACTIVE);
-		expect(activeToSave(timers, ACTIVE)).toEqual(ACTIVE);
-		expect(activeToSave([], 'garbage')).toEqual([]);
+	test('saving writes every timer in the old shape, `alarm` only on an alarm’s countdown', () => {
+		expect(activeToSave(parseActive([...ACTIVE, { ...ACTIVE[0], id: 'e', extra: 1 }]))).toEqual([
+			...ACTIVE,
+			{ ...ACTIVE[0], id: 'e' }
+		]);
+		expect(activeToSave([])).toEqual([]);
 	});
 });
 

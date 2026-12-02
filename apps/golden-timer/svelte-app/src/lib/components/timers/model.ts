@@ -2,6 +2,7 @@
 // in as arguments.
 import { MAX_MS } from '#lib/state/index.js';
 import {
+	ALARM_LATE_MS,
 	CUSTOM_CATEGORY,
 	CUSTOM_LABEL,
 	FIXED_KINDS,
@@ -108,8 +109,45 @@ export function readForm(
 	return { timer: { label, cat, dur, notes } };
 }
 
-/** another custom timer may start (alarms are not counted) */
-export const canStart = (running: number): boolean => running < MAX_RUNNING;
+/** another custom timer may start (the alarms' countdowns in `list` are not counted) */
+export const canStart = (list: readonly ActiveTimer[]): boolean =>
+	list.filter((t) => t.alarm === undefined).length < MAX_RUNNING;
+
+/** an alarm's countdown, to ring at `at` */
+export interface AlarmArm {
+	/** the alarm's id */
+	readonly alarm: string;
+	readonly label: string;
+	readonly at: number;
+}
+
+/** what Alarms hears from its countdowns (connected once, before the timers' `restore`) */
+export interface AlarmHooks {
+	/** the countdown of alarm `alarm` reached its time `at`: it rings, or was missed */
+	rang(alarm: string, at: number): void;
+	/** Cancel on its card */
+	cancelled(alarm: string, now: number): void;
+	/** a countdown went away, or the timers were restored: arm the next ones (through `syncAlarms`) */
+	rearm(now: number): void;
+}
+
+export function newAlarmTimer(id: string, arm: AlarmArm, now: number): ActiveTimer {
+	const dur = Math.max(1, arm.at - now);
+	return {
+		id,
+		label: arm.label,
+		cat: CUSTOM_CATEGORY,
+		dur,
+		endAt: arm.at,
+		remain: dur,
+		state: 'running',
+		alarm: arm.alarm
+	};
+}
+
+/** an alarm's countdown seen so long after its time (the app was closed) that it is logged as missed, not rung */
+export const isMissed = (t: ActiveTimer, now: number): boolean =>
+	t.alarm !== undefined && now - t.endAt > ALARM_LATE_MS;
 
 export function newTimer(id: string, start: TimerStart, now: number): ActiveTimer {
 	return {
@@ -135,21 +173,24 @@ export function leftPercent(t: ActiveTimer, now: number): number {
 	return t.dur > 0 ? Math.max(0, Math.min(100, (leftMs(t, now) / t.dur) * 100)) : 0;
 }
 
+/** an alarm's countdown is never paused (it rings at a set time) */
 export function pauseTimer(t: ActiveTimer, now: number): ActiveTimer {
-	return t.state === 'running' ? { ...t, state: 'paused', remain: Math.max(0, t.endAt - now) } : t;
+	return t.state === 'running' && t.alarm === undefined
+		? { ...t, state: 'paused', remain: Math.max(0, t.endAt - now) }
+		: t;
 }
 
 export function resumeTimer(t: ActiveTimer, now: number): ActiveTimer {
 	return t.state === 'paused' ? { ...t, state: 'running', endAt: now + t.remain } : t;
 }
 
-/** "+1 min": as much of `add` as keeps what is left within MAX_MS (0: nothing changed) */
+/** "+1 min": as much of `add` as keeps what is left within MAX_MS (0: nothing changed; never an alarm's) */
 export function addTime(
 	t: ActiveTimer,
 	add: number,
 	now: number
 ): { timer: ActiveTimer; added: number } {
-	if (t.state === 'ringing') return { timer: t, added: 0 };
+	if (t.state === 'ringing' || t.alarm !== undefined) return { timer: t, added: 0 };
 	const added = Math.max(0, Math.min(add, MAX_MS - leftMs(t, now)));
 	if (!added) return { timer: t, added };
 	const longer = { ...t, dur: t.dur + added };
@@ -161,6 +202,10 @@ export function addTime(
 		added
 	};
 }
+
+/** `a` and `b` (epoch ms) fall on the same local day */
+export const sameDay = (a: number, b: number): boolean =>
+	new Date(a).toDateString() === new Date(b).toDateString();
 
 /** running timers whose time is up at `now` */
 export const dueIds = (list: readonly ActiveTimer[], now: number): string[] =>

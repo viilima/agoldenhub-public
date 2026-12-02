@@ -316,3 +316,10 @@ test('the midnight hint counts down on the one clock', async () => {
 		screen.getByText('Finished timers move to the Archive at midnight (in 10 h 30 min).')
 	).toBeInTheDocument();
 });
+
+test('an alarm’s entry offers no Run again (its length is the wait to the alarm, not a timer)', () => {
+	timerLog.start({ src: 'alarm', label: 'Wake up', cat: 'custom', dur: 3_600_000 });
+	render(LogPanel, { props: { onrunagain: () => undefined } });
+	expect(screen.getByText('Wake up')).toBeInTheDocument();
+	expect(screen.queryByRole('button', { name: 'Run again' })).toBeNull();
+});

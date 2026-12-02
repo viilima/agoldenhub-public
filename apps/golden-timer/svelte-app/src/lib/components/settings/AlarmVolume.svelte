@@ -1,6 +1,8 @@
 <script lang="ts">
-	// Settings → Alarm volume: a slider in steps of VOLUME_STEP percent, heard at once even while it rings.
+	// Settings → Alarm volume: a slider in steps of VOLUME_STEP percent, heard at once even while it rings. Where the
+	// host rings alarms itself (Android), a hint says at which volume.
 	import { SettingRow } from '@agoldenhub/svelte-components';
+	import { host } from '#lib/components/native/index.js';
 	import { timesUp, VOLUME_MAX, VOLUME_MIN, VOLUME_STEP } from '#lib/components/timesup/index.js';
 	import { texts } from './texts.js';
 
@@ -23,8 +25,14 @@
 		<output>{texts.percent(timesUp.volume)}</output>
 	</span>
 </SettingRow>
+{#if host.offers('alarms')}
+	<p class="small muted">{texts.volumeAndroid}</p>
+{/if}
 
 <style>
+	p {
+		margin: 0 0 6px;
+	}
 	.volume {
 		display: flex;
 		align-items: center;

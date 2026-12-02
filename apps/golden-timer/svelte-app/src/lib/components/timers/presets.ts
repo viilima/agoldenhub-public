@@ -37,6 +37,8 @@ export const DEFAULT_FORM = { tH: '0', tM: '5', tS: '0', cat: '', kind: DEFAULT_
 export const MAX_RUNNING = 20;
 /** at most this many presets */
 export const MAX_PRESETS = 24;
+/** an alarm's countdown more than this past its time when the page sees it (app closed, phone off) is missed, not rung */
+export const ALARM_LATE_MS = 15 * 60_000;
 /** "+1 min" */
 export const ADD_MS = 60_000;
 /** a custom timer is at least this long (ms) */

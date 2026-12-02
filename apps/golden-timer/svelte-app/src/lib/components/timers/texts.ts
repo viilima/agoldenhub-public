@@ -52,6 +52,9 @@ interface Words {
 	of: (length: string) => string;
 	estDone: (at: number) => string;
 	finishedAt: (at: number) => string;
+	/** an alarm's countdown: when it rings (`otherDay`: not today, so the weekday too) */
+	rings: (at: number, otherDay: boolean) => string;
+	turnOffAlarm: string;
 	pause: string;
 	resume: string;
 	addMinute: string;
@@ -63,6 +66,8 @@ interface Words {
 
 const time = (at: number, locale: string | undefined): string =>
 	new Date(at).toLocaleTimeString(locale ?? [], { hour: 'numeric', minute: '2-digit' });
+const weekday = (at: number, locale: string | undefined): string =>
+	new Date(at).toLocaleDateString(locale ?? [], { weekday: 'short' });
 
 const EN: Words = {
 	newTitle: 'New timer',
@@ -118,6 +123,9 @@ const EN: Words = {
 	of: (length) => `of ${length}`,
 	estDone: (at) => `Est. done ${time(at, undefined)}`,
 	finishedAt: (at) => `Finished at ${time(at, undefined)}`,
+	rings: (at, otherDay) =>
+		`Rings ${otherDay ? `${weekday(at, undefined)} ` : ''}${time(at, undefined)}`,
+	turnOffAlarm: 'Turn off this alarm',
 	pause: 'Pause',
 	resume: 'Resume',
 	addMinute: '+1 min',
@@ -183,6 +191,8 @@ const FR: Words = {
 	of: (length) => `sur ${length}`,
 	estDone: (at) => `Fin vers ${time(at, 'fr')}`,
 	finishedAt: (at) => `Terminé à ${time(at, 'fr')}`,
+	rings: (at, otherDay) => `Sonne ${otherDay ? `${weekday(at, 'fr')} ` : ''}à ${time(at, 'fr')}`,
+	turnOffAlarm: 'Désactiver cette alarme',
 	pause: 'Pause',
 	resume: 'Reprendre',
 	addMinute: '+1 min',

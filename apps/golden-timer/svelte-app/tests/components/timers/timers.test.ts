@@ -137,7 +137,7 @@ describe('running timers', () => {
 		expect(timerLog.get(id)?.status).toBe('cancelled');
 	});
 
-	test('the 21st custom timer is refused; the alarms’ entries are not counted', async () => {
+	test('the 21st custom timer is refused; the alarms’ countdowns are not counted', async () => {
 		store('ff.tactive', [
 			{
 				id: 'al',
@@ -152,10 +152,10 @@ describe('running timers', () => {
 		const { timers } = await load();
 		timers.restore();
 		for (let i = 0; i < 20; i++) timers.start({ label: `T${i}`, cat: 'custom', dur: 60_000 });
-		expect(timers.list).toHaveLength(20);
+		expect(timers.list).toHaveLength(21);
 		expect(timers.start({ label: 'one more', cat: 'custom', dur: 60_000 })).toBeNull();
 		expect(timers.error).toBe('tooMany');
-		expect(timers.list).toHaveLength(20);
+		expect(timers.list).toHaveLength(21);
 	});
 
 	test('pausing a log id that is not one of its timers touches nothing', async () => {
@@ -239,15 +239,15 @@ describe('after a reload', () => {
 		expect(timers.logIds).toEqual(['p']);
 	});
 
-	test('the alarms’ entries stay in storage untouched, not shown; their running ids are kept live', async () => {
+	test('the alarms’ countdowns go on with the timers, saved with their `alarm`; their ids are kept live', async () => {
 		const alarm = timer({ id: 'al', alarm: 'a1', extra: true });
 		store('ff.tactive', [alarm, timer({})]);
 		const { timers } = await load();
 		timers.restore();
-		expect(timers.list.map((t) => t.id)).toEqual(['x']);
-		expect(timers.logIds).toEqual(['x', 'al']);
+		expect(timers.list.map((t) => t.id)).toEqual(['al', 'x']);
+		expect(timers.logIds).toEqual(['al', 'x']);
 		timers.cancel('x');
-		expect(saved('ff.tactive')).toEqual([alarm]);
+		expect(saved('ff.tactive')).toEqual([timer({ id: 'al', alarm: 'a1' })]);
 	});
 
 	test('nothing is shown before restore', async () => {

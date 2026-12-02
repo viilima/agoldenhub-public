@@ -17,12 +17,18 @@ interface Words {
 	runningCard: string;
 	logCard: string;
 	displayCard: string;
+	windowCard: string;
 	/** switches */
 	hide: Row;
 	repeat: Row;
 	auto: Row;
 	flash: Row;
+	/** the host's switches, shown only when it offers them */
+	front: Row;
+	vibrateOnly: Row;
 	awake: Row;
+	watchdog: Row;
+	bubble: Row;
 	groupDay: Row;
 	notes: Row;
 	/** alarm sounds */
@@ -44,6 +50,8 @@ interface Words {
 	orders: Record<SoundOrder, string>;
 	/** alarm volume */
 	volume: Row;
+	/** Android, under the alarm volume */
+	volumeAndroid: string;
 	percent: (value: number) => string;
 	/** display */
 	textSize: Row;
@@ -60,6 +68,7 @@ const EN: Words = {
 	runningCard: 'While a timer runs',
 	logCard: 'Log',
 	displayCard: 'Display',
+	windowCard: 'Window',
 	hide: {
 		title: 'Keep the time secret',
 		hint: 'The random timer and countdowns show ??:??.'
@@ -76,9 +85,25 @@ const EN: Words = {
 		title: "Flash the whole screen when time's up",
 		hint: 'As well as the sound, the screen flashes until you dismiss it.'
 	},
+	front: {
+		title: 'Pop up on top when the alarm rings',
+		hint: 'The window shows, maximized and in front of the others, until you dismiss it. Flash does it too.'
+	},
+	vibrateOnly: {
+		title: 'Vibrate-only alarm notification',
+		hint: 'When the app is closed or the phone is locked, the alarm vibrates without a sound.'
+	},
 	awake: {
 		title: 'Keep the screen awake while a timer runs',
 		hint: "The screen doesn't dim or lock while a timer counts down and the app is in front."
+	},
+	watchdog: {
+		title: "Reopen the app if it's closed while a timer runs",
+		hint: 'If the phone closes the app while a timer counts down, it opens again.'
+	},
+	bubble: {
+		title: 'Floating bubble',
+		hint: 'A small bubble over other apps shows the time left; a tap stops the timer. Android asks to allow it first.'
 	},
 	groupDay: {
 		title: 'Group the log by day',
@@ -118,6 +143,8 @@ const EN: Words = {
 		title: 'Alarm volume',
 		hint: 'For the beeps and your sounds. A change is heard at once, even while it rings.'
 	},
+	volumeAndroid:
+		"When the app is closed or the phone is locked, Android rings at the phone's alarm volume.",
 	percent: (value) => `${value}%`,
 	textSize: {
 		title: 'Text size',
@@ -139,6 +166,7 @@ const FR: Words = {
 	runningCard: "Pendant qu'un minuteur tourne",
 	logCard: 'Journal',
 	displayCard: 'Affichage',
+	windowCard: 'Fenêtre',
 	hide: {
 		title: 'Garder le temps secret',
 		hint: 'Le minuteur aléatoire et les comptes à rebours affichent ??:??.'
@@ -155,9 +183,25 @@ const FR: Words = {
 		title: "Faire clignoter tout l'écran quand le temps est écoulé",
 		hint: "En plus du son, l'écran clignote jusqu'à ce que vous l'arrêtiez."
 	},
+	front: {
+		title: "Passer au premier plan quand l'alarme sonne",
+		hint: "La fenêtre s'affiche, agrandie et devant les autres, jusqu'à ce que vous l'arrêtiez. Le clignotement le fait aussi."
+	},
+	vibrateOnly: {
+		title: "Notification d'alarme en vibreur seul",
+		hint: "Quand l'app est fermée ou le téléphone verrouillé, l'alarme vibre sans son."
+	},
 	awake: {
 		title: "Garder l'écran allumé pendant qu'un minuteur tourne",
 		hint: "L'écran ne s'assombrit pas et ne se verrouille pas pendant un compte à rebours, tant que l'app est au premier plan."
+	},
+	watchdog: {
+		title: "Rouvrir l'app si elle est fermée pendant qu'un minuteur tourne",
+		hint: "Si le téléphone ferme l'app pendant un compte à rebours, elle se rouvre."
+	},
+	bubble: {
+		title: 'Bulle flottante',
+		hint: "Une petite bulle au-dessus des autres apps affiche le temps restant ; un appui arrête le minuteur. Android demande d'abord l'autorisation."
 	},
 	groupDay: {
 		title: 'Regrouper le journal par jour',
@@ -198,6 +242,8 @@ const FR: Words = {
 		title: "Volume de l'alarme",
 		hint: "Pour les bips et vos sons. Un changement s'entend tout de suite, même pendant la sonnerie."
 	},
+	volumeAndroid:
+		"Quand l'app est fermée ou le téléphone verrouillé, Android sonne au volume d'alarme du téléphone.",
 	percent: (value) => `${value} %`,
 	textSize: {
 		title: 'Taille du texte',

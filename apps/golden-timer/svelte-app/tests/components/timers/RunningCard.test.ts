@@ -110,3 +110,27 @@ test('a secret random timer shows ??:?? and a secret length; ringing, Dismiss en
 	await user().click(inCard('Random timer', 'Dismiss'));
 	expect(randomTimer.phase).toBe('idle');
 });
+
+test('an alarm’s countdown: when it rings (the weekday when not today), only Turn off this alarm', async () => {
+	const at = new Date(2026, 0, 2, 7, 30).getTime();
+	timers.syncAlarms([{ alarm: 'a1', label: '⏰ Wake · 07:30', at }], new Set(['a1']));
+	render(RunningCard);
+	const alarm = card('⏰ Wake · 07:30');
+	expect(within(alarm).getByText(/^Rings \S+ 7:30/)).toBeInTheDocument();
+	expect(within(alarm).queryByRole('button', { name: 'Pause' })).toBeNull();
+	expect(within(alarm).queryByRole('button', { name: '+1 min' })).toBeNull();
+	await user().click(inCard('⏰ Wake · 07:30', 'Turn off this alarm'));
+	expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+});
+
+test('an alarm’s countdown today shows only the time; ringing, it has Dismiss but no Run again', async () => {
+	const at = new Date(2026, 0, 1, 10, 4).getTime();
+	timers.syncAlarms([{ alarm: 'a1', label: 'Wake', at }], new Set(['a1']));
+	render(RunningCard);
+	expect(within(card('Wake')).getByText(/^Rings 10:04/)).toBeInTheDocument();
+	await vi.advanceTimersByTimeAsync(60_000);
+	expect(within(card('Wake')).getByText('Done!')).toBeInTheDocument();
+	expect(within(card('Wake')).queryByRole('button', { name: 'Run again' })).toBeNull();
+	await user().click(inCard('Wake', 'Dismiss'));
+	expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+});

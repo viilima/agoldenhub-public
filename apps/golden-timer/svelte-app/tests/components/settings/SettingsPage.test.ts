@@ -30,7 +30,7 @@ const box = (name: string): HTMLInputElement => screen.getByRole('checkbox', { n
 beforeEach(reset);
 afterEach(reset);
 
-test('the cards show in order: random timer, time is up, while a timer runs, log, display', () => {
+test('the cards show in order: random timer, time is up, while a timer runs, log, display, start setup, aGoldenHub', () => {
 	const { container } = render(SettingsPage);
 	const headings = [...container.querySelectorAll('.sec')].map((each) => each.textContent);
 	expect(headings).toEqual([
@@ -38,14 +38,17 @@ test('the cards show in order: random timer, time is up, while a timer runs, log
 		"When time's up",
 		'While a timer runs',
 		'Log',
-		'Display'
+		'Display',
+		'Start setup',
+		'aGoldenHub'
 	]);
 });
 
 test('every switch is off when nothing is saved, and each row has its hint', () => {
 	render(SettingsPage);
 	for (const each of screen.getAllByRole('checkbox')) expect(each).not.toBeChecked();
-	expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+	// 7 of the page's own, and Show the aGoldenHub bar
+	expect(screen.getAllByRole('checkbox')).toHaveLength(8);
 	expect(screen.getByText('The random timer and countdowns show ??:??.')).toBeInTheDocument();
 	expect(
 		screen.getByText(

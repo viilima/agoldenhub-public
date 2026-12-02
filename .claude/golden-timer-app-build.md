@@ -24,6 +24,8 @@ Working tree: clean; all gates green
 - Look: the hub's (system font, shared theme); the app's fonts are not brought over
 - Share generic hub page code by moving it to a package: yes (no behaviour change for the hub)
 - Desktop: share the generic parts of the hub's main process (data folder, one copy, tray…) by moving them: yes
+- Updates: left to aGoldenHub (no updater in the timer)
+- Hub bar: kept; start setup: kept, shared with the hub; Android: port all of the old Java (alarms when closed, bubble, widget, keep-alive, danger zone)
 - Versions continue at 1.4 (local `1.4.0`, Android `versionName "1.<run>"`)
 
 ## Phases
@@ -33,7 +35,7 @@ Working tree: clean; all gates green
 - [x] 3 Branch, scaffold, wiring, identity
 - [x] 4 Shared first (page moves done; desktop moves are Phase 6)
 - [x] 5 Page features, first version (listed below); Alarms and the tab badge are later
-- [ ] 6 Hosts: desktop done (first version); Android left
+- [x] 6 Hosts: desktop and Android
 - [ ] 7 Duplicate sweep
 - [ ] 8 Gates, whole repository
 - [ ] 9 Code review and fixes
@@ -48,12 +50,15 @@ Working tree: clean; all gates green
 - [x] Timer log, charts, categories: `components/log/` — `ff.fcats`, `ff.collapsed`, `ff.daynames`, `ff.histRange`, `ff.pieRange`
 - [x] Settings page: `components/settings/` — no keys of its own (host-only rows come with the hosts)
 - [x] Shared timer log + categories in `state/` (`timerLog`, `categories`, `logPrefs`: `ff.tlog`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.lunchCat`, `ff.notes`, `ff.groupDay`); random timer writes its runs there; `TextSizeControl` moved to svelte-components
-- Later (scope): alarms `ff.alarms`, ring when closed, bubble, widget, tray, keep awake, pop up on top, start setup, danger zone, updates
+- [x] Alarms (`components/alarms/`, `ff.alarms`; countdowns in `timers.list`, one writer of `ff.tactive`), host sync (`components/native/`: contract in `svelte-app/docs/host-bridge.md`), start setup and hub bar (`@agoldenhub/page-parts`), danger zone, tray rows
+- [x] Tab badge (running count, "!" while ringing): `Tabs` got an optional badge
 
 ## Shared work
 
 - [x] Desktop: generic main-process code moved from `packages/desktop` into `@agoldenhub/electron` (+ new `useHome`, `servePage`); timer main process in `apps/golden-timer/desktop` (data folder, page at `http://localhost:47813/`, ≤1.3 data import Windows + Linux)
-- Later in `@agoldenhub/electron`, moved from the hub when the timer needs them: tray, danger zone, confirm dialogs; the timer's `HUBW` comes with its first call
+- [x] Tray, danger zone, registry, .desktop helpers moved into `@agoldenhub/electron`; timer desktop: `HUBW` (`info`, `raise`), `trayOpt`, icon
+- [x] Android Java port: `apps/golden-timer/android`, package `com.agolden.flipfuse` (docs/architecture.md); seen on the emulator: page, every call, an exact system alarm for a page timer
+- New package `@agoldenhub/page-parts`: danger zone, tray rows, start setup, hub bar (moved from the hub page + new)
 
 ## Open questions for the user
 
@@ -61,8 +66,8 @@ Working tree: clean; all gates green
 
 ## Not verified / known gaps
 
-- Android: toolchain in `nix/android` (docs/android-testing.md); timer APK builds; a full emulator run not yet seen to finish
+- Android: not tried on the emulator: widget, bubble, flash, watchdog, Dismiss from the notification; release APK (needs the signing key)
 - AppImage (timer, hub): built, run headless with a throwaway HOME (xvfb-run, `--ozone-platform=x11`, CDP): data moved and imported, kept across restarts, console clean. Windows `.exe`: builds; the Windows import is unit-tested only
 - Android still skips `_app/` (AGP's `<dir>_*`), so `version.json` 404s there on focus (harmless)
 
-Last gates: lint, typecheck, build (34), test (14), check-format, root tsc: green; seen in the AppImage: all three tabs. Phase 7 to do: find-duplicates lists 15 CSS rule copies (category dot, pill, chart box…) and the Display card
+Last gates: lint, typecheck, build (36), test (15), check-format, root tsc: green; check-app 0 MUST FIX, 22 LOOK AT (phases 7–9)

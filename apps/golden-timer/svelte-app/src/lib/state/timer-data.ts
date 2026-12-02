@@ -17,6 +17,9 @@ export const ACTIVE_KEY = 'ff.tactive';
 export const PRESETS_KEY = 'ff.tpresets';
 export const FORM_KEY = 'ff.tform';
 
+/** the `src` of an alarm countdown's entry: it can't be run again as a timer */
+export const ALARM_SOURCE = 'alarm';
+
 /** the log keeps this many entries, the oldest dropped first */
 export const LOG_CAP = 2000;
 /** the longest a timer can be (ms) */

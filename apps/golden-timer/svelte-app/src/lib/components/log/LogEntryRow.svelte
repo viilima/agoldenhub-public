@@ -4,7 +4,14 @@
 	import { onDestroy } from 'svelte';
 	import { Button, PressToConfirm } from '@agoldenhub/svelte-components';
 	import { Timer } from '@agoldenhub/types';
-	import { categories, isDone, type LogEntry, logPrefs, timerLog } from '#lib/state/index.js';
+	import {
+		ALARM_SOURCE,
+		categories,
+		isDone,
+		type LogEntry,
+		logPrefs,
+		timerLog
+	} from '#lib/state/index.js';
 	import {
 		archiveEntry,
 		deleteEntry,
@@ -157,7 +164,7 @@
 		{/if}
 	</div>
 	<div class="actions">
-		{#if onrunagain}
+		{#if onrunagain && entry.src !== ALARM_SOURCE}
 			<Button
 				size="small"
 				onclick={() => {
