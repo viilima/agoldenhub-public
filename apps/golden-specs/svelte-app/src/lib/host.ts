@@ -1,0 +1,28 @@
+// Every window.* function the specs page's hosts call (docs/host-bridge.md), in one place. Nothing else in the page puts
+// a name on window.
+import { goBack, onBack, textSize } from '@agoldenhub/page';
+import { onCallDone } from '#lib/bridge.js';
+import { tabs, updater } from '#lib/state/index.js';
+
+/** Once, before the first render (App.svelte). Returns what stops what it started. */
+export function installHostApi(): () => void {
+	// Android: the answer to a call
+	window.hubDone = onCallDone;
+	// both: how far an update's download is
+	window.updateProgress = (pct) => {
+		updater.downloadProgress(pct);
+	};
+	// Android's Back key: Settings goes back to Specs; on Specs, Android leaves the app
+	window.agBack = goBack;
+	const stopBack = onBack(() => {
+		if (tabs.current === 'main') return false;
+		tabs.show('main');
+		return true;
+	});
+	// the saved text size, Ctrl + / - / 0 and the desktop app's window.agTextSize
+	const stopTextSize = textSize.start();
+	return () => {
+		stopBack();
+		stopTextSize();
+	};
+}

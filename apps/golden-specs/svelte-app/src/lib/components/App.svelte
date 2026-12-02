@@ -1,37 +1,82 @@
 <script lang="ts">
-	// aGoldenSpecs's screen: the report (the frame with tabs and Settings comes with its own feature).
-	import { textSize } from '@agoldenhub/page';
+	// aGoldenSpecs's screen: the update line, the Specs and Settings tabs, the hub bar, the start setup.
+	import { updates } from '@agoldenhub/page';
+	import { HubBarView, SetupScreen, UpdateLine } from '@agoldenhub/page-parts';
+	import { PullToRefresh, Tabs, Toast } from '@agoldenhub/svelte-components';
 	import { onMount } from 'svelte';
-	import { call, hasHost, onCallDone } from '#lib/bridge.js';
+	import { call, hasHost } from '#lib/bridge.js';
 	import { report, ReportPanel, scan } from '#lib/components/report/index.js';
-	import { hostInfo } from '#lib/state/index.js';
+	import { SettingsPage } from '#lib/components/settings/index.js';
+	import { walkthrough } from '#lib/components/setup/index.js';
+	import { installHostApi } from '#lib/host.js';
+	import { hostInfo, hubBar, type Tab, tabs, toast, updater } from '#lib/state/index.js';
+	import { texts } from '#lib/texts.js';
+
+	/** a check the user didn't start waits a moment after the window opens */
+	const OPEN_CHECK_DELAY_MS = 1500;
 
 	report.load();
 
+	const tabList = [
+		{ value: 'main', label: texts.specs },
+		{ value: 'set', label: texts.settings }
+	] as const;
+
 	onMount(() => {
-		window.hubDone = onCallDone;
-		const stopTextSize = textSize.start();
+		const stopHost = installHostApi();
+		let openCheck: ReturnType<typeof setTimeout> | undefined;
 		if (hasHost())
 			void call('info')
 				.then((answer) => {
 					hostInfo.receive(answer);
+					if (updates.checkOnOpen)
+						openCheck = setTimeout(() => void updater.check(false), OPEN_CHECK_DELAY_MS);
 				})
 				.catch(() => undefined);
 		void scan();
 		return () => {
-			stopTextSize();
+			clearTimeout(openCheck);
+			stopHost();
 		};
 	});
 </script>
 
 <main>
-	<ReportPanel />
+	<UpdateLine {updater} />
+	<Tabs
+		tabs={tabList}
+		value={tabs.current}
+		label={texts.tabs}
+		onselect={(tab: Tab) => {
+			tabs.show(tab);
+		}}
+	/>
+	<section hidden={tabs.current !== 'main'} aria-label={texts.specs}>
+		<ReportPanel />
+	</section>
+	<section hidden={tabs.current !== 'set'} aria-label={texts.settings}>
+		<SettingsPage />
+	</section>
 </main>
+<HubBarView bar={hubBar} />
+<Toast message={toast.message} shown={toast.shown} />
+{#if hostInfo.platform === 'android'}
+	<PullToRefresh onrefresh={() => updater.check()} />
+{/if}
+{#if walkthrough.isOpen}
+	<SetupScreen {walkthrough} />
+{/if}
 
 <style>
 	main {
 		max-width: 1200px;
 		margin: 0 auto;
 		padding: 14px 16px 40px;
+	}
+	section:not([hidden]) {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin-top: 12px;
 	}
 </style>
