@@ -185,5 +185,17 @@ final class Updates {
         }
         return 0;
     }
-    private static int num(String s) { try { return Integer.parseInt(s.replaceAll("\\D.*$", "")); } catch (Exception e) { return 0; } }
+
+    /** Parses the leading numeric portion of a version component without a regular expression. */
+    private static int num(String s) {
+        int value = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') break;
+            int digit = c - '0';
+            if (value > (Integer.MAX_VALUE - digit) / 10) return 0;
+            value = value * 10 + digit;
+        }
+        return value;
+    }
 }
