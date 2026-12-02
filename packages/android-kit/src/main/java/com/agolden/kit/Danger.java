@@ -1,4 +1,4 @@
-package com.agolden.goldennoise;
+package com.agolden.kit;
 
 import android.app.Activity;
 import android.app.ActivityManager;
@@ -15,10 +15,10 @@ import org.json.JSONObject;
  * (the app's colours, outside the page), so nothing on a page can do it by itself. Uninstall keeps the files you saved
  * (Documents/aGoldenApps/<App>) unless its unticked box is ticked. Only the app's own pages can ask (a web page shown
  * inside the app can't).
- * Copied unchanged (but this package line) from the released aGoldenNoise
- * (github.com/SirGoldenTaco/agoldennoise-public, android/…/Danger.java), the aGolden kit's shared Danger.java.
- * Twin: apps/app-store/android/app/src/main/java/com/agolden/hub/Danger.java (aGoldenHub), an older copy of the same
- * file: the same info()/run() answers, Android's own dialog and no "saved files" box. Keep them in step by hand.
+ * From the released aGoldenNoise (github.com/SirGoldenTaco/agoldennoise-public, android/…/Danger.java), the aGolden
+ * kit's shared Danger.java; aGoldenNoise, aGoldenSpecs and aGoldenTimer use this one. Not aGoldenHub: its
+ * apps/app-store/android/app/src/main/java/com/agolden/hub/Danger.java is an older copy that behaves differently (the
+ * same info()/run() answers, but Android's own dialog and no "saved files" box). Keep them in step by hand.
  *   web.addJavascriptInterface(new Danger(activity, web), "AGDanger"); */
 public final class Danger {
     private final Activity a;

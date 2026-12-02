@@ -1,6 +1,6 @@
 # Android architecture
 
-How aGoldenTimer's Android app is built. It follows [aGoldenHub's Android app](../../../app-store/android/docs/architecture.md) where the two do the same thing (loading the page, `HUBA`, `AGDanger`, `agAndroid`, Back). Classes are in [app/src/main/java/com/agolden/flipfuse/](../app/src/main/java/com/agolden/flipfuse/).
+How aGoldenTimer's Android app is built. It follows [aGoldenHub's Android app](../../../app-store/android/docs/architecture.md) where the two do the same thing (loading the page, `HUBA`, `AGDanger`, `agAndroid`, Back). Classes are in [app/src/main/java/com/agolden/flipfuse/](../app/src/main/java/com/agolden/flipfuse/); `Page` and `Danger` are the shared [android-kit](../../../../packages/android-kit/README.md)'s.
 
 ## Keeping existing installs
 
@@ -19,7 +19,7 @@ The app updates the earlier aGoldenTimer in place. These are that app's and stay
 
 - [app/build.gradle](../app/build.gradle) reads `../../svelte-app/build` as the APK's assets (`index.html`; AGP's default ignore list skips `_app/`).
 - [MainActivity](../app/src/main/java/com/agolden/flipfuse/MainActivity.java) creates a WebView with JavaScript and DOM storage on, media playback without a tap (the page rings by itself), and loads `file:///android_asset/index.html`. Any link that isn't `file:` opens in the system browser.
-- Calls into the page before `onPageFinished` are queued and run once it has loaded (except `hubDone`).
+- Calls into the page before `onPageFinished` are queued and run once it has loaded (except `hubDone`): the kit's `Page`.
 - The page's `<input type="file" accept="audio/*">` opens Android's file picker (`onShowFileChooser`), for the coin's and the alarms' sounds.
 
 ## Bridges
@@ -29,8 +29,8 @@ The names, arguments and answers are in [host-bridge.md](../../svelte-app/docs/h
 | Interface   | Class                                                                 | Notes                                                                                                                                                                                                                                                                              |
 | ----------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `HUBA`      | `MainActivity.Bridge`                                                 | `call(name, argsJson, id)` runs `handle(name, args)` on one background thread (so calls run in the order the page sent them: `timerState` and `alarms` must not overtake each other), then calls `window.hubDone(id, ok, json)` on the UI thread. An exception becomes `ok = false` with `{ error }`; unknown names throw `Not found`. Only the app's own page (`file:///android_asset/`) may call. |
-| `AGDanger`  | [Danger.java](../app/src/main/java/com/agolden/flipfuse/Danger.java) | `info()` / `run(action)` answer synchronously in JSON. Only the app's own page may use it, and `run` asks again in a dialog the app draws itself; uninstalling offers to delete the files saved under `Documents/aGoldenApps/aGoldenTimer`. `uninstallAll` isn't offered.          |
-| `agAndroid` | anonymous class in `MainActivity`                                     | `theme("name\|colour")`: status and navigation bars take the page's background, with dark icons in Light                                                                                                                                                                         |
+| `AGDanger`  | [kit Danger.java](../../../../packages/android-kit/src/main/java/com/agolden/kit/Danger.java) | `info()` / `run(action)` answer synchronously in JSON. Only the app's own page may use it, and `run` asks again in a dialog the app draws itself; uninstalling offers to delete the files saved under `Documents/aGoldenApps/aGoldenTimer`. `uninstallAll` isn't offered.          |
+| `agAndroid` | the kit's `Page.theme()`                                              | `theme("name\|colour")`: status and navigation bars take the page's background, with dark icons in Light                                                                                                                                                                         |
 
 The earlier app's synchronous `AGoldenApp` object and its `agVault` (Android Keystore secrets) are gone: nothing on the page uses them. A phone updated from the earlier app still holds the `agvault` SharedPreferences and Keystore key `agvault`; nothing reads them.
 

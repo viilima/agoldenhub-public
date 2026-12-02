@@ -25,18 +25,18 @@ A release must be signed with the released app's key and have a higher `versionC
 
 ## Source
 
-All in [app/src/main/java/com/agolden/goldenspecs/](app/src/main/java/com/agolden/goldenspecs/). Each file's header says where it was copied or ported from.
+In [app/src/main/java/com/agolden/goldenspecs/](app/src/main/java/com/agolden/goldenspecs/), each file's header saying where it was copied or ported from, and in the [android-kit](../../../packages/android-kit/README.md) library (`com.agolden.kit`, included as `:kit` by [settings.gradle](settings.gradle)), the classes every aGolden Android app shares. What this app passes the kit: its GitHub repository and name for `Updates`, and its `BuildConfig.VERSION_NAME` / `UPDATE_TOKEN`.
 
 | File                                                                                    | What                                                                                                      |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| [MainActivity.java](app/src/main/java/com/agolden/goldenspecs/MainActivity.java)       | the WebView, the `HUBA` call handler, `openFile` / `shareFile`, Back key, bar colours                     |
+| [MainActivity.java](app/src/main/java/com/agolden/goldenspecs/MainActivity.java)       | the WebView, the `HUBA` call handler, `openFile` / `shareFile`; Back key and bar colours through the kit's `Page` |
 | [Specs.java](app/src/main/java/com/agolden/goldenspecs/Specs.java)                     | `scan`: the hardware collector and the root readings                                                      |
 | [SaveDir.java](app/src/main/java/com/agolden/goldenspecs/SaveDir.java)                 | the save folder: `saveFile`, `saveDirGet`, which files `openFile` / `shareFile` may touch, moving files   |
 | [SaveDirActivity.java](app/src/main/java/com/agolden/goldenspecs/SaveDirActivity.java) | `saveDirPick` / `saveDirReset`: Android's folder picker and the "move the files?" question               |
-| [Vault.java](app/src/main/java/com/agolden/goldenspecs/Vault.java)                     | `vaultGet` / `vaultSet`: secrets encrypted with an Android Keystore key                                   |
-| [Net.java](app/src/main/java/com/agolden/goldenspecs/Net.java)                         | `httpPost`, only to `https://api.anthropic.com/`                                                          |
-| [Updates.java](app/src/main/java/com/agolden/goldenspecs/Updates.java)                 | `updateCheck` / `updateInstall`: the newest GitHub release and its APK through Android's PackageInstaller |
-| [Danger.java](app/src/main/java/com/agolden/goldenspecs/Danger.java)                   | `AGDanger`: Settings → Danger zone (reset / uninstall)                                                    |
+| [kit Vault.java](../../../packages/android-kit/src/main/java/com/agolden/kit/Vault.java)                     | `vaultGet` / `vaultSet`: secrets encrypted with an Android Keystore key                                   |
+| [kit Net.java](../../../packages/android-kit/src/main/java/com/agolden/kit/Net.java)                         | `httpPost`, only to `https://api.anthropic.com/`                                                          |
+| [kit Updates.java](../../../packages/android-kit/src/main/java/com/agolden/kit/Updates.java)                 | `updateCheck` / `updateInstall`: the newest GitHub release and its APK through Android's PackageInstaller |
+| [kit Danger.java](../../../packages/android-kit/src/main/java/com/agolden/kit/Danger.java)                   | `AGDanger`: Settings → Danger zone (reset / uninstall)                                                    |
 | [AndroidManifest.xml](app/src/main/AndroidManifest.xml)                                 | permissions, the TV launcher entry and banner, the two activities                                         |
 | [res/](app/src/main/res/)                                                               | the released launcher icon and TV banner, the window theme                                                |
 

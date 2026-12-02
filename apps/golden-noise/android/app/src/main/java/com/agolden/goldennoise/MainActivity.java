@@ -12,26 +12,29 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.agolden.kit.Danger;
+import com.agolden.kit.Net;
+import com.agolden.kit.Page;
+import com.agolden.kit.Updates;
+import com.agolden.kit.Vault;
+
 import org.json.JSONObject;
 
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /* aGoldenNoise for Android: one WebView showing the svelte-app build (assets/index.html) and the Android side of its
  * calls. The names, arguments and answers: apps/golden-noise/svelte-app/docs/host-bridge.md.
- * Twin: apps/app-store/android/app/src/main/java/com/agolden/hub/MainActivity.java (aGoldenHub). The HUBA bridge, the
- * queue of calls into the page, the Back key and agBars are the same there; keep them in step by hand (no shared
- * Gradle module yet: see .claude/skills/create-agolden-app/references/sharing.md → Android).
+ * The queue of calls into the page, the answer line, the Back key and the bar colours are the kit's Page; Danger,
+ * Updates, Vault and Net are the kit's too (packages/android-kit/README.md). The HUBA bridge is this app's.
  * Ported from the released aGoldenNoise (github.com/SirGoldenTaco/agoldennoise-public, android/…/MainActivity.java),
  * whose page called window.AndroidNative.* and got answers through window.__nativeCb. */
 public class MainActivity extends Activity {
     private static final String OWN = "file:///android_asset/";
 
     private WebView web;
-    private boolean ready;
     private volatile String pageUrl = "";
-    private final ArrayList<String> waiting = new ArrayList<>();
+    private Page page;
     // cached, not fixed: saveBegin waits for the file picker and saveFlush can write for minutes, while saveCancel
     // must still get through at once
     private final ExecutorService bg = Executors.newCachedThreadPool();
@@ -43,9 +46,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         save = new SaveFile(this);
-        updates = new Updates(this, this::js, this::toast);
+        updates = new Updates(this, this::js, this::toast, "SirGoldenTaco/agoldennoise-public", "aGoldenNoise",
+            BuildConfig.VERSION_NAME, BuildConfig.UPDATE_TOKEN);
         vault = new Vault(this);
         web = new WebView(this);
+        page = new Page(this, web);
         web.setBackgroundColor(0xFF000000);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -56,9 +61,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Danger(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
         web.addJavascriptInterface(new Bridge(), "HUBA");
         // the page says which theme is on (Dark, Light, AMOLED) and its background colour: the phone's bars match it
-        web.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void theme(String t) { runOnUiThread(() -> agBars(t)); }
-        }, "agAndroid");
+        web.addJavascriptInterface(page.theme(), "agAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (r.getUrl().toString().startsWith(OWN)) return false;
@@ -69,9 +72,7 @@ public class MainActivity extends Activity {
                 pageUrl = url == null ? "" : url;
             }
             @Override public void onPageFinished(WebView v, String url) {
-                ready = true;
-                for (String c : waiting) web.evaluateJavascript(c, null);
-                waiting.clear();
+                page.loaded();
             }
         });
         setContentView(web);
@@ -95,12 +96,7 @@ public class MainActivity extends Activity {
     }
 
     /** Runs code in the page; before it has loaded, once it has (answers to calls go at once). */
-    private void js(String code) {
-        runOnUiThread(() -> {
-            if (ready || code.startsWith("window.hubDone(")) web.evaluateJavascript(code, null);
-            else waiting.add(code);
-        });
-    }
+    private void js(String code) { page.js(code); }
     private void toast(String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
     private void openLink(String url) {
         if (!url.startsWith("https://") && !url.startsWith("http://")) return;
@@ -120,9 +116,9 @@ public class MainActivity extends Activity {
                     out = r == null ? "{}" : r.toString();
                 } catch (Exception e) {
                     ok = false;
-                    out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
+                    out = Page.error(e);
                 }
-                js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
+                js(Page.done(id, ok, out));
             });
         }
     }
@@ -152,27 +148,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         // Back, the same in every aGolden app: close the inner screen that's open, otherwise go to the first tab,
         // otherwise leave the app (it keeps running in the background, like Home)
-        if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("(function(){try{return !!(window.agBack&&window.agBack());}catch(e){return false;}})()", v -> {
-            if (!"true".equals(v)) { try { moveTaskToBack(true); } catch (Exception e) { finish(); } }
-        });
+        if (page == null) { super.onBackPressed(); return; }
+        page.back();
     }
 
-    /** The phone's status and navigation bars take the page's background ("dark|rgb(20, 22, 26)"), with dark icons in Light. */
-    private void agBars(String s) {
-        try {
-            String t = s == null ? "" : s.split("\\|")[0];
-            int c = 0xFF000000;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)").matcher(s == null ? "" : s);
-            if (m.find()) c = 0xFF000000 | (Integer.parseInt(m.group(1)) << 16) | (Integer.parseInt(m.group(2)) << 8) | Integer.parseInt(m.group(3));
-            else if ("light".equals(t)) c = 0xFFF3F4F6;
-            android.view.Window w = getWindow();
-            w.setStatusBarColor(c);
-            w.setNavigationBarColor(c);
-            if (web != null) web.setBackgroundColor(c);
-            android.view.View d = w.getDecorView();
-            int f = d.getSystemUiVisibility(), lightBits = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            d.setSystemUiVisibility("light".equals(t) ? (f | lightBits) : (f & ~lightBits));
-        } catch (Exception ignored) {}
-    }
 }

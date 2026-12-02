@@ -20,20 +20,23 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import com.agolden.kit.Danger;
+import com.agolden.kit.Page;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * The screen (assets/index.html, the same page as the Windows and Linux apps) plus the Android side of its settings:
  * the HUBA calls (apps/golden-timer/svelte-app/docs/host-bridge.md), the Back key, the phone's bar colours, the sound
- * file picker, and showing over the lock screen while an alarm rings.
+ * file picker, and showing over the lock screen while an alarm rings. The queue of calls into the page, the answer line,
+ * the Back key and the bar colours are the kit's Page, Danger the kit's too (packages/android-kit/README.md).
  */
 public class MainActivity extends Activity {
     private static final int PICK_SOUND = 42;
@@ -51,8 +54,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private volatile String pageUrl = "";
-    private boolean ready;
-    private final ArrayList<String> waiting = new ArrayList<>();
+    private Page page;
     // one thread: the page's calls (timerState, alarms…) must be handled in the order it sent them
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private ValueCallback<Uri[]> pending;
@@ -64,6 +66,7 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         overLockScreen(getIntent());
         web = new WebView(this);
+        page = new Page(this, web);
         web.setBackgroundColor(0xFF000000);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -72,9 +75,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Danger(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
         web.addJavascriptInterface(new Bridge(), "HUBA");
         // the page says which theme is on (Dark, Light, AMOLED) and its background colour: the phone's bars match it
-        web.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void theme(String t) { runOnUiThread(() -> agBars(t)); }
-        }, "agAndroid");
+        web.addJavascriptInterface(page.theme(), "agAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if ("file".equals(r.getUrl().getScheme())) return false;
@@ -85,9 +86,7 @@ public class MainActivity extends Activity {
                 pageUrl = url == null ? "" : url;
             }
             @Override public void onPageFinished(WebView v, String url) {
-                ready = true;
-                for (String c : waiting) web.evaluateJavascript(c, null);
-                waiting.clear();
+                page.loaded();
             }
         });
         // the page's "Choose sound" buttons (<input type="file" accept="audio/*">) open the phone's file picker
@@ -184,10 +183,8 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         // Back, the same in every aGolden app: close the inner screen that's open, otherwise go to the first tab,
         // otherwise leave the app (it keeps running in the background, like Home, so a running timer isn't lost)
-        if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("(function(){try{return !!(window.agBack&&window.agBack());}catch(e){return false;}})()", v -> {
-            if (!"true".equals(v)) { try { moveTaskToBack(true); } catch (Exception e) { finish(); } }
-        });
+        if (page == null) { super.onBackPressed(); return; }
+        page.back();
     }
 
     /* ------------------------------------------------------------ calling the page */
@@ -196,8 +193,7 @@ public class MainActivity extends Activity {
     private void js(String code) {
         runOnUiThread(() -> {
             if (web == null || isDestroyed()) return;
-            if (ready || code.startsWith("window.hubDone(")) web.evaluateJavascript(code, null);
-            else waiting.add(code);
+            page.run(code);
         });
     }
 
@@ -241,9 +237,9 @@ public class MainActivity extends Activity {
                     out = r == null ? "{}" : r.toString();
                 } catch (Exception e) {
                     ok = false;
-                    out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
+                    out = Page.error(e);
                 }
-                js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
+                js(Page.done(id, ok, out));
             });
         }
     }
@@ -460,22 +456,4 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The phone's status and navigation bars take the page's background ("dark|rgb(20, 22, 26)"), with dark icons in Light. */
-    @SuppressWarnings("deprecation")
-    private void agBars(String s) {
-        try {
-            String t = s == null ? "" : s.split("\\|")[0];
-            int c = 0xFF000000;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)").matcher(s == null ? "" : s);
-            if (m.find()) c = 0xFF000000 | (Integer.parseInt(m.group(1)) << 16) | (Integer.parseInt(m.group(2)) << 8) | Integer.parseInt(m.group(3));
-            else if ("light".equals(t)) c = 0xFFF3F4F6;
-            android.view.Window w = getWindow();
-            w.setStatusBarColor(c);
-            w.setNavigationBarColor(c);
-            if (web != null) web.setBackgroundColor(c);
-            android.view.View d = w.getDecorView();
-            int f = d.getSystemUiVisibility(), lightBits = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            d.setSystemUiVisibility("light".equals(t) ? (f | lightBits) : (f & ~lightBits));
-        } catch (Exception ignored) {}
-    }
 }

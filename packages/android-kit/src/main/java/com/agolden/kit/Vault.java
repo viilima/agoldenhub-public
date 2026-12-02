@@ -1,4 +1,4 @@
-package com.agolden.goldennoise;
+package com.agolden.kit;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -19,17 +19,18 @@ import javax.crypto.spec.GCMParameterSpec;
 /* vaultGet / vaultSet (host-bridge.md): secrets (the Claude key) on the phone, never in plain text and never in
  * Documents. Each one is encrypted with a key that lives in the Android Keystore (it can't be read out of the phone,
  * not even by the app) and kept in the app's own private storage. Uninstalling or "Reset the app" removes them.
- * Ported from the released aGoldenNoise's Vault.java (window.agVault there): the same Keystore alias, SharedPreferences
- * file and format (base64 of IV + AES-GCM), so a key the released app kept is read here. Changed: answers through HUBA
+ * Ported from the released aGoldenNoise's Vault.java (window.agVault there); the released aGoldenSpecs's was the same: the
+ * same Keystore alias `agvault`, SharedPreferences file `agvault` and format (base64 of a 12-byte IV + AES-GCM), so a key
+ * either released app kept (aGoldenSpecs: the Claude key under `agc.key`) is read here. Never rename them. Changed: answers through HUBA
  * (MainActivity checks the page is the app's own), and a value that can't be encrypted is kept in memory while the app
  * runs (safe = false), as the desktop app does, instead of not at all. */
-final class Vault {
+public final class Vault {
     private static final String ALIAS = "agvault", PREFS = "agvault";
     /** what couldn't be encrypted: kept only while the app runs */
     private static final Map<String, String> MEMORY = new ConcurrentHashMap<>();
     private final Context c;
 
-    Vault(Context c) { this.c = c.getApplicationContext(); }
+    public Vault(Context c) { this.c = c.getApplicationContext(); }
 
     private static synchronized SecretKey key() throws Exception {
         KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
@@ -43,7 +44,7 @@ final class Vault {
     private SharedPreferences sp() { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
 
     /** The secret kept under `k`; "" when there is none (or it can't be read any more). */
-    String get(String k) {
+    public String get(String k) {
         if (k == null || k.isEmpty()) return "";
         String kept = MEMORY.get(k);
         if (kept != null) return kept;
@@ -58,7 +59,7 @@ final class Vault {
     }
 
     /** Keeps `v` under `k` ("" removes it). True when it is kept encrypted, false when only in memory while the app runs. */
-    boolean set(String k, String v) throws Exception {
+    public boolean set(String k, String v) throws Exception {
         if (k == null || k.isEmpty()) throw new Exception("Missing key.");
         MEMORY.remove(k);
         if (v == null || v.isEmpty()) { sp().edit().remove(k).apply(); return true; }
