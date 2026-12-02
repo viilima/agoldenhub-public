@@ -12,7 +12,7 @@ import {
 } from '@agoldenhub/desktop-kit/shell';
 import { APP_NAME, errorMessage, ICON, PRELOAD, START_HIDDEN, state } from '../base/index.js';
 import { homeDir, ownFile, startAtSignIn, startsAtSignIn } from '../platform/index.js';
-import { pageFile, pageUrl } from '../core/index.js';
+import { pageFile, pageUrl, save } from '../core/index.js';
 
 /** Start with Windows / at sign-in, for this app's own file (nothing to start without one) */
 const startOption = {
@@ -74,7 +74,12 @@ export function createWindow(): BrowserWindow {
 		pageUrl: pageUrl(),
 		icon: ICON,
 		startAtSignIn: startOption,
-		danger: { home: homeDir, onGone: () => startOption.set(false) }
+		danger: {
+			home: homeDir,
+			onGone: () => startOption.set(false),
+			// Reset / Uninstall exit without 'will-quit': a half-written sound file is deleted here
+			beforeExit: save.abandonSync
+		}
 	});
 	extend('appdir', appFolder);
 	// the X: "Close to the system tray" hides it; otherwise it quits, after "Ask before quitting" if that is on

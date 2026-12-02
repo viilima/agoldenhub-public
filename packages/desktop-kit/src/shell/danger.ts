@@ -123,11 +123,22 @@ export interface DangerOptions {
 	home?: () => string;
 	/** undoes what the app changed outside its own folders (its start at sign-in) before Reset or Uninstall goes ahead */
 	onGone?: () => Promise<void>;
+	/**
+	 * called (synchronously) just before the app exits after Reset or Uninstall: app.exit() skips 'will-quit', so what
+	 * the app tidies there (a half-written file) is tidied here
+	 */
+	beforeExit?: () => void;
 }
-/** the app's own folder, only when it really is one: a folder named aGolden… */
+/**
+ * the app's own folder, only when it really is one: a folder named aGolden… inside the shared aGolden folder, never
+ * that shared folder itself (Uninstall empties it)
+ */
 async function homeDir(): Promise<string> {
 	const d = opts.home?.() ?? '';
-	return d && /^agolden/i.test(path.basename(d)) && (await isDir(d)) ? d : '';
+	const name = path.basename(d);
+	const ownName = /^agolden./i.test(name);
+	const inShared = /^agolden$/i.test(path.basename(path.dirname(d)));
+	return d && ownName && inShared && (await isDir(d)) ? d : '';
 }
 const isTextKey = (v: unknown): v is 'reset' | 'uninstall' | 'uninstallAll' =>
 	v === 'reset' || v === 'uninstall' || v === 'uninstallAll';
@@ -244,6 +255,9 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		);
 	}
 	setTimeout(() => {
+		try {
+			opts.beforeExit?.();
+		} catch {}
 		app.exit(0);
 	}, 150); // straight out: no "close to the tray", no "ask before quitting"
 	return { ok: true };

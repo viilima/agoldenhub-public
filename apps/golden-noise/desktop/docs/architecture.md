@@ -39,7 +39,7 @@ Every call goes through the kit's `createRouter` on the `hub` channel, answered 
 | `vaultGet` / `vaultSet`         | the kit's [core/vault.ts](../../../../packages/desktop-kit/src/core/vault.ts)    | `userData/vault.json`; `{ safe: false }` when the system can't encrypt (kept for the run only); `write`                                                                                                                                                                               |
 | `updateCheck` / `updateInstall` | [actions/update.ts](../src/actions/update.ts)                                    | `SirGoldenTaco/agoldennoise-public`, `aGoldenNoise.exe` / `aGoldenNoise.AppImage`; SHA-256 required and checked; progress through `window.updateProgress`; a second `updateInstall` while one runs shares its answer; `network`, `http-<status>`, `not-portable`, `no-asset`, `write` |
 
-`trayOpt` (the kit's `tray-opt` channel): `{ min, close, ask, start }`, the Danger zone (`danger`: one Uninstall, which empties `~/aGolden/aGoldenNoise` except `Files` unless ticked, and takes the .exe only when it is inside; Reset empties `Settings`; both take the app out of starting at sign-in first) and `appdir`.
+`trayOpt` (the kit's `tray-opt` channel): `{ min, close, ask, start }`, the Danger zone (`danger`: one Uninstall, which empties `~/aGolden/aGoldenNoise` except `Files` unless ticked, and takes the .exe only when it is inside; Reset empties `Settings`; both take the app out of starting at sign-in first, and delete a half-written sound file before the app exits) and `appdir`.
 
 ## Data on disk: the same as the released app
 
