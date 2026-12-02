@@ -4,9 +4,10 @@ The kit is a library, not an app: it never starts by itself. An app's main proce
 
 ## Folders
 
-| Path                      | What                                                                                                                                                                                                                                                  |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [src/base/](../src/base/) | small helpers (files written whole or not at all, one-at-a-time jobs, programs started by their full path or left running safely) and [security.ts](../src/base/security.ts), the trust boundary between a page and the machine. No Electron, no app. |
+| Path                              | What                                                                                                                                                                                                                                                  |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/base/](../src/base/)         | small helpers (files written whole or not at all, one-at-a-time jobs, programs started by their full path or left running safely) and [security.ts](../src/base/security.ts), the trust boundary between a page and the machine. No Electron, no app. |
+| [src/platform/](../src/platform/) | one file per operating-system concern: `self` (this app's own .exe / AppImage, never one inherited from the app that started it), `single` (one copy at a time, `running.json` in `userData`), `registry` (`reg query` parsing)                       |
 
 ## Layer rules
 

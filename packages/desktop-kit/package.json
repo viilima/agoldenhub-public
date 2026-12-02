@@ -8,6 +8,10 @@
 		"./base": {
 			"types": "./out/base/index.d.ts",
 			"default": "./out/base/index.js"
+		},
+		"./platform": {
+			"types": "./out/platform/index.d.ts",
+			"default": "./out/platform/index.js"
 		}
 	},
 	"scripts": {
