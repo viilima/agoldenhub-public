@@ -1,13 +1,8 @@
-// First paint, before any component shows (imported first by src/routes/+layout.svelte).
-// The saved theme goes on <html> so nobody sees the wrong one. The picker, and saving a new choice, are
-// src/lib/state/theme.svelte.ts. Without a saved choice: Light if the system is light, else Dark.
-let theme = '';
-try {
-	theme = localStorage.getItem('agolden-theme') || '';
-} catch {}
-if (theme !== 'dark' && theme !== 'light' && theme !== 'amoled')
-	theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-document.documentElement.setAttribute('data-agtheme', theme);
+// First paint, before any component shows (imported first by src/routes/+layout.svelte): the saved theme goes on
+// <html> (@agoldenhub/page), and the app's screen waits for the start setup.
+import { paintSavedTheme } from '@agoldenhub/page';
+
+paintSavedTheme();
 
 // The app's screen stays hidden until the start setup is up (only the first time and once after an update);
 // src/lib/components/setup does the rest.

@@ -14,8 +14,6 @@ declare global {
 		trayOpt?: (value?: Record<string, unknown>) => Promise<unknown>;
 		/** Android app (Danger.java): both answer right away, in JSON */
 		AGDanger?: { info(): string; run(action: DangerAction): string };
-		/** Android app (MainActivity.java): the phone's bars take the page's colors, "theme|css color" */
-		agAndroid?: { theme?(colors: string): void };
 
 		/** Android: the answer to call number `id` (HUBA) */
 		hubDone?: (id: number, ok: boolean, text: string) => void;

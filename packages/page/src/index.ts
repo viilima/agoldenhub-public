@@ -1,5 +1,14 @@
 // The way in to this package: page code every aGolden page shares that needs the DOM but draws nothing.
 export { read, readJson, remove, write, writeJson } from './storage.js';
+export { theme } from './theme.svelte.js';
+export {
+	THEME_KEY,
+	THEMES,
+	type ThemeName,
+	asTheme,
+	paintSavedTheme,
+	savedTheme
+} from './themes.js';
 export {
 	type AndroidHost,
 	type DesktopHost,

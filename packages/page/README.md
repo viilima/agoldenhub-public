@@ -2,10 +2,12 @@
 
 Page code every aGolden page shares that needs the DOM but draws nothing. Components live in [@agoldenhub/svelte-components](../svelte-components/README.md); DOM-free types and helpers in [@agoldenhub/types](../types/README.md).
 
-| Module                       | What                                                                                                                                                                                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [bridge.ts](src/bridge.ts)   | `hostBridge({ desktop, android, noHost })`: `call` / `callRecord` over the desktop host (a promise) and the Android host (an id, answered through `onCallDone`); the app says where its hosts put their bridges and what a plain browser shows |
-| [storage.ts](src/storage.ts) | `read`, `write`, `remove`, `readJson`, `writeJson`: `localStorage` that never throws (missing or full storage gives the fallback, a failed write is ignored)                                                                                   |
+| Module                                 | What                                                                                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [bridge.ts](src/bridge.ts)             | `hostBridge({ desktop, android, noHost })`: `call` / `callRecord` over the desktop host (a promise) and the Android host (an id, answered through `onCallDone`); the app says where its hosts put their bridges and what a plain browser shows |
+| [themes.ts](src/themes.ts)             | the three themes, `THEME_KEY` (`agolden-theme`, every app), `savedTheme()` (saved, else the system's light / dark), `paintSavedTheme()`: the first paint, called by each page's boot module                                                    |
+| [theme.svelte.ts](src/theme.svelte.ts) | `theme`: the theme on screen; `set(name)` saves it, writes `data-agtheme` and tells Android's bars (`window.agAndroid.theme`)                                                                                                                  |
+| [storage.ts](src/storage.ts)           | `read`, `write`, `remove`, `readJson`, `writeJson`: `localStorage` that never throws (missing or full storage gives the fallback, a failed write is ignored)                                                                                   |
 
 ## What belongs here
 

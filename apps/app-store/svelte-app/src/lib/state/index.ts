@@ -4,4 +4,4 @@ export { checkButton, checkScreen, overlays, toast, toastState } from './hub-ove
 export { hub } from './hub.svelte.js';
 export { tabs } from './tabs.svelte.js';
 export { textSize } from './textsize.svelte.js';
-export { theme } from './theme.svelte.js';
+export { theme } from '@agoldenhub/page';

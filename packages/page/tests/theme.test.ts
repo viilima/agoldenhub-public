@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-const load = async () => (await import('#lib/state/theme.svelte.js')).theme;
+const load = async () => (await import('../src/theme.svelte.js')).theme;
 const onPage = (): string | null => document.documentElement.getAttribute('data-agtheme');
 
 beforeEach(() => {
@@ -72,4 +72,9 @@ test('no phone: no timer is started', async () => {
 	const theme = await load();
 	theme.set('light');
 	expect(vi.getTimerCount()).toBe(0);
+});
+
+test('evaluated before the first paint: starts with the saved theme all the same', async () => {
+	localStorage.setItem('agolden-theme', 'light');
+	expect((await load()).current).toBe('light');
 });
