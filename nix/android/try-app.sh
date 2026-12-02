@@ -16,11 +16,21 @@ if [[ "${1:-}" == "--stop" ]]; then
 	exit 0
 fi
 app="${1:?usage: try-app.sh <app folder under apps/, e.g. golden-timer> | --stop}"
+# also take the folder as a path (apps/golden-timer, ./apps/golden-timer/): keep only its name
+app="${app%/}"
+app="${app##*/}"
 android="apps/$app/android"
 [[ -d "$android" ]] || { echo "no $android" >&2; exit 2; }
 : "${ANDROID_HOME:?run this inside: nix develop ./nix/android}"
 out="$android/app/build/try"
 mkdir -p "$out"
+
+# 0. workspaces linked: after a pull or merge that adds a workspace (or changes the lockfile), node_modules lacks
+#    its link and the page build can't resolve it (`failed to resolve import "@agoldenhub/…"`)
+if [[ ! -e "node_modules/@agoldenhub/$app-svelte-app" || package-lock.json -nt node_modules/.package-lock.json ]]; then
+	echo "node_modules is older than package-lock.json: npm install"
+	npm install --no-audit --no-fund
+fi
 
 # 1. the page, then a debug APK (signed with the SDK's debug key: no release keystore needed)
 npx turbo run build --filter="@agoldenhub/$app-svelte-app" --output-logs=errors-only
