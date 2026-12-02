@@ -46,6 +46,7 @@
 	},
 	"dependencies": {
 		"@agoldenhub/page": "*",
+		"@agoldenhub/page-parts": "*",
 		"@agoldenhub/svelte-components": "*",
 		"@agoldenhub/types": "*"
 	}
