@@ -1,5 +1,5 @@
 /* An aGolden app's window and tray icon: "Minimize to the system tray", "Close to the system tray" and "Ask before
- * quitting", all off until you turn them on (the switches are the page's, e.g. the hub's TrayRows.svelte, which talks
+ * quitting", all off until you turn them on (the switches are the page's, TrayRows in @agoldenhub/page-parts, which talks
  * to this file through window.trayOpt in the app's preload, IPC channel `tray-opt`).
  * On: the minimize button / the X hides the window next to the clock instead of the taskbar / instead of quitting.
  * Ask before quitting: the X (when it doesn't close to the tray) and Quit (from the tray icon) ask "Quit <app>?" first.

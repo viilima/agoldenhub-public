@@ -21,8 +21,6 @@ export { default as TextSizeControl } from './TextSizeControl.svelte';
 export { default as TextSizeToast } from './TextSizeToast.svelte';
 export { default as TextInput } from './TextInput.svelte';
 export { default as Toast } from './Toast.svelte';
-export { default as TrayRows } from './TrayRows.svelte';
-export { trayTexts, type TrayTexts } from './tray-texts.js';
 export { default as UpdatesCard } from './UpdatesCard.svelte';
 export { type UpdatesTexts, updatesTexts } from './updates-texts.js';
 export { type ToastOptions, ToastState } from './toast.svelte.js';

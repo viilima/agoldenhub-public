@@ -46,6 +46,8 @@ test('a failed first read is tried again by the next rows, which show what is sa
 	await expect.poll(() => toggle('Minimize to the system tray')).toBeChecked();
 	expect(toggle('Close to the system tray')).not.toBeChecked();
 	expect(toggle('Ask before quitting')).toBeChecked();
+	// this app offers no starting at sign-in: no row for it
+	expect(screen.queryByText('Start when I sign in')).toBeNull();
 });
 
 test('flipping one saves it, and the page is told (onchange)', async () => {
