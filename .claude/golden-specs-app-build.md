@@ -4,7 +4,7 @@ Hand-over note for whoever continues (skill: `create-agolden-app`). It lists wha
 
 Branch: `app/golden-specs` · Base: `release/v2.1.0` · Worktree: `.worktrees/app-golden-specs`
 Source: `https://github.com/SirGoldenTaco/agoldenspecs-public` (clone it again outside the repository; not kept)
-Status: in progress · Working tree: see `git status`
+Status: in progress, stopped by usage limit · Working tree: report/{icons,presets,model}.ts written, NOT yet linted/tested/committed
 
 ## Resume
 
@@ -37,12 +37,15 @@ Status: in progress · Working tree: see `git status`
 ## Shared work
 
 - [x] desktop-kit: httpPost, githubHeaders, updater moved from aGoldenNoise (c9d4f34)
-- [ ] page: the Claude key kept by the host + the host transport (from aGoldenNoise speakers/key.ts, actions.ts)
-- [ ] page-parts: the self-update line and Settings card (from aGoldenNoise components/updates)
+- [x] page: hostKeyStore + hostTransport moved from aGoldenNoise (9a03786)
+- [ ] page-parts: self-update line + card — helper on branch app/golden-specs-updates (review, then merge in)
 - Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), `@agoldenhub/electron` vs `desktop-kit`, aGoldenNoise's own hub bar vs page-parts', Android classes copied per app (Danger, Vault, Updates)
 
 ## Not verified / known gaps
 
 - Section titles come from the collectors in English (as released); the page frame is English + French
 
-Last gates: —
+Helper branches to review and merge into app/golden-specs: app/golden-specs-android, app/golden-specs-desktop, app/golden-specs-updates (each its own worktree in .worktrees/).
+Next for the lead: report feature: saved.ts, bridge.ts (scan + browser preview), report.svelte.ts, actions.ts, components, tests; then brief the exports helper.
+
+Last gates: 9a03786, page + all dependents lint/typecheck/test green
