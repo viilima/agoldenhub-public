@@ -1,5 +1,9 @@
 {
 	"$schema": "https://turborepo.dev/schema.json",
+	"remoteCache": {
+		"signature": true,
+		"enabled": true
+	},
 	"globalPassThroughEnv": [
 		"WINDIR",
 		"GITHUB_ACTIONS",

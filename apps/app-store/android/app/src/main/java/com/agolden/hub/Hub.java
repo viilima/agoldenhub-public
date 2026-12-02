@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 /** The list of aGolden apps, what's installed on this phone, and the newest versions on GitHub. */
 final class Hub {
     private Hub() { }
-    static final String OWNER = "SirGoldenTaco";
+    static final String OWNER = "viilima";
     static final long CHECK_EVERY = 3 * 3600 * 1000L;
 
     private static String[][] apps;
