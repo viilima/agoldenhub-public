@@ -100,7 +100,7 @@ npx turbo run build --filter=@agoldenhub/types...      # types and everything th
 
 ## Starting a new app
 
-`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`, the same four workspaces `apps/app-store` has: a SvelteKit page (static adapter, hash routing, one inlined `index.html`, the `#lib/*` alias, `@agoldenhub/types` and `@agoldenhub/svelte-components` with the theme, Vitest with one component test) and three minimal shells that show its build (the desktop ones copy it into `page/`, Android reads it as its assets). Versions are copied from `packages/desktop` and `apps/app-store/svelte-app`, so they never drift.
+`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`, the same four workspaces `apps/app-store` has: a SvelteKit page (static adapter, hash routing, one inlined `index.html`, the `#lib/*` alias, `@agoldenhub/types`, `@agoldenhub/svelte-components` and `@agoldenhub/page` with the theme, its first paint and the shared `page.css`, Vitest with one component test) and three minimal shells that show its build (the desktop ones copy it into `page/`, Android reads it as its assets). Versions are copied from `packages/desktop` and `apps/app-store/svelte-app`, so they never drift.
 
 ```sh
 npx turbo gen app                                     # interactive: asks name, then product title
