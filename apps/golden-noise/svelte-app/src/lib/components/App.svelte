@@ -14,6 +14,7 @@
 	import { HubBar } from '#lib/components/hub/index.js';
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
+	import { holdToSpeakers } from '#lib/components/sound/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
 	import { check, UpdateLine, updateTexts } from '#lib/components/updates/index.js';
 	import { installHostApi } from '#lib/host.js';
@@ -34,6 +35,8 @@
 	const OPEN_CHECK_DELAY_MS = 1500;
 
 	loadSaved();
+	// a held setting saved past its speaker's safe line (an older version, an edited speaker) comes back inside it
+	holdToSpeakers();
 	history.load();
 	const stopHost = installHostApi();
 
