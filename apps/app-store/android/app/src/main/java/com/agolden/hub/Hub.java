@@ -20,7 +20,12 @@ import java.util.concurrent.TimeUnit;
 /** The list of aGolden apps, what's installed on this phone, and the newest versions on GitHub. */
 final class Hub {
     private Hub() { }
-    static final String OWNER = "viilima";
+    static final String OWNER = "SirGoldenTaco";
+    /** A catalog repo ("name" under OWNER, or "owner/name") as "owner/name"; anything else is refused, so it can't change the URL's path. */
+    static String repoSlug(String repo) {
+        if (!repo.matches("([\\w-][\\w.-]*/)?[\\w-][\\w.-]*")) throw new IllegalArgumentException("That is not a GitHub repo.");
+        return repo.contains("/") ? repo : OWNER + "/" + repo;
+    }
     static final long CHECK_EVERY = 3 * 3600 * 1000L;
 
     private static String[][] apps;
@@ -222,7 +227,7 @@ final class Hub {
     /** One try. False when GitHub couldn't be reached or had a hiccup (worth another try). */
     private static boolean fetchInto(JSONObject o, String[] a, int timeout) {
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + OWNER + "/" + a[4] + "/releases/latest").openConnection();
+            HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + repoSlug(a[4]) + "/releases/latest").openConnection();
             if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
             h.setRequestProperty("Accept", "application/vnd.github+json");
             // unchanged since last time: GitHub answers 304 with nothing to download (faster, and saves the hourly limit)

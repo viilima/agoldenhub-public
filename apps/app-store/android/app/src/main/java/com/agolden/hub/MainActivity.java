@@ -183,8 +183,8 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("asked", true);
             }
             case "changes": {         // ✨ What's new: the commit messages between two versions
-                String repo = a.optString("repo").replaceAll("[^\\w.-]", ""), from = a.optString("from").replaceAll("[^\\w.]", ""), to = a.optString("to").replaceAll("[^\\w.]", "");
-                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + Hub.OWNER + "/" + repo + "/compare/v" + from + "...v" + to).openConnection();
+                String repo = Hub.repoSlug(a.optString("repo")), from = a.optString("from").replaceAll("[^\\w.]", ""), to = a.optString("to").replaceAll("[^\\w.]", "");
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + repo + "/compare/v" + from + "...v" + to).openConnection();
                 if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN); h.setRequestProperty("Accept", "application/vnd.github+json");
                 h.setConnectTimeout(15000); h.setReadTimeout(20000);
                 if (h.getResponseCode() != 200) throw new Exception("GitHub answered " + h.getResponseCode());

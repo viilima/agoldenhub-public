@@ -196,10 +196,22 @@ describe('changes', () => {
 	const commits = (...messages: unknown[]): Response =>
 		new Response(JSON.stringify({ commits: messages.map((message) => ({ commit: { message } })) }));
 	test('what the page sends can only name a repo and two versions: nothing else gets into the URL', async () => {
-		await call('changes', { repo: 'timer-public/../../x?y#z', from: '1.2.0"/&', to: '1.3.0/../' });
+		await call('changes', { repo: 'timer-public', from: '1.2.0"/&', to: '1.3.0/../' });
 		expect(M.fetch.mock.calls[0]?.[0]).toBe(
-			'https://api.github.com/repos/viilima/timer-public....xyz/compare/v1.2.0...v1.3.0..'
+			'https://api.github.com/repos/SirGoldenTaco/timer-public/compare/v1.2.0...v1.3.0..'
 		);
+	});
+	test('a repo with its owner is asked there', async () => {
+		await call('changes', { repo: 'viilima/agoldenhub-public', from: '1', to: '2' });
+		expect(M.fetch.mock.calls[0]?.[0]).toBe(
+			'https://api.github.com/repos/viilima/agoldenhub-public/compare/v1...v2'
+		);
+	});
+	test('a repo that would change the URL path is refused', async () => {
+		expect(await call('changes', { repo: 'timer-public/../../x', from: '1', to: '2' })).toEqual({
+			error: 'That is not a GitHub repo.'
+		});
+		expect(M.fetch).not.toHaveBeenCalled();
 	});
 	test('gives each commit’s message without its trailers, and leaves merges out', async () => {
 		M.fetch.mockResolvedValueOnce(
