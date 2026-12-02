@@ -28,13 +28,14 @@ export interface UpdaterOptions {
 	onPercent: (pct: number) => void;
 }
 
+/** both are plain functions (no `this`), so an app can hand them on as its call handlers */
 export interface Updater {
-	check(current: string): Promise<UpdateAnswer>;
+	check: (current: string) => Promise<UpdateAnswer>;
 	/**
 	 * Downloads what the last check found and restarts into it; `quit` is called once it is ready to take over. Called
 	 * again while it runs, it answers with the same run.
 	 */
-	install(quit: () => void): Promise<UpdateAnswer>;
+	install: (quit: () => void) => Promise<UpdateAnswer>;
 }
 
 /** a disk's refusal (the update can't be written or put in place), not the network's */
@@ -105,7 +106,7 @@ export function updater(o: UpdaterOptions): Updater {
 
 	return {
 		check,
-		install(quit) {
+		install: (quit) => {
 			installing ??= run(quit).finally(() => {
 				installing = null;
 			});
