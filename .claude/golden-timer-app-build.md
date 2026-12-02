@@ -41,11 +41,13 @@ Working tree: clean; all gates green
 
 ## Features (what it is — what it saves — what it needs from the host)
 
-- [ ] Coin and dice (lead's example) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName` — page only
-- [ ] Random timer — `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2` — page only (ringing when closed: later)
-- [ ] Timers and presets — `ff.timer3`, `ff.tpresets`, `ff.tform`, `ff.tactive`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.fcats`, `ff.lunchCat`, `ff.notes` — page only
-- [ ] Timer log and chart — `ff.tlog`, `ff.groupDay`, `ff.histRange`, `ff.pieRange`, `ff.collapsed`, `ff.daynames` — page only
-- [ ] Settings and "when time's up" (page side) — `ff.flash`, `ff.asound*`, `ff.avol`, `ff.awake`, `ff.tab`, `ff.d.*` — theme, text size
+- [x] Page skeleton: tabs (`ff.tab`), bridge, host API (`bad6aad`)
+- [ ] Coin and dice + last-10 history: built and tested, not in App yet; left: use `clock` from `#lib/state`, `cryptoRandom` from `@agoldenhub/types`, Button `gold` for picked numbers, one `.label` rule (src/lib/styles/) — `ff.coin`, `ff.dice`, `ff.call`, `ff.sound`, `ff.soundName` — page only
+- [ ] Random timer + time's-up engine `components/timesup/`: built and tested, not in App yet (render `<TimesUpOverlay />` once at the root, `<RandomPanel />` in the flip tab; Enter → `randomTimer.toggle()`, Space → coin `spaceKey`) — `ff.timer3`, `ff.rnd`, `ff.hide`, `ff.auto`, `ff.autoOffV2` — page only
+- Coin ↔ random timer: coin calls prop `oncallwon(): 'started' | 'ready' | 'busy'`; App wires it to `randomTimer.answerCall()`
+- [ ] Timers and presets (wave 2, after B; writes `ff.tlog`) — `ff.timer3`, `ff.tpresets`, `ff.tform`, `ff.tactive`, `ff.tcats`, `ff.catsV2`–`V5`, `ff.fcats`, `ff.lunchCat`, `ff.notes` — page only
+- [ ] Timer log and chart (wave 3) — `ff.tlog`, `ff.groupDay`, `ff.histRange`, `ff.pieRange`, `ff.collapsed`, `ff.daynames` — page only
+- [ ] Settings (wave 3) — `ff.flash`, `ff.asound*`, `ff.avol`, `ff.awake`, `ff.tab`, `ff.d.*` — theme, text size
 - Later (scope): alarms `ff.alarms`, ring when closed, bubble, widget, tray, keep awake, pop up on top, start setup, danger zone, updates
 
 ## Shared work
@@ -55,12 +57,14 @@ Working tree: clean; all gates green
 
 ## Open questions for the user
 
+- French coin words by the helper: Face / Pile, "Pile ou face": confirm
+
 - Release: Android refuses an update with a lower `versionCode`; this repo's CI run number must exceed the timer repo's last one before the first release.
 
 ## Not verified / known gaps
 
 - Pre-commit hook runs `npx vitest run` without `svelte-kit sync`: after `npm install` it fails with `$app/tsconfig` not found until `npx turbo run sync --filter='./apps/*/svelte-app'` (report it; not changed)
 
-- Android: Java not built yet (check `java -version`, `gradle -v`, `$ANDROID_HOME` first)
+- Android: toolchain in `nix/android` (docs/android-testing.md); timer APK builds; a full emulator run not yet seen to finish
 
 Last gates: none yet

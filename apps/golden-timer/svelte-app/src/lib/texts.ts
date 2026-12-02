@@ -1,7 +1,10 @@
 // The words of the app's frame (its tabs), English and French. Each feature keeps its own words in its texts.ts.
 import type { TabName } from '#lib/state/index.js';
 
-export const isFrench = /^fr/i.test(document.documentElement.lang || '');
+import { isFrench } from '@agoldenhub/page';
+
+/** for each feature's texts.ts */
+export { isFrench };
 
 const TAB_LABELS = {
 	en: { flip: 'Coin, dice & random timer', timers: 'Timers & log', set: 'Settings' },
