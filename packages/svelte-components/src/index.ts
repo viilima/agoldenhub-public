@@ -1,6 +1,12 @@
 // The way in to this package: generic Svelte 5 components themed by theme.css (import that once, first).
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
+export {
+	CHECK_FADE_MS,
+	CHECK_RESULT_MS,
+	CheckButtonState,
+	type CheckButtonTexts
+} from './check-button.svelte.js';
 export { default as ClaudeCard } from './ClaudeCard.svelte';
 export { default as ClaudeKeyField } from './ClaudeKeyField.svelte';
 export { claudeTexts, type ClaudeTexts } from './claude-texts.js';
@@ -10,6 +16,8 @@ export { type DangerTexts, dangerTexts } from './danger-texts.js';
 export { default as DangerZone } from './DangerZone.svelte';
 export { default as DisplayCard } from './DisplayCard.svelte';
 export { default as Modal } from './Modal.svelte';
+export { default as NameBar } from './NameBar.svelte';
+export { type NameBarButton, platformName } from './name-bar.js';
 export { PressToConfirm } from './press-to-confirm.svelte.js';
 export { default as ProgressBar } from './ProgressBar.svelte';
 export { default as PullToRefresh } from './PullToRefresh.svelte';

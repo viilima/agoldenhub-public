@@ -1,6 +1,5 @@
 // What shows over the page: the toast, the "Checking for updates" screen, the administrator question, the update log.
-import { ToastState } from '@agoldenhub/svelte-components';
-import { Timer } from '@agoldenhub/types';
+import { CheckButtonState, ToastState } from '@agoldenhub/svelte-components';
 import { type AppEntry } from '#lib/contract/index.js';
 
 /** the "Apps: ..." line of the check screen: an optional bold start, then the rest */
@@ -77,36 +76,6 @@ class Overlays {
 	}
 }
 
-/** The "Check for updates" button in the name bar: its words while it works, and the result that fades away. */
-class CheckButton {
-	label = $state('Check for updates');
-	busy = $state(false);
-	faded = $state(false);
-	#fade = new Timer();
-	#reset = new Timer();
-
-	start(): void {
-		this.#fade.stop();
-		this.#reset.stop();
-		this.busy = true;
-		this.faded = false;
-		this.label = 'Checking for updates…';
-	}
-
-	/** shows how it went for a moment, then fades back to the usual words */
-	finish(result: string): void {
-		this.busy = false;
-		this.label = result;
-		this.#fade.start(() => {
-			this.faded = true;
-			this.#reset.start(() => {
-				this.label = 'Check for updates';
-				this.faded = false;
-			}, 300);
-		}, 2500);
-	}
-}
-
 export const checkScreen = new CheckScreen();
 export const toastState = new ToastState({
 	// while the check screen covers the page, messages go on it
@@ -116,7 +85,8 @@ export const toastState = new ToastState({
 		return true;
 	}
 });
-export const checkButton = new CheckButton();
+/** the name bar's "Check for updates" button */
+export const checkButton = new CheckButtonState();
 export const overlays = new Overlays();
 
 export const toast = (message: string, ms?: number, closable?: boolean): void => {
