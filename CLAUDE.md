@@ -51,6 +51,8 @@ apps/golden-noise: aGoldenNoise, its page, three platforms and the desktop main 
 
 - [apps/golden-noise/README.md](apps/golden-noise/README.md): the five workspaces side by side.
 - [apps/golden-noise/svelte-app/README.md](apps/golden-noise/svelte-app/README.md): the noise page (`@agoldenhub/golden-noise-svelte-app`).
+- [apps/golden-noise/svelte-app/docs/state.md](apps/golden-noise/svelte-app/docs/state.md): its state modules and `agn.s` field by field (the released app's saved data).
+- [apps/golden-noise/svelte-app/docs/host-bridge.md](apps/golden-noise/svelte-app/docs/host-bridge.md): every call between the noise page and its hosts, and the `window.*` functions they call.
 - [apps/golden-noise/desktop/README.md](apps/golden-noise/desktop/README.md): the noise app's main process both desktop shells run (`@agoldenhub/golden-noise-desktop`), commands.
 - [apps/golden-noise/desktop/docs/architecture.md](apps/golden-noise/desktop/docs/architecture.md): its folders, start-up, every call and where it is handled, data on disk matching the released app.
 - [apps/golden-noise/windows/README.md](apps/golden-noise/windows/README.md) and [apps/golden-noise/linux-appimage/README.md](apps/golden-noise/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`).

@@ -48,7 +48,7 @@ Runes modules that belong to one feature live next to it, not in `state/`:
 | [setup/walkthrough.ts](../src/lib/components/setup/walkthrough.ts) | the hub's start setup: a `Walkthrough` ([svelte-components](../../../../packages/svelte-components/docs/components.md#start-setup)) with the hub's steps ([steps.ts](../src/lib/components/setup/steps.ts)), its Back key and `noAnswer` = `hub.error`; open or not, current step | `ag-setup-done` |
 | [claude/key.ts](../src/lib/claude/key.ts)                          | the user's Claude API key (a `ClaudeKey` from @agoldenhub/page with `localKeyStore('agc.key')`)                                                                                                                                                                                   | `agc.key`       |
 
-Other `localStorage` keys: `hub.last` (last `status` answer) and `hub.lastAll` (the "Update all" summary shown after the hub restarts itself). Always go through [storage.ts](../src/lib/storage.ts): storage can be missing or full, and its helpers never throw.
+Other `localStorage` keys: `hub.last` (last `status` answer) and `hub.lastAll` (the "Update all" summary shown after the hub restarts itself). Always go through [storage.ts](../../../../packages/page/src/storage.ts) (@agoldenhub/page): storage can be missing or full, and its helpers never throw.
 
 ## Adding state
 
