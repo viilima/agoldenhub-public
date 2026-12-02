@@ -5,6 +5,7 @@ export { download, redirectTarget, type DownloadOptions } from './download.js';
 export {
 	asRelease,
 	failMessage,
+	githubHeaders,
 	isAsset,
 	latestRelease,
 	releaseFile,
@@ -14,3 +15,4 @@ export {
 } from './github.js';
 export { canEncrypt, vaultGet, vaultSet } from './vault.js';
 export { pageRun, type PageWindow } from './page.js';
+export { allowedUrl, headersOf, HTTP_ALLOWED, post, type PostAnswer } from './http.js';

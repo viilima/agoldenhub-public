@@ -1,6 +1,9 @@
-/* httpPost: the speaker lookup asks Claude from here (a page opened from disk can't always reach the API itself). Only
- * the Claude API, only https, redirects never followed. */
-import { HTTP_ALLOWED, isRecord } from '../base/index.js';
+/* httpPost: an app's page asks Claude through its main process (a page opened from disk can't always reach the API
+ * itself). Only the Claude API, only https, redirects never followed. */
+import { isRecord } from '../base/index.js';
+
+/** the only address requests may go to (the Claude API) */
+export const HTTP_ALLOWED = 'https://api.anthropic.com/';
 
 /** is this the one address requests may go to? */
 export function allowedUrl(url: string): boolean {
@@ -23,7 +26,7 @@ export function headersOf(v: unknown): Record<string, string> {
 
 export type PostAnswer = { status: number; body: string } | { error: 'not-allowed' | 'network' };
 
-/** POSTs `body` to `url` (3 minutes at most: a lookup with web search takes a while) */
+/** POSTs `body` to `url` (3 minutes at most: a request with web search takes a while) */
 export async function post(
 	url: string,
 	headers: Record<string, string>,

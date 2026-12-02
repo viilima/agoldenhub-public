@@ -1,7 +1,11 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 import {
 	asRelease,
 	failMessage,
+	githubHeaders,
 	isAsset,
 	latestRelease,
 	releaseFile
@@ -92,5 +96,27 @@ describe('latestRelease', () => {
 		vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
 		expect(await latestRelease('o/r', 'a', {})).toEqual({ status: 404, file: null });
 		vi.unstubAllGlobals();
+	});
+});
+
+describe('githubHeaders', () => {
+	test('the app in the User-Agent, the token from its file once, and the accept asked for', async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-gh-'));
+		const file = path.join(dir, 'update-config.json');
+		fs.writeFileSync(file, JSON.stringify({ token: 't0k' }));
+		const where = vi.fn(() => file);
+		const headers = githubHeaders('anApp-Linux', where);
+		expect(await headers()).toEqual({
+			Accept: 'application/vnd.github+json',
+			Authorization: 'Bearer t0k',
+			'User-Agent': 'anApp-Linux',
+			'X-GitHub-Api-Version': '2022-11-28'
+		});
+		expect((await headers('application/octet-stream')).Accept).toBe('application/octet-stream');
+		expect(where).toHaveBeenCalledTimes(1);
+	});
+	test('no token file: no Authorization', async () => {
+		const headers = githubHeaders('anApp-Windows', () => '/nowhere/update-config.json');
+		expect(await headers()).not.toHaveProperty('Authorization');
 	});
 });

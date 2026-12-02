@@ -1,30 +1,35 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { ChecksumError } from '@agoldenhub/desktop-kit/actions';
 
 const M = vi.hoisted(() => ({
 	latestRelease: vi.fn(),
 	fetchChecked: vi.fn(),
 	replaceSelf: vi.fn(() => Promise.resolve()),
 	portableFile: vi.fn(() => Promise.resolve('/apps/aGoldenNoise.AppImage')),
-	tellPage: vi.fn(() => Promise.resolve())
+	onPercent: vi.fn()
 }));
-vi.mock('electron', () => ({ app: { getAppPath: () => '/nowhere' } }));
-vi.mock('@agoldenhub/desktop-kit/core', async (load) => ({
-	...(await load<typeof import('@agoldenhub/desktop-kit/core')>()),
+vi.mock('../../src/core/index.js', async (load) => ({
+	...(await load<typeof import('../../src/core/index.js')>()),
 	latestRelease: M.latestRelease
 }));
-vi.mock('@agoldenhub/desktop-kit/actions', async (load) => ({
-	...(await load<typeof import('@agoldenhub/desktop-kit/actions')>()),
+vi.mock('../../src/actions/self-update.js', async (load) => ({
+	...(await load<typeof import('../../src/actions/self-update.js')>()),
 	fetchChecked: M.fetchChecked,
 	replaceSelf: M.replaceSelf
 }));
-vi.mock('../../src/platform/index.js', () => ({ portableFile: M.portableFile }));
-vi.mock('../../src/core/index.js', () => ({
-	ghHeaders: (accept = 'json') => Promise.resolve({ Accept: accept }),
-	tellPage: M.tellPage
-}));
 
-const { updateCheck, updateInstall } = await import('../../src/actions/update.js');
+const { updater } = await import('../../src/actions/updater.js');
+const { ChecksumError } = await import('../../src/actions/self-update.js');
+
+const up = updater({
+	name: 'aGoldenNoise',
+	repo: 'SirGoldenTaco/agoldennoise-public',
+	asset: 'aGoldenNoise.AppImage',
+	headers: (accept = 'json') => Promise.resolve({ Accept: accept }),
+	portableFile: M.portableFile,
+	onPercent: M.onPercent
+});
+const updateCheck = (current: string) => up.check(current);
+const updateInstall = (quit: () => void) => up.install(quit);
 
 const release = (version: string, url = 'https://api/x', sha = 'ab') => ({
 	status: 200,
@@ -83,7 +88,7 @@ describe('updateInstall', () => {
 			}
 		);
 		await updateInstall(() => {});
-		expect(M.tellPage).toHaveBeenCalledWith('updateProgress', 40);
+		expect(M.onPercent).toHaveBeenCalledWith(40);
 	});
 	test('pressed twice, the second waits for the first run instead of downloading again', async () => {
 		M.latestRelease.mockResolvedValueOnce(release('1.7.0'));

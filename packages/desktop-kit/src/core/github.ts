@@ -1,5 +1,5 @@
 // GitHub's "latest release" answer, narrowed (it is not ours), and what a refused answer means for the person.
-import { asString, isRecord } from '../base/index.js';
+import { asString, isRecord, prop, readJson } from '../base/index.js';
 
 /** the parts of GitHub's "latest release" answer that are used */
 export interface GhAsset {
@@ -81,4 +81,29 @@ export async function latestRelease(
 	});
 	if (!res.ok) return { status: res.status, file: null };
 	return { status: res.status, file: releaseFile(asRelease(await res.json()), asset) };
+}
+
+/**
+ * The headers an app sends GitHub's API: its name in the User-Agent, and the token CI writes into the app's own folder
+ * (`tokenFile()`, update-config.json, `{ token }`) when there is one: without it GitHub answers 60 times an hour. The
+ * token is read once, the first time headers are asked for.
+ */
+export function githubHeaders(
+	userAgent: string,
+	tokenFile: () => string
+): (accept?: string) => Promise<Record<string, string>> {
+	let token: Promise<string> | null = null;
+	return async (accept = 'application/vnd.github+json') => {
+		token ||= readJson(tokenFile()).then(
+			(j) => asString(prop(j, 'token')),
+			() => ''
+		);
+		const t = await token;
+		return {
+			Accept: accept,
+			...(t ? { Authorization: `Bearer ${t}` } : {}),
+			'User-Agent': userAgent,
+			'X-GitHub-Api-Version': '2022-11-28'
+		};
+	};
 }
