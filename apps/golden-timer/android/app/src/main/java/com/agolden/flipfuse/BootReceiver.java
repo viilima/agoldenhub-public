@@ -20,6 +20,13 @@ import java.util.List;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
+        if (i == null) return;
+        String action = i.getAction();
+        if (!Intent.ACTION_BOOT_COMPLETED.equals(action)
+                && !Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            return;
+        }
         try {
             // LOCKED_BOOT_COMPLETED comes before the first unlock: then only the copy in device-protected storage can be read
             android.content.SharedPreferences sp = AlarmReceiver.prefs(c);
