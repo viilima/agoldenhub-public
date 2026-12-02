@@ -124,13 +124,17 @@ Vitest already runs test files in parallel (`forks` pool, one worker per CPU cor
 
 ## Pre-commit hook
 
-[.githooks/pre-commit](../.githooks/pre-commit) runs before every commit:
+Three hooks in [.githooks/](../.githooks/) keep a commit from ever failing CI's `npm run check-format`:
 
-1. `prettier --check` on the staged files (their working-tree content; files Prettier doesn't know are skipped). Fix with `npm run format`.
-2. `turbo run lint typecheck test --affected`: the workspaces changed since `main`, cached, failing tasks' logs only.
-3. `tsc -p tsconfig.json` for the root `*.mjs` files.
+- **pre-commit**:
+  1. `node .githooks/format.mjs staged`: Prettier formats the staged content of each staged file (read from the index, so only what is committed) and restages it. The working-tree copy is formatted too; unstaged hunks of a partly staged file stay unstaged. Files Prettier skips in `prettier .` (`.gitignore`, `.prettierignore`, no parser) are left alone. A file Prettier can't parse stops the commit.
+  2. `turbo run lint typecheck test --affected`: the workspaces changed since `main`, cached, failing tasks' logs only.
+- **pre-merge-commit**: runs pre-commit, which a merge without conflicts would skip.
+- **pre-push**: `node .githooks/format.mjs pushed` checks, at each pushed tip, every file the commits not yet on the remote touched (all files on a first push to a remote with nothing yet) and refuses the push if one is unformatted. It catches what pre-commit never saw: `--no-verify` commits, rebases, cherry-picks.
 
-`npm install` turns it on: the root `prepare` script sets `git config core.hooksPath .githooks` (shared by all worktrees of the clone). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
+`git commit <paths>` (commit only those paths) commits the formatted files but leaves the unformatted text in the index; `git add` them to tidy up.
+
+`npm install` turns them on: the root `prepare` script sets `git config core.hooksPath .githooks` (shared by all worktrees of the clone). Each worktree needs its own `npm install`: the hooks load Prettier from its `node_modules`. `git commit --no-verify` / `git push --no-verify` skips them once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
 
 ## Environment variables
 
@@ -146,7 +150,7 @@ On GitHub Actions every job that runs turbo (`ci.yml`'s `check`, `build.yml`'s `
 
 Setup, once: on the Vercel team, create an OIDC policy that trusts this GitHub repository ([Vercel: OIDC for external CI/CD](https://vercel.com/docs/oidc)); in the GitHub repository settings, add the Actions variable `TURBO_TEAM` (the team's slug or ID). Without them the step fails.
 
-The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files and `apps/app-store/svelte-app/vite.config.mjs`.
+The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files, the hook script `.githooks/format.mjs` and `apps/app-store/svelte-app/vite.config.mjs`.
 
 ## Adding a workspace
 
