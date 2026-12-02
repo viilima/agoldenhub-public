@@ -75,6 +75,14 @@ describe('the folder in use', () => {
 			expect(readJson(a.json)).toEqual({ dir: a.old });
 		});
 	});
+	test('"use the default" lasts: an older default with files is not taken back at the next start', () => {
+		const a = fresh();
+		put(path.join(a.old, 'report.txt'));
+		put(a.json, JSON.stringify({ dir: '' }));
+		expect([a.dir.dir(), a.dir.custom()]).toEqual([a.home, false]);
+		a.dir.forget();
+		expect(a.dir.dir()).toBe(a.home);
+	});
 	test('an empty older default is not used', () => {
 		const a = fresh();
 		fs.mkdirSync(a.old, { recursive: true });

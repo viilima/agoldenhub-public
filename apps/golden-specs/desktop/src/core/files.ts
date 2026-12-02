@@ -7,6 +7,16 @@ import { errorCode } from '../base/index.js';
 /** the most a saved file may be (a report with its pictures is well under this) */
 export const MAX_BYTES = 50 * 1024 * 1024;
 
+/**
+ * The only kinds of file the page saves (the report's picture and its text). Nothing else may be written or opened: a
+ * page that could save `x.exe` and then open it could run any program.
+ */
+export const SAVE_TYPES: readonly string[] = ['.jpg', '.txt'];
+
+/** is this a kind of file the page may save and open? (by its last extension, any case) */
+export const allowedType = (name: string): boolean =>
+	SAVE_TYPES.includes(path.extname(name).toLowerCase());
+
 /** Windows' reserved device names, which can't be file names whatever their extension */
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
 

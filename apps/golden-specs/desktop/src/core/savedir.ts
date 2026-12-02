@@ -149,18 +149,23 @@ export function createSaveDir(paths: SaveDirPaths): {
 		try {
 			read = readJsonSync(file());
 		} catch {}
-		chosen = isRecord(read) && typeof read.dir === 'string' ? read.dir : '';
-		// updating from a version that saved elsewhere by default: that folder stays in use while it has files
-		if (!chosen) {
+		const keptDir = isRecord(read) && typeof read.dir === 'string' ? read.dir : null;
+		const kept = keptDir !== null;
+		let now = keptDir ?? '';
+		// updating from a version that saved elsewhere by default: that folder stays in use while it has files. Only when
+		// no choice was ever kept: `{ "dir": "" }` is the user's own "use the default", which must last.
+		if (!kept) {
 			const old = paths
 				.legacy()
 				.find((d) => !samePath(d, paths.home()) && usable(d) && countFiles(d).n > 0);
 			if (old) {
-				chosen = old;
+				now = old;
+				chosen = now;
 				void write().catch(() => {});
 			}
 		}
-		return chosen;
+		chosen = now;
+		return now;
 	}
 
 	const custom = (): boolean => usable(picked());

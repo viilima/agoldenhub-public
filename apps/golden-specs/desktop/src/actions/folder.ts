@@ -2,10 +2,13 @@
  * folder in use is one of the app's own and has files, the native "move them too?" question. */
 import { BrowserWindow, dialog } from 'electron';
 import { state } from '../base/index.js';
+import path from 'node:path';
 import { countFiles, moveAll, samePath, saveDir } from '../core/index.js';
 
 type Folder = { dir: string; custom: boolean };
-export type FolderAnswer = (Folder & { moved: number }) | { cancelled: true } | { error: string };
+/** `moved`: how many files came along; `failed`: how many couldn't (they stay where they were) */
+export type FolderAnswer =
+	(Folder & { moved: number; failed: number }) | { cancelled: true } | { error: string };
 
 /** the window the native dialogs belong to */
 const parent = () =>
@@ -21,12 +24,19 @@ const megabytes = (bytes: number): string =>
 /**
  * Asks whether the files in `from` come along to `to`, and moves them on a yes. Asked only when `from` is one of the
  * app's own folders and has files: from a folder the user picked nothing moves (other files may be there).
- * @returns how many moved
+ * Not asked when `to` is inside `from` (its files can't move into themselves).
+ * @returns how many moved, how many couldn't
  */
-export async function offerMove(from: string, to: string): Promise<number> {
-	if (samePath(from, to) || !saveDir.isOwn(from)) return 0;
+export async function offerMove(
+	from: string,
+	to: string
+): Promise<{ moved: number; failed: number }> {
+	const none = { moved: 0, failed: 0 };
+	if (samePath(from, to) || !saveDir.isOwn(from)) return none;
+	const inside = path.relative(path.resolve(from), path.resolve(to));
+	if (inside && !inside.startsWith('..') && !path.isAbsolute(inside)) return none;
 	const { n, bytes } = countFiles(from);
-	if (!n) return 0;
+	if (!n) return none;
 	const options: Electron.MessageBoxOptions = {
 		type: 'question',
 		noLink: true,
@@ -43,7 +53,9 @@ export async function offerMove(from: string, to: string): Promise<number> {
 	};
 	const w = parent();
 	const r = await (w ? dialog.showMessageBox(w, options) : dialog.showMessageBox(options));
-	return r.response === 0 ? moveAll(from, to).moved : 0;
+	if (r.response !== 0) return none;
+	const done = moveAll(from, to);
+	return { moved: done.moved, failed: done.failed.length };
 }
 
 /** saveDirPick: the folder picker, then the move question; `picker` when the picker can't open, `write` when the choice can't be kept */
@@ -64,24 +76,23 @@ export async function pickFolder(): Promise<FolderAnswer> {
 		return { error: 'picker' };
 	}
 	if (!to) return { cancelled: true };
-	const moved = await offerMove(now, to);
+	// the choice is kept first: files are never moved to a folder the app then doesn't use
 	try {
 		await saveDir.choose(to);
 	} catch {
 		return { error: 'write' };
 	}
-	return { ...folderNow(), moved };
+	return { ...folderNow(), ...(await offerMove(now, to)) };
 }
 
 /** saveDirReset: back to the default folder (with the same question when the folder in use is an older default) */
 export async function resetFolder(): Promise<FolderAnswer> {
-	if (!saveDir.custom()) return { ...folderNow(), moved: 0 };
+	if (!saveDir.custom()) return { ...folderNow(), moved: 0, failed: 0 };
 	const now = saveDir.dir();
 	try {
 		await saveDir.reset();
 	} catch {
 		return { error: 'write' };
 	}
-	const moved = await offerMove(now, saveDir.dir());
-	return { ...folderNow(), moved };
+	return { ...folderNow(), ...(await offerMove(now, saveDir.dir())) };
 }

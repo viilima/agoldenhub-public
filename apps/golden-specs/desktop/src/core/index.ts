@@ -3,7 +3,7 @@
 // the kit's core). Files inside the folder import each other directly; other folders import from here.
 
 export { collect } from './collect.js';
-export { fileInside, MAX_BYTES, samePath, saveInto } from './files.js';
+export { allowedType, fileInside, MAX_BYTES, samePath, saveInto, SAVE_TYPES } from './files.js';
 export { countFiles, moveAll, saveDir } from './savedir.js';
 export { ghHeaders } from './github.js';
 export { pageFile, pageUrl, tellPage } from './page.js';

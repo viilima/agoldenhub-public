@@ -14,6 +14,7 @@ import {
 } from '../base/index.js';
 import {
 	collect,
+	allowedType,
 	fileInside,
 	headersOf,
 	MAX_BYTES,
@@ -39,6 +40,7 @@ function scan(): Promise<WireReport> {
 /** saveFile: the bytes (base64) into the save folder, never over a file already there */
 async function saveFile(name: string, b64: string): Promise<unknown> {
 	// base64 is 4 characters for 3 bytes
+	if (!allowedType(name)) return { error: 'not-allowed' };
 	if (b64.length > (MAX_BYTES / 3) * 4 + 4) return { error: 'write' };
 	try {
 		return await saveInto(saveDir.dir(), name, Buffer.from(b64, 'base64'));
@@ -47,8 +49,13 @@ async function saveFile(name: string, b64: string): Promise<unknown> {
 	}
 }
 
-/** openFile / showFile: only a file in the save folder */
-async function onSaved(file: string, act: (f: string) => Promise<unknown>): Promise<unknown> {
+/** openFile / showFile: only a file in the save folder, and opening only a kind the page saves */
+async function onSaved(
+	file: string,
+	act: (f: string) => Promise<unknown>,
+	anyType = false
+): Promise<unknown> {
+	if (!anyType && !allowedType(file)) return { error: 'not-allowed' };
 	if (!(await fileInside(file, saveDir.dir()))) return { error: 'not-allowed' };
 	await act(file);
 	return {};
@@ -77,10 +84,14 @@ export const calls: CallTable = {
 			if (failed) throw new Error('open');
 		}),
 	showFile: (a) =>
-		onSaved(argStr(a, 'path'), (f) => {
-			shell.showItemInFolder(f);
-			return Promise.resolve();
-		}),
+		onSaved(
+			argStr(a, 'path'),
+			(f) => {
+				shell.showItemInFolder(f);
+				return Promise.resolve();
+			},
+			true
+		),
 	openFolder: async () => {
 		const dir = saveDir.dir();
 		try {

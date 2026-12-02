@@ -97,24 +97,44 @@ describe('info and scan', () => {
 describe('saving and opening files', () => {
 	test('saveFile writes into the default folder and never overwrites', async () => {
 		expect(
-			await call('saveFile', { name: 'specs.html', mime: 'text/html', b64: b64('one') })
+			await call('saveFile', { name: 'specs.txt', mime: 'text/plain', b64: b64('one') })
 		).toEqual({
-			path: path.join(P.home, 'specs.html'),
-			name: 'specs.html'
+			path: path.join(P.home, 'specs.txt'),
+			name: 'specs.txt'
 		});
-		expect(await call('saveFile', { name: 'specs.html', b64: b64('two') })).toMatchObject({
-			name: 'specs (2).html'
+		expect(await call('saveFile', { name: 'specs.txt', b64: b64('two') })).toMatchObject({
+			name: 'specs (2).txt'
 		});
-		expect(fs.readFileSync(path.join(P.home, 'specs.html'), 'utf8')).toBe('one');
+		expect(fs.readFileSync(path.join(P.home, 'specs.txt'), 'utf8')).toBe('one');
 	});
 	test('saveFile: a name with a folder part stays in the folder; bad arguments still save safely or fail with write', async () => {
 		expect(await call('saveFile', { name: '../../x.txt', b64: b64('x') })).toMatchObject({
 			path: path.join(P.home, '_.._x.txt')
 		});
-		expect(await call('saveFile', { name: 5, b64: b64('x') })).toMatchObject({ name: 'file' });
-		expect(await call('saveFile', { name: 'big.bin', b64: 'A'.repeat(70 * 1024 * 1024) })).toEqual({
+		expect(await call('saveFile', { name: 5, b64: b64('x') })).toEqual({ error: 'not-allowed' });
+		expect(await call('saveFile', { name: 'big.jpg', b64: 'A'.repeat(70 * 1024 * 1024) })).toEqual({
 			error: 'write'
 		});
+	});
+	test.each(['a.exe', 'a.jpg.exe', 'a.desktop', 'a.lnk', 'a.sh', 'a.bat', 'noext'])(
+		'saveFile: %s is not-allowed (only the report kinds are written)',
+		async (name) => {
+			expect(await call('saveFile', { name, b64: b64('x') })).toEqual({ error: 'not-allowed' });
+			expect(fs.existsSync(path.join(P.home, name))).toBe(false);
+		}
+	);
+	test('saveFile: .JPG and .TXT in any case are the report kinds', async () => {
+		expect(await call('saveFile', { name: 'R.JPG', b64: b64('x') })).toMatchObject({
+			name: 'R.JPG'
+		});
+	});
+	test('openFile: a file of another kind in the save folder is not opened; showFile still shows it', async () => {
+		fs.mkdirSync(P.home, { recursive: true });
+		const exe = path.join(P.home, 'tool.exe');
+		fs.writeFileSync(exe, 'x');
+		expect(await call('openFile', { path: exe })).toEqual({ error: 'not-allowed' });
+		expect(M.openPath).not.toHaveBeenCalledWith(exe);
+		expect(await call('showFile', { path: exe })).toEqual({});
 	});
 	test('openFile / showFile: a saved file is opened or shown', async () => {
 		const { path: file } = (await call('saveFile', { name: 'r.txt', b64: b64('r') })) as {
@@ -168,27 +188,27 @@ describe('the save folder', () => {
 		expect(await call('saveDirPick', {})).toEqual({ error: 'picker' });
 	});
 	test('saveDirPick from the default with files: asked, moved on a yes, kept in savedir.json', async () => {
-		await call('saveFile', { name: 'a.html', b64: b64('a') });
-		await call('saveFile', { name: 'b.html', b64: b64('b') });
+		await call('saveFile', { name: 'a.txt', b64: b64('a') });
+		await call('saveFile', { name: 'b.txt', b64: b64('b') });
 		const to = path.join(root, 'picked-yes');
 		fs.mkdirSync(to);
 		M.openDialog.mockResolvedValueOnce({ canceled: false, filePaths: [to] });
 		M.messageBox.mockResolvedValueOnce({ response: 0 });
-		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 2 });
+		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 2, failed: 0 });
 		expect(M.messageBox.mock.calls[0]?.[0]).toMatchObject({
 			message: 'Move the 2 files already saved to the new folder?'
 		});
-		expect(fs.readdirSync(to).sort()).toEqual(['a.html', 'b.html']);
+		expect(fs.readdirSync(to).sort()).toEqual(['a.txt', 'b.txt']);
 		expect(json()).toEqual({ dir: to });
 	});
 	test('saveDirPick, then "leave them": nothing moves', async () => {
-		await call('saveFile', { name: 'a.html', b64: b64('a') });
+		await call('saveFile', { name: 'a.txt', b64: b64('a') });
 		const to = path.join(root, 'picked-no');
 		fs.mkdirSync(to);
 		M.openDialog.mockResolvedValueOnce({ canceled: false, filePaths: [to] });
 		M.messageBox.mockResolvedValueOnce({ response: 1 });
-		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 0 });
-		expect(fs.existsSync(path.join(P.home, 'a.html'))).toBe(true);
+		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 0, failed: 0 });
+		expect(fs.existsSync(path.join(P.home, 'a.txt'))).toBe(true);
 	});
 	test('from a folder the user picked nothing is asked or moved; saveDirReset goes back to the default', async () => {
 		const mine = path.join(root, 'mine-with-other-files');
@@ -198,14 +218,24 @@ describe('the save folder', () => {
 		const to = path.join(root, 'elsewhere');
 		fs.mkdirSync(to);
 		M.openDialog.mockResolvedValueOnce({ canceled: false, filePaths: [to] });
-		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 0 });
-		expect(await call('saveDirReset', {})).toEqual({ dir: P.home, custom: false, moved: 0 });
+		expect(await call('saveDirPick', {})).toEqual({ dir: to, custom: true, moved: 0, failed: 0 });
+		expect(await call('saveDirReset', {})).toEqual({
+			dir: P.home,
+			custom: false,
+			moved: 0,
+			failed: 0
+		});
 		expect(M.messageBox).not.toHaveBeenCalled();
 		expect(fs.existsSync(path.join(mine, 'not-ours.doc'))).toBe(true);
 		expect(json()).toEqual({ dir: '' });
 	});
 	test('saveDirReset when already on the default: nothing to do', async () => {
-		expect(await call('saveDirReset', {})).toEqual({ dir: P.home, custom: false, moved: 0 });
+		expect(await call('saveDirReset', {})).toEqual({
+			dir: P.home,
+			custom: false,
+			moved: 0,
+			failed: 0
+		});
 	});
 });
 
