@@ -65,7 +65,10 @@ apps/golden-finder: aGoldenFinder, its page, the desktop main process and three 
 
 - [apps/golden-finder/README.md](apps/golden-finder/README.md): the five workspaces side by side.
 - [apps/golden-finder/svelte-app/README.md](apps/golden-finder/svelte-app/README.md): the finder page (`@agoldenhub/golden-finder-svelte-app`).
+- [apps/golden-finder/svelte-app/docs/state.md](apps/golden-finder/svelte-app/docs/state.md): its state modules and the released app's saved keys (`agoldenfinder:opt`, `agoldenfinder:hist`).
+- [apps/golden-finder/svelte-app/docs/host-bridge.md](apps/golden-finder/svelte-app/docs/host-bridge.md): every call between the finder page and the desktop app.
 - [apps/golden-finder/desktop/README.md](apps/golden-finder/desktop/README.md): the finder's main process both desktop shells run (`@agoldenhub/golden-finder-desktop`), commands.
+- [apps/golden-finder/desktop/docs/architecture.md](apps/golden-finder/desktop/docs/architecture.md): its folders, start-up, every call and where it is handled (fetching, the engine windows, saving), data on disk matching the released app.
 - [apps/golden-finder/windows/README.md](apps/golden-finder/windows/README.md) and [apps/golden-finder/linux-appimage/README.md](apps/golden-finder/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-finder-windows`, `@agoldenhub/golden-finder-linux-appimage`).
 - [apps/golden-finder/android/README.md](apps/golden-finder/android/README.md): a placeholder Android shell (`@agoldenhub/golden-finder-android`); the app has no Android version.
 
