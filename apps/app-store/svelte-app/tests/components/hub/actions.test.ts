@@ -404,11 +404,20 @@ describe('folders, GitHub, locate, install folder', () => {
 	});
 
 	test('openGitHub opens the app’s repo; an unknown app opens nothing', async () => {
-		showing(hubInfo({ apps: [app({ key: 'gif', repo: 'agoldengif-public' })] }));
+		showing(
+			hubInfo({
+				apps: [
+					app({ key: 'gif', repo: 'agoldengif-public' }),
+					app({ key: 'hub', repo: 'viilima/agoldenhub-public' })
+				]
+			})
+		);
 		await openGitHub('gif');
+		await openGitHub('hub');
 		await openGitHub('nope');
 		expect(host.argsOf('link')).toEqual([
-			{ url: 'https://github.com/SirGoldenTaco/agoldengif-public' }
+			{ url: 'https://github.com/SirGoldenTaco/agoldengif-public' },
+			{ url: 'https://github.com/viilima/agoldenhub-public' }
 		]);
 	});
 

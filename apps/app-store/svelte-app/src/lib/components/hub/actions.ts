@@ -134,7 +134,10 @@ export const openFolder = (key: string, which: 'files' | 'folder'): Promise<void
 export const openGitHub = (key: string): Promise<void> =>
 	guarded(async () => {
 		const app = hub.find(key);
-		if (app) await call('link', { url: `https://github.com/SirGoldenTaco/${app.repo}` });
+		if (!app) return;
+		// a catalog repo without an owner is under SirGoldenTaco (catalog.md)
+		const slug = app.repo.includes('/') ? app.repo : `SirGoldenTaco/${app.repo}`;
+		await call('link', { url: `https://github.com/${slug}` });
 	});
 
 export const locate = (key: string): Promise<void> =>

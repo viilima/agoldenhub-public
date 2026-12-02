@@ -1,11 +1,17 @@
 import { net } from 'electron';
-/** whose releases are asked (github.com/<OWNER>/<repo>) */
 import { asString, errorMessage, errorName, isRecord, OSN, sleep, state } from '../base/index.js';
 import type { Latest } from '../base/index.js';
 import { APPS } from './catalog.js';
 import { D, save } from './settings.js';
 import { assetOf } from './locations.js';
+/** whose repos a catalog `repo` without an owner is under (github.com/<OWNER>/<repo>) */
 const OWNER = 'SirGoldenTaco';
+/** a catalog `repo` ("name" or "owner/name") as "owner/name"; anything else is refused, so it can't change the URL's path */
+export function repoSlug(repo: string): string {
+	if (!/^(?:[\w-][\w.-]*\/)?[\w-][\w.-]*$/.test(repo))
+		throw new Error('That is not a GitHub repo.');
+	return repo.includes('/') ? repo : `${OWNER}/${repo}`;
+}
 /** how old GitHub's answers may get before a background check asks again */
 export const CHECK_EVERY = 3 * 3600 * 1000;
 const gh = (accept: string): Record<string, string> => ({
@@ -14,9 +20,13 @@ const gh = (accept: string): Record<string, string> => ({
 	'User-Agent': `aGoldenHub-${OSN}`,
 	'X-GitHub-Api-Version': '2022-11-28'
 });
-/** GET api.github.com/repos/<OWNER>/<path> as JSON (15 s limit); `extra` adds request headers */
-export const ghFetch = (repoPath: string, extra?: Record<string, string>): Promise<Response> =>
-	net.fetch(`https://api.github.com/repos/${OWNER}/${repoPath}`, {
+/** GET api.github.com/repos/<owner>/<repo>/<path> as JSON (15 s limit); `extra` adds request headers */
+export const ghFetch = (
+	repo: string,
+	path: string,
+	extra?: Record<string, string>
+): Promise<Response> =>
+	net.fetch(`https://api.github.com/repos/${repoSlug(repo)}/${path}`, {
 		headers: { ...gh('application/vnd.github+json'), ...extra },
 		signal: AbortSignal.timeout(15000)
 	});
@@ -83,7 +93,8 @@ async function fetchLatestNow(): Promise<void> {
 				const prev: Latest = D.latest[a.key] || {};
 				const ask = (): Promise<Response> =>
 					ghFetch(
-						`${a.repo}/releases/latest`,
+						a.repo,
+						'releases/latest',
 						prev.etag &&
 							prev.version &&
 							prev.url &&
