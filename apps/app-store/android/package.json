@@ -1,0 +1,13 @@
+{
+	"name": "@agoldenhub/app-store-android",
+	"version": "2.0.0",
+	"private": true,
+	"description": "The Android app: a WebView around the page from @agoldenhub/app-store-svelte-app (app/build.gradle reads ../../svelte-app/build as its assets)",
+	"scripts": {
+		"apk": "node ../../../nix/android/apk.mjs .",
+		"deps": "gradle :app:dependencies --no-daemon --quiet"
+	},
+	"devDependencies": {
+		"@agoldenhub/app-store-svelte-app": "*"
+	}
+}

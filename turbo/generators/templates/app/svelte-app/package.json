@@ -1,0 +1,25 @@
+{
+	"name": "@agoldenhub/{{ name }}-svelte-app",
+	"private": true,
+	"description": "The {{ title }} screen: one self-contained index.html that the desktop and Android apps load from disk",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint .",
+		"sync": "svelte-kit sync"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@sveltejs/adapter-static": "{{ver '@sveltejs/adapter-static'}}",
+		"@sveltejs/kit": "{{ver '@sveltejs/kit'}}",
+		"@sveltejs/vite-plugin-svelte": "{{ver '@sveltejs/vite-plugin-svelte'}}",
+		"eslint": "{{ver 'eslint'}}",
+		"svelte": "{{ver 'svelte'}}",
+		"svelte-check": "{{ver 'svelte-check'}}",
+		"typescript": "{{ver 'typescript'}}",
+		"vite": "{{ver 'vite'}}"
+	}
+}

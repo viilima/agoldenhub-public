@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.agolden.hub'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.agolden.hub.public'
+        minSdk 29
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName new groovy.json.JsonSlurper().parse(file('../package.json')).version   // the one version: version.mjs
+        buildConfigField 'String', 'UPDATE_TOKEN', "\"${System.getenv('UPDATE_TOKEN') ?: ''}\""
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_PATH') ?: 'release.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias System.getenv('KS_ALIAS') ?: 'agoldenpublic'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    buildFeatures { buildConfig true }
+    sourceSets { main { assets.srcDirs = ['../../svelte-app/build'] } }
+    // the ui build also holds what only the desktop app reads (admin-can.json, icon.png, icon.ico); keep them out of the
+    // APK. The rest is AGP's default list (it already skips folders starting with "_", like _app/).
+    androidResources { ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!admin-can.json:!icon.png:!*.ico' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

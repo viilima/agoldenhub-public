@@ -1,0 +1,40 @@
+{
+	"name": "@agoldenhub/desktop",
+	"version": "2.0.0",
+	"private": true,
+	"description": "The Electron main process both desktop apps (Windows, Linux AppImage) run, its preload, the page, and their shared electron-builder settings",
+	"type": "module",
+	"bin": {
+		"agoldenhub-start": "./scripts/start.mjs"
+	},
+	"exports": {
+		".": {
+			"types": "./out/index.d.ts",
+			"default": "./out/index.js"
+		},
+		"./electron-builder": "./electron-builder.base.cjs"
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json && node scripts/copy-page.mjs",
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/types": "*"
+	},
+	"peerDependencies": {
+		"electron": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/app-store-svelte-app": "*",
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}
