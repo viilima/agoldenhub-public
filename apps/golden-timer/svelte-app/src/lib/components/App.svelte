@@ -1,7 +1,7 @@
 <script lang="ts">
 	// aGoldenTimer's screen: the three pages of the earlier app, each made of feature folders (src/lib/components/<feature>/).
 	import { onMount } from 'svelte';
-	import { Tabs } from '@agoldenhub/svelte-components';
+	import { LanguageCard, Tabs } from '@agoldenhub/svelte-components';
 	import {
 		CoinHistory,
 		CoinPanel,
@@ -59,7 +59,8 @@
 		<CoinHistory />
 	</section>
 	<section hidden={tabs.current !== 'timers'} aria-label={tabLabels.timers}></section>
-	<section hidden={tabs.current !== 'set'} aria-label={tabLabels.set}></section>
+	<!-- so far only the language (it follows the system's until one is picked) -->
+	<section hidden={tabs.current !== 'set'} aria-label={tabLabels.set}><LanguageCard /></section>
 </main>
 <TimesUpOverlay />
 

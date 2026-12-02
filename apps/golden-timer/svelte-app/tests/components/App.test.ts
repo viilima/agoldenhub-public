@@ -40,6 +40,11 @@ test('the three pages of the earlier app, one showing at a time, the choice reme
 	await user().click(screen.getByRole('button', { name: 'Settings' }));
 	expect(screen.getByRole('region', { name: 'Settings' })).toBeVisible();
 	expect(localStorage.getItem('ff.tab')).toBe('"set"');
+	// the language follows the system's until one is picked here
+	expect(screen.getByRole('button', { name: /^Same as / })).toHaveAttribute(
+		'aria-expanded',
+		'false'
+	);
 });
 
 test('the coin page: the coin, the random timer and the last flips', () => {
