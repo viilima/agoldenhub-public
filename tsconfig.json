@@ -11,6 +11,7 @@
 		"turbo/generators/*.ts",
 		"apps/app-store/svelte-app/vite.config.mjs",
 		"apps/golden-timer/svelte-app/vite.config.mjs",
-		"apps/golden-noise/svelte-app/vite.config.mjs"
+		"apps/golden-noise/svelte-app/vite.config.mjs",
+		"apps/golden-specs/svelte-app/vite.config.mjs"
 	]
 }

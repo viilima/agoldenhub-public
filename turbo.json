@@ -65,7 +65,8 @@
 				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
-				"@agoldenhub/golden-noise-svelte-app#sync"
+				"@agoldenhub/golden-noise-svelte-app#sync",
+				"@agoldenhub/golden-specs-svelte-app#sync"
 			]
 		},
 		"//#vitest:coverage": {
@@ -76,7 +77,8 @@
 				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
-				"@agoldenhub/golden-noise-svelte-app#sync"
+				"@agoldenhub/golden-noise-svelte-app#sync",
+				"@agoldenhub/golden-specs-svelte-app#sync"
 			]
 		},
 		"//#vitest:bench": {
@@ -87,7 +89,8 @@
 				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
-				"@agoldenhub/golden-noise-svelte-app#sync"
+				"@agoldenhub/golden-noise-svelte-app#sync",
+				"@agoldenhub/golden-specs-svelte-app#sync"
 			]
 		},
 		"//#vitest:watch": {
@@ -100,7 +103,8 @@
 				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
-				"@agoldenhub/golden-noise-svelte-app#sync"
+				"@agoldenhub/golden-noise-svelte-app#sync",
+				"@agoldenhub/golden-specs-svelte-app#sync"
 			]
 		},
 		"start": {

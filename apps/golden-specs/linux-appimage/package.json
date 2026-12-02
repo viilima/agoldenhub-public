@@ -1,0 +1,28 @@
+{
+	"name": "@agoldenhub/golden-specs-linux-appimage",
+	"productName": "aGoldenSpecs",
+	"version": "1.6.0",
+	"description": "aGoldenSpecs for Linux",
+	"private": true,
+	"type": "module",
+	"main": "./out/main.js",
+	"scripts": {
+		"build": "tsc -p tsconfig.json && node scripts/copy-page.mjs",
+		"start": "electron .",
+		"dist": "electron-builder --linux --config electron-builder.config.cjs",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-specs-svelte-app": "*",
+		"@agoldenhub/desktop": "*",
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*"
+	},
+	"desktopName": "aGoldenSpecs.desktop"
+}
