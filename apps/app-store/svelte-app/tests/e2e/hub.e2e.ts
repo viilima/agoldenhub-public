@@ -61,7 +61,14 @@ describe('aGoldenHub page', () => {
 			await groupButton('Screens', 'Settings').click();
 			await groupButton('Theme', label).click();
 			await expect($('html')).toHaveAttribute('data-agtheme', name);
-			await browser.refresh();
-			await expect($('html')).toHaveAttribute('data-agtheme', name);
+			// Chrome hands a page's localStorage writes to the browser process a moment later, so a reload right
+			// after the click can still read the old theme: reload until the saved one shows (or time out)
+			await browser.waitUntil(
+				async () => {
+					await browser.refresh();
+					return (await $('html').getAttribute('data-agtheme')) === name;
+				},
+				{ timeout: 10000, interval: 250, timeoutMsg: `the ${label} theme did not stay` }
+			);
 		});
 });
