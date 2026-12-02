@@ -47,8 +47,21 @@ export async function updateCheck(current: string): Promise<UpdateAnswer> {
 	}
 }
 
-/** Downloads what the last check found and restarts into it; `quit` is called once it is ready to take over. */
-export async function updateInstall(quit: () => void): Promise<UpdateAnswer> {
+/** the install on its way: a second updateInstall shares it instead of downloading again */
+let installing: Promise<UpdateAnswer> | null = null;
+
+/**
+ * Downloads what the last check found and restarts into it; `quit` is called once it is ready to take over. Called
+ * again while it runs, it answers with the same run.
+ */
+export function updateInstall(quit: () => void): Promise<UpdateAnswer> {
+	installing ??= install(quit).finally(() => {
+		installing = null;
+	});
+	return installing;
+}
+
+async function install(quit: () => void): Promise<UpdateAnswer> {
 	const self = await portableFile();
 	if (!self) return { error: 'not-portable' };
 	if (!found?.url || !found.sha) return { error: 'no-asset' };

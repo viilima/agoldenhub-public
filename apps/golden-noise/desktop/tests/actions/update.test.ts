@@ -85,6 +85,16 @@ describe('updateInstall', () => {
 		await updateInstall(() => {});
 		expect(M.tellPage).toHaveBeenCalledWith('updateProgress', 40);
 	});
+	test('pressed twice, the second waits for the first run instead of downloading again', async () => {
+		M.latestRelease.mockResolvedValueOnce(release('1.7.0'));
+		await updateCheck('1.6.0');
+		M.fetchChecked.mockResolvedValueOnce(fetched);
+		const quit = vi.fn();
+		const answers = await Promise.all([updateInstall(quit), updateInstall(quit)]);
+		expect(answers).toEqual([{}, {}]);
+		expect(M.fetchChecked).toHaveBeenCalledTimes(1);
+		expect(quit).toHaveBeenCalledTimes(1);
+	});
 	test('not the downloaded file: not-portable', async () => {
 		M.portableFile.mockResolvedValueOnce('');
 		expect(await updateInstall(() => {})).toEqual({ error: 'not-portable' });
