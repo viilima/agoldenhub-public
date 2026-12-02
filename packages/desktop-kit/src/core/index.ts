@@ -15,3 +15,18 @@ export {
 export { githubHeaders } from './gh-headers.js';
 export { canEncrypt, vaultGet, vaultSet } from './vault.js';
 export { pageRun, type PageWindow } from './page.js';
+export {
+	count,
+	freePath,
+	isOwnFolder,
+	moveAll,
+	readChoice,
+	SAVEDIR_FILE,
+	sameDir,
+	startFolder,
+	usable,
+	within,
+	writeChoice,
+	type FolderPlaces,
+	type Moved
+} from './files-folder.js';
