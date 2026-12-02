@@ -16,12 +16,13 @@ Consumers: [apps/app-store/svelte-app](../../apps/app-store/svelte-app/README.md
 
 ## What is in it
 
-| File                                 | Exports                                                                                                        |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| [src/guards.ts](src/guards.ts)       | `isRecord`, `prop`, `errorMessage`, `errorCode`, `errorName`, `asString`, `asNumber`, `asBoolean`, `asStrings` |
-| [src/versions.ts](src/versions.ts)   | `compareVersions`, `tidyVersion` (`"v1.2.0"` → `"1.2"`)                                                        |
-| [src/time.ts](src/time.ts)           | `sleep`, `Timer` (one pending timeout that `start` replaces)                                                   |
-| [src/globals.d.ts](src/globals.d.ts) | declares `setTimeout` / `clearTimeout` only                                                                    |
+| File                                 | Exports                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| [src/guards.ts](src/guards.ts)       | `isRecord`, `isKeyOf`, `prop`, `errorMessage`, `errorCode`, `errorName`, `asString`, `asNumber`, `asBoolean`, `asStrings` |
+| [src/versions.ts](src/versions.ts)   | `compareVersions`, `tidyVersion` (`"v1.2.0"` → `"1.2"`)                                                                   |
+| [src/time.ts](src/time.ts)           | `sleep`, `Timer` (one pending timeout that `start` replaces)                                                              |
+| [src/random.ts](src/random.ts)       | `cryptoRandom()`: a number in [0, 1) from `crypto.getRandomValues`                                                        |
+| [src/globals.d.ts](src/globals.d.ts) | declares `setTimeout` / `clearTimeout` only                                                                               |
 
 ## Rules
 

@@ -87,6 +87,53 @@ describe('SegmentedControl', () => {
 		expect(group.textContent).toBe('');
 	});
 
+	test('none chosen: no button is pressed', () => {
+		render(SegmentedControl<Theme>, {
+			props: { options: OPTIONS, value: null, onselect: vi.fn(), label: 'View' }
+		});
+		for (const button of screen.getAllByRole('button'))
+			expect(button).toHaveAttribute('aria-pressed', 'false');
+	});
+
+	test('an option can be off, with a reason as its tooltip', async () => {
+		const onselect = vi.fn();
+		render(SegmentedControl<'a' | 'b'>, {
+			props: {
+				options: [
+					{ value: 'a', label: 'A' },
+					{ value: 'b', label: 'B', disabled: true, title: 'Not now' }
+				],
+				value: 'a',
+				onselect,
+				label: 'Pick'
+			}
+		});
+		const b = screen.getByRole('button', { name: 'B' });
+		expect(b).toBeDisabled();
+		expect(b).toHaveAttribute('title', 'Not now');
+		await userEvent.click(b);
+		expect(onselect).not.toHaveBeenCalled();
+	});
+
+	test('wide, tone and other attributes reach the group', () => {
+		const oncontextmenu = vi.fn();
+		render(SegmentedControl<Theme>, {
+			props: {
+				options: OPTIONS,
+				value: null,
+				onselect: vi.fn(),
+				label: 'Pick',
+				variant: 'wide',
+				tone: 'locked',
+				oncontextmenu
+			}
+		});
+		const group = screen.getByRole('group', { name: 'Pick' });
+		expect(group).toHaveClass('wide', 'locked');
+		group.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+		expect(oncontextmenu).toHaveBeenCalled();
+	});
+
 	test('every option is a type="button" button (never submits a form)', () => {
 		show();
 		for (const button of screen.getAllByRole('button'))

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app, shell } from 'electron';
-import { linux } from '../platform/index.js';
+import { linux, startAtSignIn } from '../platform/index.js';
 import { D, installable, defaultPath, findApp, findExe, selfExe } from '../core/index.js';
 import { APP_ICONS, LNX, type App } from '../base/index.js';
 /** the app's icon (page/apps/<key>.png), null when it has none */
@@ -57,17 +57,7 @@ async function startMenuShortcut(a: App, target: string): Promise<void> {
 
 /** "Start when I sign in" follows the setting */
 async function applyStartup(): Promise<void> {
-	if (LNX) {
-		await linux.autostart(app.getName(), selfExe, D.startup, ['--hidden']);
-		return;
-	}
-	try {
-		app.setLoginItemSettings({
-			openAtLogin: D.startup,
-			path: selfExe || process.execPath,
-			args: ['--hidden']
-		});
-	} catch {}
+	await startAtSignIn(app.getName(), selfExe, D.startup);
 }
 
 export { applyMenu, applyStartup, iconPng, startMenuShortcut };

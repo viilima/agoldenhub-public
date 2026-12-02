@@ -32,7 +32,7 @@ url = "http://localhost:{{ branch | hash_port }}"
 # Blocking: install before anything else, so a new worktree is usable when wt returns.
 # node_modules is per worktree (npm workspaces links them), so every worktree installs.
 [[pre-start]]
-hooks = "echo '▶ Pointing git at the repo hooks in .githooks (pre-commit checks; config is shared by all worktrees)…' && git config core.hooksPath .githooks && echo '✓ Git hooks set' || { echo '✗ Could not set core.hooksPath'; exit 1; }"
+hooks = "echo '▶ Pointing git at the repo hooks in .config/git-hooks (pre-commit checks; config is shared by all worktrees)…' && git config core.hooksPath .config/git-hooks && echo '✓ Git hooks set' || { echo '✗ Could not set core.hooksPath'; exit 1; }"
 
 [[pre-start]]
 install = "echo '▶ Installing npm workspaces: node_modules is per worktree, npm ci uses the exact versions in package-lock.json…' && npm ci && echo '✓ Dependencies installed' || { echo '✗ npm ci failed: fix the errors above, then rerun npm ci in this worktree'; exit 1; }"

@@ -14,7 +14,7 @@ const { root } = await vi.hoisted(async () => {
 const M = vi.hoisted(() => ({
 	menuAdd: vi.fn<(a: App, file: string, png: Buffer | null) => Promise<boolean>>(),
 	menuRemove: vi.fn<(file: string) => Promise<void>>(),
-	autostart: vi.fn<(name: string, file: string, on: boolean, args: string[]) => Promise<void>>(),
+	startAtSignIn: vi.fn<(name: string, file: string, on: boolean) => Promise<void>>(),
 	findExe: vi.fn<(a: App) => Promise<string>>()
 }));
 vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
@@ -28,7 +28,8 @@ vi.mock('../../src/platform/index.js', async (load) => {
 	const real = await load<typeof import('../../src/platform/index.js')>();
 	return {
 		...real,
-		linux: { ...real.linux, menuAdd: M.menuAdd, menuRemove: M.menuRemove, autostart: M.autostart }
+		startAtSignIn: M.startAtSignIn,
+		linux: { ...real.linux, menuAdd: M.menuAdd, menuRemove: M.menuRemove }
 	};
 });
 vi.mock('../../src/core/index.js', async (load) => ({
@@ -50,7 +51,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	M.menuAdd.mockResolvedValue(true);
 	M.menuRemove.mockResolvedValue();
-	M.autostart.mockResolvedValue();
+	M.startAtSignIn.mockResolvedValue();
 	M.findExe.mockResolvedValue('');
 	D.menu = false;
 	D.startup = false;
@@ -124,9 +125,10 @@ describe('startMenuShortcut and applyStartup (Linux)', () => {
 		await S.startMenuShortcut(timer, '/x/T.AppImage');
 		expect(M.menuAdd).toHaveBeenCalledWith(timer, '/x/T.AppImage', null);
 	});
-	test('"Start when I sign in" follows the setting, started hidden', async () => {
+	// started hidden: the kit's startAtSignIn adds --hidden (packages/desktop-kit/tests/platform/startup.test.ts)
+	test('"Start when I sign in" follows the setting', async () => {
 		D.startup = true;
 		await S.applyStartup();
-		expect(M.autostart).toHaveBeenCalledWith('aGoldenHub', '', true, ['--hidden']);
+		expect(M.startAtSignIn).toHaveBeenCalledWith('aGoldenHub', '', true);
 	});
 });

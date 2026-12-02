@@ -7,6 +7,7 @@ import {
 	errorCode,
 	errorMessage,
 	errorName,
+	isKeyOf,
 	isRecord,
 	prop
 } from '../src/guards.js';
@@ -352,5 +353,15 @@ describe('every guard on every odd value', () => {
 		for (const value of ODD_VALUES) {
 			expect(isRecord(value) && Array.isArray(value)).toBe(false);
 		}
+	});
+});
+
+describe('isKeyOf', () => {
+	const table = { full: 'The drive is full.', '-3': 'Balanced' };
+	test.each(['full', '-3'])('%s is one of the table’s keys', (key) => {
+		expect(isKeyOf(table, key)).toBe(true);
+	});
+	test.each(['write', 'toString', '__proto__'])('%s isn’t', (key) => {
+		expect(isKeyOf(table, key)).toBe(false);
 	});
 });

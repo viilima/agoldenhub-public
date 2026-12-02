@@ -1,5 +1,5 @@
 // Test data shared by the ui tests
-import { claudeKey } from '#lib/claude/key.svelte.js';
+import { claudeKey } from '#lib/claude/index.js';
 export { app, hubInfo } from './data.js';
 
 /** what one host call answers: a thrown error (or a rejected promise) makes the call fail */
@@ -57,5 +57,5 @@ export function deferred<T = unknown>(): {
 export function forgetClaudeKey(): void {
 	claudeKey.value = '';
 	claudeKey.has = false;
-	claudeKey.message = '';
+	claudeKey.status = '';
 }

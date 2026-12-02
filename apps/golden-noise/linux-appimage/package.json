@@ -1,0 +1,31 @@
+{
+	"name": "@agoldenhub/golden-noise-linux-appimage",
+	"productName": "aGoldenNoise",
+	"version": "1.6.0",
+	"description": "aGoldenNoise for Linux",
+	"private": true,
+	"type": "module",
+	"main": "./out/main.js",
+	"scripts": {
+		"build": "tsc -p tsconfig.json && node scripts/copy-page.mjs",
+		"start": "electron .",
+		"dist": "electron-builder --linux --config electron-builder.config.cjs",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/golden-noise-desktop": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-noise-svelte-app": "*",
+		"@agoldenhub/desktop": "*",
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*"
+	},
+	"desktopName": "aGoldenNoise.desktop"
+}

@@ -244,7 +244,7 @@ describe('the other buttons', () => {
 	test('GitHub opens the app’s page', async () => {
 		card(gif());
 		await userEvent.click(screen.getByRole('button', { name: 'GitHub' }));
-		expect(host.argsOf('link')).toEqual([{ url: 'https://github.com/viilima/agoldengif' }]);
+		expect(host.argsOf('link')).toEqual([{ url: 'https://github.com/SirGoldenTaco/agoldengif' }]);
 	});
 
 	test('Change location lets you pick the app’s file', async () => {

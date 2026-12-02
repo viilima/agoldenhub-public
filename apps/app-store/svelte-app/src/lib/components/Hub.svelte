@@ -10,16 +10,16 @@
 		prepareHub,
 		runHub
 	} from '#lib/components/hub/index.js';
-	import { veil, walkthrough } from '#lib/components/setup/index.js';
+	import { texts, walkthrough } from '#lib/components/setup/index.js';
 	import { report } from '#lib/report.js';
+	import { veil } from '@agoldenhub/page';
 	import { errorMessage } from '@agoldenhub/types';
-	import { Button } from '@agoldenhub/svelte-components';
+	import { Button, SetupScreen } from '@agoldenhub/svelte-components';
 	import AppsTab from './AppsTab.svelte';
 	import CheckProgress from './CheckProgress.svelte';
 	import Dialog from './Dialog.svelte';
 	import NameBar from './NameBar.svelte';
 	import SettingsTab from './SettingsTab.svelte';
-	import SetupScreen from './setup/SetupScreen.svelte';
 	import Tabs from './Tabs.svelte';
 	import Toast from './Toast.svelte';
 
@@ -79,7 +79,7 @@
 			veil(false);
 		}}
 	>
-		<SetupScreen {walkthrough} />
+		<SetupScreen {walkthrough} {texts} />
 	</svelte:boundary>
 {/if}
 

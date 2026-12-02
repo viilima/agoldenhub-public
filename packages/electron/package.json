@@ -1,0 +1,38 @@
+{
+	"name": "@agoldenhub/electron",
+	"private": true,
+	"description": "What every aGolden desktop app's Electron main process shares, with no app names: page trust checks, file helpers, one copy at a time, the app's own file, window hardening, the data folder, serving the page",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./out/index.d.ts",
+			"default": "./out/index.js"
+		},
+		"./base": {
+			"types": "./out/base.d.ts",
+			"default": "./out/base.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests",
+		"lint": "eslint .",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@agoldenhub/types": "*"
+	},
+	"peerDependencies": {
+		"electron": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"eslint": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}

@@ -5,7 +5,7 @@ import { asString, asStrings, errorMessage, sleep, tidyVersion } from '@agoldenh
 import { type BooleanSetting, parseHubInfo } from '#lib/contract/index.js';
 import { hub, overlays, toast } from '#lib/state/index.js';
 import type { WhatsNewContent } from '#lib/state/hub.svelte.js';
-import { writeJson } from '#lib/storage.js';
+import { writeJson } from '@agoldenhub/page';
 import { call, callRecord } from '#lib/bridge.js';
 import { isDesktop } from './model.js';
 
@@ -134,7 +134,10 @@ export const openFolder = (key: string, which: 'files' | 'folder'): Promise<void
 export const openGitHub = (key: string): Promise<void> =>
 	guarded(async () => {
 		const app = hub.find(key);
-		if (app) await call('link', { url: `https://github.com/viilima/${app.repo}` });
+		if (!app) return;
+		// a catalog repo without an owner is under SirGoldenTaco (catalog.md)
+		const slug = app.repo.includes('/') ? app.repo : `SirGoldenTaco/${app.repo}`;
+		await call('link', { url: `https://github.com/${slug}` });
 	});
 
 export const locate = (key: string): Promise<void> =>

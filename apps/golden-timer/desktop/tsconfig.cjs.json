@@ -1,0 +1,10 @@
+{
+	"extends": "@agoldenhub/tsconfig/node.json",
+	"compilerOptions": {
+		"allowJs": true,
+		"checkJs": true,
+		"noEmit": true,
+		"lib": ["ES2024", "DOM"]
+	},
+	"include": ["preload.cjs"]
+}

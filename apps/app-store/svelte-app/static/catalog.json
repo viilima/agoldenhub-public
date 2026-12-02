@@ -4,7 +4,7 @@
 		"name": "aGoldenHub",
 		"icon": "🏠",
 		"desc": "This app: all your aGolden apps, their versions and updates",
-		"repo": "agoldenhub-public",
+		"repo": "viilima/agoldenhub-public",
 		"win": {
 			"exe": "aGoldenHub.exe",
 			"folder": "aGoldenHub",

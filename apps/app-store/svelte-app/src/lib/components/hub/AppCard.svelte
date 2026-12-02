@@ -15,7 +15,7 @@
 	import { install } from './updating.js';
 	import type { AppEntry } from '#lib/contract/index.js';
 	import type { WhatsNew } from '#lib/state/hub.svelte.js';
-	import type { MdPart } from '#lib/claude/api.js';
+	import type { MdPart } from '@agoldenhub/page';
 
 	let { app }: { app: AppEntry } = $props();
 
