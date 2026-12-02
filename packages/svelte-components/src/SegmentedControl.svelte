@@ -1,22 +1,40 @@
 <script lang="ts" generics="T extends string">
-	/** a row of buttons, one of them chosen: the app list's view switch ("view") and the theme picker ("theme") */
-	interface Props {
-		options: readonly { value: T; label: string }[];
-		value: T;
+	import type { HTMLAttributes } from 'svelte/elements';
+
+	/**
+	 * a row of buttons, at most one of them chosen: the app list's view switch ("view"), the theme picker ("theme"), a
+	 * full-width row of choices ("wide")
+	 */
+	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'role' | 'onselect'> {
+		options: readonly { value: T; label: string; disabled?: boolean; title?: string }[];
+		/** the chosen one; null: none is */
+		value: T | null;
 		onselect: (value: T) => void;
 		label: string;
-		variant?: 'view' | 'theme';
+		variant?: 'view' | 'theme' | 'wide';
+		/** 'locked': dark red; 'warn': the chosen one red */
+		tone?: 'plain' | 'locked' | 'warn';
 	}
 
-	let { options, value, onselect, label, variant = 'view' }: Props = $props();
+	let {
+		options,
+		value,
+		onselect,
+		label,
+		variant = 'view',
+		tone = 'plain',
+		...rest
+	}: Props = $props();
 </script>
 
-<div class={variant} role="group" aria-label={label}>
+<div class={[variant, tone]} role="group" aria-label={label} {...rest}>
 	{#each options as option (option.value)}
 		<button
 			type="button"
 			class={{ on: option.value === value }}
 			aria-pressed={option.value === value}
+			disabled={option.disabled}
+			title={option.title || undefined}
 			onclick={() => {
 				onselect(option.value);
 			}}
@@ -40,6 +58,10 @@
 		border-radius: 0;
 		cursor: pointer;
 		white-space: nowrap;
+	}
+	button:disabled {
+		cursor: default;
+		opacity: 0.4;
 	}
 	button + button {
 		border-left: 1px solid var(--line);
@@ -69,5 +91,33 @@
 	.theme button.on {
 		background: var(--gold);
 		color: var(--ink);
+	}
+	.wide {
+		display: flex;
+		flex-wrap: wrap;
+		width: 100%;
+		border-radius: 10px;
+	}
+	.wide button {
+		flex: 1 1 4.5rem;
+		background: var(--card2);
+		color: var(--text);
+		padding: 8px 10px;
+		font-size: 14px;
+	}
+	.wide button.on {
+		background: var(--gold);
+		color: var(--ink);
+	}
+	.locked {
+		border-color: var(--bad);
+	}
+	.locked button {
+		color: var(--bad);
+	}
+	.locked button.on,
+	.warn button.on {
+		background: var(--bad);
+		color: var(--card);
 	}
 </style>
