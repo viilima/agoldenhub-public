@@ -1,7 +1,10 @@
 <script lang="ts" generics="T extends string">
-	/** a full-width row of tab buttons, one of them chosen */
+	/**
+	 * a full-width row of tab buttons, one of them chosen; a tab may carry a small badge (a count), which flashes while
+	 * `alert` is on
+	 */
 	interface Props {
-		tabs: readonly { value: T; label: string }[];
+		tabs: readonly { value: T; label: string; badge?: string; alert?: boolean }[];
 		value: T;
 		onselect: (value: T) => void;
 		label?: string;
@@ -21,6 +24,9 @@
 			}}
 		>
 			{tab.label}
+			{#if tab.badge}
+				<span class={['badge', tab.alert && 'alert']} aria-hidden="true">{tab.badge}</span>
+			{/if}
 		</button>
 	{/each}
 </div>
@@ -49,5 +55,37 @@
 		background: var(--gold);
 		color: var(--ink);
 		border-color: var(--gold);
+	}
+	.badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 20px;
+		height: 20px;
+		margin-left: 6px;
+		padding: 0 6px;
+		border-radius: 999px;
+		background: var(--gold);
+		color: var(--ink);
+		font-size: 11px;
+		font-variant-numeric: tabular-nums;
+	}
+	button.on .badge {
+		background: var(--ink);
+		color: var(--gold);
+	}
+	.badge.alert {
+		background: var(--bad);
+		color: var(--card);
+		animation: flash 0.5s ease-in-out infinite alternate;
+	}
+	@keyframes flash {
+		to {
+			opacity: 0.45;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.badge.alert {
+			animation: none;
+		}
 	}
 </style>

@@ -88,3 +88,21 @@ describe('Tabs', () => {
 		expect(group.textContent).toBe('');
 	});
 });
+
+test('a tab may carry a badge, which flashes while alert is on; without one there is none', () => {
+	const { container } = render(Tabs, {
+		props: {
+			tabs: [
+				{ value: 'a', label: 'A', badge: '2' },
+				{ value: 'b', label: 'B', badge: '!', alert: true },
+				{ value: 'c', label: 'C' }
+			],
+			value: 'a',
+			onselect: () => undefined
+		}
+	});
+	const badges = [...container.querySelectorAll('.badge')];
+	expect(badges.map((b) => b.textContent)).toEqual(['2', '!']);
+	expect(badges.map((b) => b.classList.contains('alert'))).toEqual([false, true]);
+	expect(screen.getByRole('button', { name: 'A' })).toBeInTheDocument();
+});
