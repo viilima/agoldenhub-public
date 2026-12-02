@@ -17,8 +17,11 @@ interface Display {
 }
 const M = vi.hoisted(() => ({
 	handlers: new Map<string, TrayOpt>(),
-	/** the synchronous "Quit?" question: 0 is Quit */
-	ask: vi.fn<(...args: unknown[]) => number>(() => 1),
+	/** the "Quit?" question (the app's own pop-up): 0 is Quit */
+	ask: vi.fn<(...args: unknown[]) => Promise<{ response: number; checkboxChecked: boolean }>>(() =>
+		Promise.resolve({ response: 1, checkboxChecked: false })
+	),
+	quit: vi.fn(),
 	displays: [] as Display[],
 	trays: [] as unknown[]
 }));
@@ -35,13 +38,12 @@ vi.mock('electron', async () => {
 	}
 	return {
 		...stub,
-		app: { ...stub.app, on: () => {}, quit: () => {} },
+		app: { ...stub.app, on: () => {}, quit: M.quit },
 		ipcMain: {
 			handle: (channel: string, fn: TrayOpt) => {
 				M.handlers.set(channel, fn);
 			}
 		},
-		dialog: { showMessageBoxSync: M.ask },
 		Menu: { buildFromTemplate: () => ({}) },
 		screen: {
 			getAllDisplays: () => M.displays,
@@ -52,6 +54,10 @@ vi.mock('electron', async () => {
 	};
 });
 vi.mock('../../src/shell/danger.js', () => ({ wire: () => {} }));
+vi.mock('../../src/platform/index.js', async (original) => ({
+	...(await original<typeof import('../../src/platform/index.js')>()),
+	box: M.ask
+}));
 vi.mock('../../src/shell/tray-icon.js', () => ({ trayIcon: () => ({}) }));
 
 /** the page's URL, as the app passes it to attach() */
@@ -134,7 +140,8 @@ const fromPage = { senderFrame: { url: PAGE_URL }, sender: { id: 1 } };
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-	M.ask.mockReset().mockReturnValue(1);
+	M.ask.mockReset().mockResolvedValue({ response: 1, checkboxChecked: false });
+	M.quit.mockClear();
 	M.displays = [MONITOR];
 	M.trays.length = 0;
 });
@@ -269,13 +276,53 @@ describe('quitting and the X', () => {
 		expect(tray.okToQuit()).toBe(true);
 		expect(M.ask).not.toHaveBeenCalled();
 	});
-	test('"Ask before quitting" on: Cancel stops the quit; Quit is asked only once per quit', async () => {
+	test('"Ask before quitting" on: the quit stops and asks; Cancel leaves it stopped', async () => {
 		const { tray } = await load({ tray: { ask: true } });
 		expect(tray.okToQuit()).toBe(false);
-		M.ask.mockReturnValue(0);
-		expect(tray.okToQuit()).toBe(true);
-		expect(tray.okToQuit()).toBe(true);
+		await vi.waitFor(() => {
+			expect(M.ask).toHaveBeenCalledOnce();
+		});
+		await Promise.resolve();
+		expect(M.quit).not.toHaveBeenCalled();
+		expect(tray.okToQuit()).toBe(false); // asked again next time
 		expect(M.ask).toHaveBeenCalledTimes(2);
+	});
+	test('Quit quits, and that quit is not asked again', async () => {
+		const { tray } = await load({ tray: { ask: true } });
+		M.ask.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+		expect(tray.okToQuit()).toBe(false);
+		await vi.waitFor(() => {
+			expect(M.quit).toHaveBeenCalledOnce();
+		});
+		expect(tray.okToQuit()).toBe(true);
+		expect(M.ask).toHaveBeenCalledOnce();
+	});
+	test('while the question is open, another quit waits without a second question', async () => {
+		const { tray } = await load({ tray: { ask: true } });
+		M.ask.mockReturnValueOnce(new Promise(() => {}));
+		expect(tray.okToQuit()).toBe(false);
+		expect(tray.okToQuit()).toBe(false);
+		expect(M.ask).toHaveBeenCalledOnce();
+	});
+	test('the question: Quit is the default, Cancel (Esc, closing it) the cancel; the theme comes from the window', async () => {
+		const { tray, w } = await load({ tray: { ask: true } });
+		tray.okToQuit();
+		expect(M.ask).toHaveBeenCalledWith(
+			w,
+			expect.objectContaining({
+				message: 'Quit aGoldenHub?',
+				buttons: ['Quit', 'Cancel'],
+				defaultId: 0,
+				cancelId: 1
+			}),
+			{ themeFrom: w }
+		);
+		w.visible = false;
+		await vi.waitFor(() => {
+			tray.okToQuit(); // asked again once the first is answered
+			expect(M.ask).toHaveBeenCalledTimes(2);
+		});
+		expect(M.ask).toHaveBeenLastCalledWith(null, expect.anything(), { themeFrom: w }); // hidden: no parent
 	});
 	test('Windows shutting down never asks', async () => {
 		const { tray, w } = await load({ tray: { ask: true } });

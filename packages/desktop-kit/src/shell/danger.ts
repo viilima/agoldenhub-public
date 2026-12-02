@@ -1,17 +1,17 @@
 /* The Danger zone at the bottom of Settings (above Updates): "Reset the app", "Uninstall" and "Uninstall
  * and delete its settings", so an app can be removed without anything else installed.
  * Wired by tray.ts (the same window.trayOpt channel).
- * Each one is pressed 3 times on the page, then THIS file asks once more in a Windows/Linux pop-up, so nothing on the page
+ * Each one is pressed 3 times on the page, then THIS file asks once more in the app's own pop-up, so nothing on the page
  * can do it by itself. What it can, the app removes itself; what only works once it has closed (its own .exe, its
  * settings folder in use) is done by one plain, visible command window after it quits (remove.ts). Uninstall deletes
  * only the app's own .exe (wherever it is) and its own install folder (%LOCALAPPDATA%\Programs\aGolden…), never any
  * other folder. Files you saved with the app (Documents\<app> or the folder you picked) are never deleted here. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow } from 'electron';
 
 import { fill as t, isDir, LNX } from '../base/index.js';
-import { self } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
+import { box, self, type BoxOptions } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
 import { homeDoneText, homePlan, homeUninstallText, savedFiles } from './danger-home.js';
 import {
 	afterQuit,
@@ -212,7 +212,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		};
 	const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
 	const kept = home && action === 'uninstall' ? savedFiles(home) : null;
-	const ask: Electron.MessageBoxOptions = {
+	const ask: BoxOptions = {
 		type: 'warning',
 		title: T.q,
 		message: T.q,
@@ -232,7 +232,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 				}
 			: {})
 	};
-	const r = await (w ? dialog.showMessageBox(w, ask) : dialog.showMessageBox(ask));
+	const r = await box(w, ask); // the app's own pop-up, in its theme
 	if (r.response !== 0) return { ok: false, cancelled: true };
 	try {
 		await opts.onGone?.();
