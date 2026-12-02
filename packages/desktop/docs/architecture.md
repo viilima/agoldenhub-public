@@ -30,7 +30,7 @@ The folders are layers, bottom to top: **base → platform → core → actions 
 
 `start()` ([shell/start.ts](../src/shell/start.ts)), before Electron is ready:
 
-1. Turn off the spell-check dictionary download; route Ctrl + / − / 0 to the page's `agTextSize` instead of Electron's zoom.
+1. Turn off the spell-check dictionary download; route Ctrl + / − / 0 to the page's `agTextSize` instead of Electron's zoom (the kit's `noSpellcheck()`, `textSizeKeys()`).
 2. `claim()` the single-instance lock ([desktop-kit platform/single.ts](../../desktop-kit/src/platform/single.ts)). A second copy offers to show or force-close the first, then exits.
 3. `registerCalls()`: the `hub` IPC channel. `second-instance` shows the window; `before-quit` stops use tracking and the helper, and holds the quit until pending `hub.json`, `tray.json` and log writes are done. Windows shutdown and sign-out skip `before-quit`: the window's `session-end` writes `hub.json` synchronously instead.
 
