@@ -133,4 +133,42 @@ describe('SegmentedControl', () => {
 		group.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
 		expect(oncontextmenu).toHaveBeenCalled();
 	});
+
+	test('every option is a type="button" button (never submits a form)', () => {
+		show();
+		for (const button of screen.getAllByRole('button'))
+			expect(button).toHaveAttribute('type', 'button');
+	});
+
+	test('keyboard: every option is its own Tab stop, Enter chooses', async () => {
+		const { onselect } = show();
+		for (const name of ['Dark', 'Light', 'AMOLED']) {
+			await userEvent.tab();
+			expect(screen.getByRole('button', { name })).toHaveFocus();
+		}
+		await userEvent.keyboard('{Enter}');
+		expect(onselect).toHaveBeenCalledExactlyOnceWith('amoled');
+	});
+
+	test('a value matching no option leaves every button unpressed', () => {
+		render(SegmentedControl<string>, {
+			props: { options: OPTIONS, value: 'sepia', onselect: () => {}, label: 'Theme' }
+		});
+		expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0);
+	});
+
+	test('follows new options from the caller', async () => {
+		const { rerender } = show();
+		await rerender({
+			options: [
+				{ value: 'light', label: 'Bright' },
+				{ value: 'dark', label: 'Dim' }
+			]
+		});
+		expect(screen.getAllByRole('button').map((button) => button.textContent.trim())).toEqual([
+			'Bright',
+			'Dim'
+		]);
+		expect(screen.getByRole('button', { name: 'Bright', pressed: true })).toBeInTheDocument();
+	});
 });

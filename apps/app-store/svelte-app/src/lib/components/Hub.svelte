@@ -11,7 +11,10 @@
 		runHub
 	} from '#lib/components/hub/index.js';
 	import { texts, walkthrough } from '#lib/components/setup/index.js';
-	import { SetupScreen } from '@agoldenhub/svelte-components';
+	import { report } from '#lib/report.js';
+	import { veil } from '@agoldenhub/page';
+	import { errorMessage } from '@agoldenhub/types';
+	import { Button, SetupScreen } from '@agoldenhub/svelte-components';
 	import AppsTab from './AppsTab.svelte';
 	import CheckProgress from './CheckProgress.svelte';
 	import Dialog from './Dialog.svelte';
@@ -29,14 +32,38 @@
 <svelte:window onfocus={() => pollRunning()} />
 <svelte:document onvisibilitychange={() => inView() && pollRunning()} />
 
+<!-- what a tab shows instead when something in it throws while rendering: the rest of the window keeps working
+	 (the error goes to the host's log: src/lib/report.ts) -->
+{#snippet failed(error: unknown, reset: () => void)}
+	<p class="small bad">This part stopped working: {errorMessage(error)}</p>
+	<Button size="small" onclick={reset}>Try again</Button>
+{/snippet}
+
 <NameBar />
 <main>
 	<Tabs />
 	<div hidden={tabs.current !== 'apps'}>
-		<AppsTab />
+		<svelte:boundary
+			{failed}
+			onerror={(error) => {
+				report('Apps tab', error);
+			}}
+		>
+			<AppsTab />
+		</svelte:boundary>
 		<p class="checked">{hub.checkedText}</p>
 	</div>
-	<SettingsTab />
+	<!-- SettingsTab hides itself; the wrapper keeps its fallback off the Apps tab too -->
+	<div hidden={tabs.current !== 'set'}>
+		<svelte:boundary
+			{failed}
+			onerror={(error) => {
+				report('Settings tab', error);
+			}}
+		>
+			<SettingsTab />
+		</svelte:boundary>
+	</div>
 </main>
 <Toast />
 <Dialog />
@@ -44,7 +71,16 @@
 <UpdateLog />
 <PullToCheck />
 {#if walkthrough.isOpen}
-	<SetupScreen {walkthrough} {texts} />
+	<!-- a broken start setup must not leave the window hidden behind it: it closes, and the app shows -->
+	<svelte:boundary
+		onerror={(error) => {
+			report('start setup', error);
+			walkthrough.close();
+			veil(false);
+		}}
+	>
+		<SetupScreen {walkthrough} {texts} />
+	</svelte:boundary>
 {/if}
 
 <style>

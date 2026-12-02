@@ -89,10 +89,11 @@ describe('a store that has to ask first (the host)', () => {
 	});
 
 	test('a save that fails says so', async () => {
-		const key = new ClaudeKey({
+		const failing: ClaudeKeyStore = {
 			load: () => '',
 			save: () => Promise.reject(new Error('disk full'))
-		});
+		};
+		const key = new ClaudeKey(failing);
 		key.save('sk-1');
 		expect(key.message).toBe('Key saved.');
 		await vi.waitFor(() => {

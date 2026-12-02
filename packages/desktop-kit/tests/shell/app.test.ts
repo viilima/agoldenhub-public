@@ -44,3 +44,36 @@ describe('textSizeKeys', () => {
 		expect(press({ key: '0' }).preventDefault).not.toHaveBeenCalled();
 	});
 });
+
+// the hub's start-up turns these on (packages/desktop/tests/shell/start.test.ts)
+describe('textSizeKeys, every window', () => {
+	const page = () => {
+		const wcOn = new Map<string, Listener>();
+		const wc = {
+			on: (n: string, fn: Listener) => wcOn.set(n, fn),
+			executeJavaScript: vi.fn<(js: string) => Promise<unknown>>(() => Promise.resolve())
+		};
+		M.on.get('web-contents-created')?.({}, wc);
+		const press = (input: Record<string, unknown>): boolean => {
+			const e = { preventDefault: vi.fn() };
+			wcOn.get('before-input-event')?.(e, { type: 'keyDown', ...input });
+			return e.preventDefault.mock.calls.length > 0;
+		};
+		return { wc, press };
+	};
+	test('Ctrl + / − / 0 go to the page instead of Electron’s zoom', () => {
+		textSizeKeys();
+		const { wc, press } = page();
+		expect(press({ key: '+', control: true })).toBe(true);
+		expect(press({ key: '0', meta: true })).toBe(true);
+		expect(wc.executeJavaScript).toHaveBeenCalledWith('window.agTextSize && agTextSize.key("+")');
+	});
+	test('other keys, Alt combinations and plain keys are left alone', () => {
+		textSizeKeys();
+		const { wc, press } = page();
+		expect(press({ key: '+', control: true, alt: true })).toBe(false);
+		expect(press({ key: '+' })).toBe(false);
+		expect(press({ key: 'a', control: true })).toBe(false);
+		expect(wc.executeJavaScript).not.toHaveBeenCalled();
+	});
+});

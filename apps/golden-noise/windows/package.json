@@ -21,10 +21,10 @@
 		"@agoldenhub/desktop": "*",
 		"@agoldenhub/eslint-config": "*",
 		"@agoldenhub/tsconfig": "*",
-		"@types/node": "^26.6.11",
-		"electron": "45.5.0",
-		"electron-builder": "^26.18.1",
-		"eslint": "^10.16.0",
-		"typescript": "^6.0.3"
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*"
 	}
 }

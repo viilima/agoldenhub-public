@@ -3,7 +3,8 @@
 	"private": true,
 	"description": "The Android app: a WebView around the page from @agoldenhub/app-store-svelte-app (app/build.gradle reads ../../svelte-app/build as its assets)",
 	"scripts": {
-		"apk": "gradle :app:assembleRelease --no-daemon"
+		"apk": "gradle :app:assembleRelease --no-daemon",
+		"deps": "gradle :app:dependencies --no-daemon --quiet"
 	},
 	"devDependencies": {
 		"@agoldenhub/app-store-svelte-app": "*"

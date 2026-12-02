@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Toast from '#lib/components/Toast.svelte';
 import { checkScreen, textSize, toast, toastState } from '#lib/state/index.js';
 
-const box = (): HTMLElement | null => document.getElementById('toast');
+// the toast is always in the page (role status, so screen readers hear it); the `show` class slides it in
+const box = (): HTMLElement => screen.getByRole('status');
 
 beforeEach(() => {
 	vi.useFakeTimers();

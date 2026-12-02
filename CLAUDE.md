@@ -13,7 +13,7 @@ Root
 - [README.md](README.md): the user-facing product readme (features, downloads, privacy). Not developer docs.
 - [CHANGELOG.md](CHANGELOG.md): user-facing history, newest first.
 - [RELEASE-NOTES.md](RELEASE-NOTES.md): the text at the top of the next GitHub release.
-- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, turbo tasks, caching, env vars, the pre-commit hook, adding a workspace.
+- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
 - [docs/android-testing.md](docs/android-testing.md): the pinned Android toolchain (`nix/android`) and trying an app's APK in an emulator.
 - [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
 
@@ -23,6 +23,7 @@ apps/app-store/svelte-app (`@agoldenhub/app-store-svelte-app`): the page
 - [apps/app-store/svelte-app/docs/state.md](apps/app-store/svelte-app/docs/state.md): the runes state modules, who writes them, `localStorage` keys.
 - [apps/app-store/svelte-app/docs/contract.md](apps/app-store/svelte-app/docs/contract.md): the `status` answer both hosts send (`HubInfo`, `AppEntry`, `updatable`), how desktop imports its types, how to change it.
 - [apps/app-store/svelte-app/docs/catalog.md](apps/app-store/svelte-app/docs/catalog.md): `catalog.json` and `admin-can.json`, who reads them, adding an app.
+- [apps/app-store/svelte-app/docs/errors-and-csp.md](apps/app-store/svelte-app/docs/errors-and-csp.md): where page errors go (`<svelte:boundary>`, `hooks.client.ts`, the `log` call) and the Content Security Policy in `vite.config.mjs`.
 - [apps/app-store/svelte-app/docs/host-bridge.md](apps/app-store/svelte-app/docs/host-bridge.md): every name between page and host: `HUBW`, `trayOpt`, `HUBA`, `AGDanger`, `agAndroid`, the call table, the `window.*` functions hosts call.
 
 apps/app-store: aGoldenHub, its page and three platforms (a folder, not a workspace)
@@ -76,19 +77,22 @@ packages
 
 Install once at the root with npm (the `packageManager` field pins its version): `npm install`. It installs every workspace and links them to each other.
 
-| Root command              | What                                                                                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`           | build every workspace in dependency order (cached)                                                                                  |
-| `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                          |
-| `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                       |
-| `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)         |
-| `npm run apk`             | Android release APK (needs JDK 17, Gradle, Android SDK, signing env)                                                                |
-| `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](docs/monorepo.md#vitest-projects) |
-| `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                               |
-| `npm run typecheck`       | every workspace, plus the root `*.mjs` files                                                                                        |
-| `npm run lint`            | ESLint in every workspace                                                                                                           |
-| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                 |
-| `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)              |
+| Root command              | What                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`           | build every workspace in dependency order (cached)                                                                                       |
+| `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                               |
+| `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                            |
+| `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)              |
+| `npm run apk`             | Android release APK (needs JDK 17, Gradle, Android SDK, signing env)                                                                     |
+| `npm run deps`            | non-npm dependencies in every workspace that has a `deps` script (Android: Gradle); npm ones come from `npm install`                     |
+| `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](docs/monorepo.md#vitest-projects)      |
+| `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                                    |
+| `npm run coverage`        | `npm run test` with V8 coverage; report in `coverage/` (`index.html`, `coverage-summary.json`): [monorepo.md](docs/monorepo.md#coverage) |
+| `npm run bench`           | every workspace's `tests/**/*.bench.ts` in one Vitest run (never cached): [monorepo.md](docs/monorepo.md#benchmarks)                     |
+| `npm run typecheck`       | every workspace, plus the root `*.mjs` files                                                                                             |
+| `npm run lint`            | ESLint in every workspace                                                                                                                |
+| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                      |
+| `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)                   |
 
 Before committing: `npm run format`, then `lint`, `typecheck`, `test`. The [pre-commit hook](docs/monorepo.md#pre-commit-hook) checks the same on staged and affected files.
 
@@ -114,7 +118,7 @@ npx turbo run build --filter=@agoldenhub/types...      # types and everything th
 
 ## Starting a new app
 
-`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`, the same four workspaces `apps/app-store` has: a SvelteKit page (static adapter, hash routing, one inlined `index.html`, the `#lib/*` alias, `@agoldenhub/types`, `@agoldenhub/svelte-components` and `@agoldenhub/page` with the theme, its first paint and the shared `page.css`, Vitest with one component test) and three minimal shells that show its build (the desktop ones copy it into `page/`, Android reads it as its assets). Versions are copied from `packages/desktop` and `apps/app-store/svelte-app`, so they never drift.
+`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`, the same four workspaces `apps/app-store` has: a SvelteKit page (static adapter, hash routing, one inlined `index.html`, the `#lib/*` alias, `@agoldenhub/types`, `@agoldenhub/svelte-components` and `@agoldenhub/page` with the theme, its first paint and the shared `page.css`, Vitest with one component test) and three minimal shells that show its build (the desktop ones copy it into `page/`, Android reads it as its assets). Its third-party dependencies are written `"*"`: the root `package.json` holds every version ([monorepo.md → Dependency versions](docs/monorepo.md#dependency-versions)), so they never drift.
 
 ```sh
 npx turbo gen app                                     # interactive: asks name, then product title
@@ -126,7 +130,7 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 - `name`: kebab-case folder and package name (`@agoldenhub/<name>-svelte-app`, `-windows`, `-linux-appimage`, `-android`); the Java package and app id use it without dashes (`com.agolden.goldennotes`). `title`: product name for window, `.exe` and AppImage (default: PascalCase of `name`).
 - It refuses an existing `apps/<name>/`, adds the page's `sync` to the root Vitest tasks in `turbo.json` and its `vite.config.mjs` to the root `tsconfig.json`, then runs `npm install` to link the new workspaces (the `apps/*/*` workspace glob finds them) and prettier over them.
 - Afterwards: add the new READMEs to the doc index above and rows to the workspace table in [monorepo.md](docs/monorepo.md#workspaces-and-their-dependencies). The app's screen is `apps/<name>/svelte-app/src/lib/components/App.svelte`; `npx turbo run dev --filter=@agoldenhub/<name>-svelte-app` serves it in a browser.
-- Changing what new apps get: edit the templates (Handlebars; helpers `{{flat name}}`, `{{ver "<devDependency>"}}`) or the generator, then scaffold a throwaway app to check it and delete it.
+- Changing what new apps get: edit the templates (Handlebars; helpers `{{flat name}}`, `{{ver "<package>"}}` → `*`, failing if the root `package.json` doesn't declare it) or the generator, then scaffold a throwaway app to check it and delete it.
 
 ## Where new code goes
 

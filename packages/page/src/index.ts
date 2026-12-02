@@ -33,6 +33,7 @@ export {
 	ClaudeKey,
 	type ClaudeKeyStatus,
 	type ClaudeKeyStore,
+	type SealedClaudeKeyStore,
 	localKeyStore
 } from './claude-key.svelte.js';
 export {

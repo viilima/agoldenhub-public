@@ -12,23 +12,28 @@
 	let { claudeKey, texts = claudeTexts(false) }: Props = $props();
 
 	// set once, when the key is there (at once, or when its store answers): the field keeps what was typed, while the
-	// saved key is the trimmed text
+	// saved key is the trimmed text. With a sealed store (the desktop app keeps the key) the page never has it: the
+	// field stays empty and says whether one is kept.
 	const storedKey = $derived(claudeKey.isLoaded ? untrack(() => claudeKey.value) : '');
+	const placeholder = $derived(
+		claudeKey.has && !claudeKey.value ? texts.placeholderSealed : texts.placeholder
+	);
+
+	async function onchange(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+		const field = event.currentTarget;
+		await claudeKey.save(field.value);
+		// a sealed store has it now: it doesn't stay in the page
+		if (!claudeKey.value) field.value = '';
+	}
 </script>
 
 <div class="intro">{texts.intro}</div>
 <div class="row">
-	<input
-		type="password"
-		placeholder={texts.placeholder}
-		autocomplete="off"
-		value={storedKey}
-		onchange={(event) => {
-			claudeKey.save(event.currentTarget.value);
-		}}
-	/>
+	<input type="password" {placeholder} autocomplete="off" value={storedKey} {onchange} />
 </div>
-<div class="message">{texts.status[claudeKey.status]}</div>
+<div class="message">
+	{claudeKey.status === 'error' ? claudeKey.error : texts.status[claudeKey.status]}
+</div>
 
 <style>
 	.intro {

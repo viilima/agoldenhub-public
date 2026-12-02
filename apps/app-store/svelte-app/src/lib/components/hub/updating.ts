@@ -5,7 +5,7 @@ import { asString, errorMessage, sleep } from '@agoldenhub/types';
 import { type AppEntry, type InstallResult } from '#lib/contract/index.js';
 import { writeJson } from '@agoldenhub/page';
 import { hold, load } from './actions.js';
-import { call, callRecord } from './bridge.js';
+import { call, callRecord } from '#lib/bridge.js';
 
 /** installs or updates one app. `all`: part of "Update all", which says what happened itself. */
 export async function install(key: string, all?: boolean): Promise<InstallResult> {

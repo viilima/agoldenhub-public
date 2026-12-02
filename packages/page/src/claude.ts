@@ -56,8 +56,9 @@ export const fetchTransport: ClaudeTransport = async ({ url, body, headers }) =>
 };
 
 export interface ClaudeOptions {
-	/** the user's key (a ClaudeKey); read at every call */
-	key: { readonly value: string };
+	/** the user's key (a ClaudeKey); read at every call. `has` without a `value`: a host keeps the key (a sealed
+	 * ClaudeKeyStore), and the transport sends the request through it */
+	key: { readonly value: string; readonly has?: boolean };
 	/** how the request goes out (default: fetch from the page) */
 	transport?: ClaudeTransport;
 }
@@ -161,10 +162,10 @@ export interface Claude {
 }
 
 export function claude({ key, transport = fetchTransport }: ClaudeOptions): Claude {
-	const ready = (): boolean => !!key.value;
+	const ready = (): boolean => key.has ?? !!key.value;
 
 	async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
-		if (!key.value)
+		if (!ready())
 			throw new ClaudeError('no-key', 'Add your Claude API key first (Settings → Claude).');
 		let response: ClaudeHttpResponse;
 		try {

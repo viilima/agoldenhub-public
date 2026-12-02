@@ -103,7 +103,7 @@ describe('AGC.ask', () => {
 		localStorage.clear();
 		fetchMock.mockReset();
 		vi.stubGlobal('fetch', fetchMock);
-		claudeKey.save('sk-test');
+		void claudeKey.save('sk-test');
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
@@ -111,12 +111,12 @@ describe('AGC.ask', () => {
 
 	test('ready follows the key', () => {
 		expect(AGC.ready()).toBe(true);
-		claudeKey.save('');
+		void claudeKey.save('');
 		expect(AGC.ready()).toBe(false);
 	});
 
 	test('without a key it throws before asking anything', async () => {
-		claudeKey.save('   ');
+		void claudeKey.save('   ');
 		await expect(AGC.ask('app', {})).rejects.toThrow('Add your Claude API key first');
 		expect(fetchMock).not.toHaveBeenCalled();
 	});

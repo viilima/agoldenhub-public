@@ -3,6 +3,7 @@ import { checkScreen, hub, toast } from '#lib/state/index.js';
 import { isRecord } from '@agoldenhub/types';
 import { parseHubInfo } from '#lib/contract/index.js';
 import { readJson, remove } from '@agoldenhub/page';
+import { claudeKey } from '#lib/claude/index.js';
 import { inView, load, pollRunning } from './actions.js';
 
 /** window.hubProgress: how far an install or uninstall is */
@@ -20,6 +21,8 @@ export function prepareHub(): void {
 
 /** Once the page is on screen. @returns {() => void} stops what is still pending, and the regular checks */
 export function runHub(): () => void {
+	// the desktop app keeps the Claude key: whether it has one (and an earlier version's key moves into it)
+	void claudeKey.load();
 	void (async () => {
 		await load(false);
 		const info = hub.info;

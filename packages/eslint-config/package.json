@@ -7,13 +7,13 @@
 		".": "./index.js"
 	},
 	"dependencies": {
-		"@eslint/js": "^10.0.1",
-		"eslint-plugin-svelte": "^3.24.1",
-		"eslint-plugin-turbo": "^2.11.13",
-		"globals": "^17.15.0",
-		"typescript-eslint": "^8.74.0"
+		"@eslint/js": "*",
+		"eslint-plugin-svelte": "*",
+		"eslint-plugin-turbo": "*",
+		"globals": "*",
+		"typescript-eslint": "*"
 	},
 	"peerDependencies": {
-		"eslint": "^10.16.0"
+		"eslint": "*"
 	}
 }

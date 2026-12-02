@@ -1,6 +1,13 @@
 {
 	"$schema": "https://turborepo.dev/schema.json",
-	"globalPassThroughEnv": ["WINDIR"],
+	"globalPassThroughEnv": [
+		"WINDIR",
+		"GITHUB_ACTIONS",
+		"GITHUB_STEP_SUMMARY",
+		"GITHUB_REPOSITORY",
+		"GITHUB_SHA",
+		"GITHUB_WORKSPACE"
+	],
 	"tasks": {
 		"build": {
 			"dependsOn": ["^build"],
@@ -37,8 +44,32 @@
 		"sync": {
 			"cache": false
 		},
+		"deps": {
+			"cache": false,
+			"passThroughEnv": ["JAVA_HOME", "ANDROID_*", "GRADLE_*"]
+		},
 		"//#vitest:run": {
 			"outputs": [],
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
+		},
+		"//#vitest:coverage": {
+			"outputs": ["coverage/**"],
+			"dependsOn": [
+				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
+				"@agoldenhub/app-store-svelte-app#sync",
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
+			]
+		},
+		"//#vitest:bench": {
+			"cache": false,
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/desktop-kit#build",

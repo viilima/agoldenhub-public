@@ -6,7 +6,7 @@ import { type BooleanSetting, parseHubInfo } from '#lib/contract/index.js';
 import { hub, overlays, toast } from '#lib/state/index.js';
 import type { WhatsNewContent } from '#lib/state/hub.svelte.js';
 import { writeJson } from '@agoldenhub/page';
-import { call, callRecord } from './bridge.js';
+import { call, callRecord } from '#lib/bridge.js';
 import { isDesktop } from './model.js';
 
 export async function load(fresh?: boolean): Promise<void> {

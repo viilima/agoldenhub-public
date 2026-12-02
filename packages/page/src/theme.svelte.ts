@@ -1,8 +1,13 @@
 // The theme (Dark, Light, AMOLED) while the page runs: keeps it, saves it and tells the phone's bars. The first paint
 // (themes.ts, from each page's boot module) has put it on <html> already; when it hasn't yet (this module evaluated
-// first), the same saved-or-system choice is used, so the order of imports doesn't matter.
-import { write } from './storage.js';
+// first), the same saved-or-system choice is used, so the order of imports doesn't matter. Until one is saved, it
+// follows the system's light or dark while the app runs (a tray app runs for days; Electron and the WebView pass
+// changes on).
+import { on } from 'svelte/events';
+import { read, write } from './storage.js';
 import { THEME_KEY, type ThemeName, asTheme, savedTheme } from './themes.js';
+
+const SYSTEM_LIGHT = '(prefers-color-scheme: light)';
 
 declare global {
 	interface Window {
@@ -29,15 +34,25 @@ class Theme {
 
 	constructor() {
 		paintPhoneBars(this.current);
+		// a plain listener, not MediaQuery + $effect: what changes is <html> and the phone's bars, outside any component
+		// (no matchMedia: nothing to follow)
+		if (typeof matchMedia !== 'function') return;
+		on(matchMedia(SYSTEM_LIGHT), 'change', (event) => {
+			if (!asTheme(read(THEME_KEY))) this.#show(event.matches ? 'light' : 'dark');
+		});
 	}
 
 	set(name: string): void {
 		const theme = asTheme(name);
 		if (!theme) return;
 		write(THEME_KEY, theme);
+		this.#show(theme);
+	}
+
+	#show(theme: ThemeName): void {
 		this.current = theme;
-		document.documentElement.setAttribute('data-agtheme', name);
-		paintPhoneBars(name);
+		document.documentElement.setAttribute('data-agtheme', theme);
+		paintPhoneBars(theme);
 	}
 }
 

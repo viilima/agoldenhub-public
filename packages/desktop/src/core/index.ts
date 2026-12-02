@@ -21,6 +21,7 @@ export {
 export { clearLog, logged, readLog, ulog, ulogFile } from './log.js';
 export { pageRun, refreshPage } from './page.js';
 export { NOT_ELECTRON, exeBase, helperAsk, helperStart, isRunning, runningKeys } from './procs.js';
+export { askClaude, readClaudeKey, saveClaudeKey } from './secret.js';
 export { D, bucket, loadData, parseSettings, save, saved, saveNow } from './settings.js';
 export { status } from './status.js';
 export {

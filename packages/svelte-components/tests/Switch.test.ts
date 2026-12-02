@@ -81,4 +81,48 @@ describe('Switch', () => {
 		await userEvent.keyboard(' ');
 		expect(screen.getByRole('checkbox')).toBeChecked();
 	});
+
+	test('without label the box has no aria-label', () => {
+		render(Switch);
+		expect(screen.getByRole('checkbox')).not.toHaveAttribute('aria-label');
+	});
+
+	test('a click on the drawn track (the input itself is invisible) toggles it', async () => {
+		const { container } = render(Switch, { props: { label: 'Notify' } });
+		const track = container.querySelector('label > i');
+		expect(track).not.toBeNull();
+		if (track) await userEvent.click(track);
+		expect(screen.getByRole('checkbox', { name: 'Notify' })).toBeChecked();
+	});
+
+	test('the keyboard writes the bound value back too, both ways', async () => {
+		let checked = true;
+		render(Switch, {
+			props: {
+				get checked() {
+					return checked;
+				},
+				set checked(value: boolean) {
+					checked = value;
+				}
+			}
+		});
+		await userEvent.tab();
+		await userEvent.keyboard(' ');
+		expect(checked).toBe(false);
+		await userEvent.keyboard(' ');
+		expect(checked).toBe(true);
+	});
+
+	test('a new checked from the caller turns it off again', async () => {
+		const { rerender } = render(Switch, { props: { checked: true } });
+		await rerender({ checked: false });
+		expect(screen.getByRole('checkbox')).not.toBeChecked();
+	});
+
+	test('a disabled switch is skipped by Tab', async () => {
+		render(Switch, { props: { disabled: true } });
+		await userEvent.tab();
+		expect(screen.getByRole('checkbox')).not.toHaveFocus();
+	});
 });

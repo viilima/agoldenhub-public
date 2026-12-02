@@ -6,6 +6,7 @@ export default defineConfig({
 	plugins: [svelte()],
 	test: {
 		include: ['tests/**/*.test.ts'],
+		benchmark: { include: ['tests/**/*.bench.ts'] },
 		environment: 'jsdom'
 	}
 });

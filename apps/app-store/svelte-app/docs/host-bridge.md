@@ -16,7 +16,7 @@ A plain browser has none of them; the page then shows "Open this inside the aGol
 
 ## Calling the host: `call(name, args)`
 
-[components/hub/bridge.ts](../src/lib/components/hub/bridge.ts) is the hub's instance of the shared transport, `hostBridge` from [@agoldenhub/page](../../../../packages/page/README.md), with `HUBW` / `HUBA` as its hosts. It hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
+[bridge.ts](../src/lib/bridge.ts) is the hub's instance of the shared transport, `hostBridge` from [@agoldenhub/page](../../../../packages/page/README.md), with `HUBW` / `HUBA` as its hosts. It hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
 
 - Desktop: `HUBW.call` resolves with the handler's return value; an answer `{ error }` is turned into a rejection.
 - Android: each call gets an id; `HUBA.call(name, JSON.stringify(args), id)`; the host later runs `window.hubDone(id, ok, json)`, which resolves or rejects the waiting promise.
@@ -38,6 +38,9 @@ Answers are `unknown`: check them with the guards from [@agoldenhub/types](../..
 | `folder`     | `{ key, kind: 'install' \| 'files' }`                                                                    | `{ note? }`                                                                                        |    ✓    |               —               |
 | `locate`     | `{ key }`: file picker for an app installed somewhere unusual                                            | `{}`                                                                                               |    ✓    |               —               |
 | `updateLog`  | `{}` read, `{ note }` append, `{ clear: true }` clear                                                    | log text / `true` / `''`                                                                           |    ✓    |               —               |
+| `log`        | `{ text }`: an error the page couldn't show ([errors-and-csp.md](errors-and-csp.md))                     | `{}`; desktop: a `page error:` line in the update log, Android: logcat                             |    ✓    |               ✓               |
+| `claudeKey`  | `{ key }` keeps it encrypted (`''` deletes it), `{}` only asks                                           | `{ has }`, never the key; refuses where the system has no keyring                                  |    ✓    |  — (the page keeps the key)   |
+| `claude`     | `{ request }`: one Messages API request, sent with the kept key                                          | `{ status, answer }` (HTTP status and its JSON)                                                    |    ✓    |     — (the page sends it)     |
 
 A call a host doesn't have rejects (desktop: `{ error: 'Not found' }`; Android: `Not found`). The page hides the desktop-only features on Android by checking `hub.info.platform`.
 
