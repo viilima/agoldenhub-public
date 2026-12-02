@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Button, ProgressBar, Spinner, Switch } from '@agoldenhub/svelte-components';
+	import { Button, Card, ProgressBar, Spinner, Switch } from '@agoldenhub/svelte-components';
 	import { hub } from '#lib/state/index.js';
 	import {
 		closeApp,
@@ -90,9 +90,9 @@
 	</div>
 {/snippet}
 
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div
-	class={['card', `in-${hub.view}`, { update: status.kind === 'update', open }]}
+<Card
+	highlighted={status.kind === 'update'}
+	class={[`in-${hub.view}`, { open }]}
 	title={tooltip}
 	onclick={openTile}
 >
@@ -221,21 +221,9 @@
 			<ProgressBar width={`${Math.max(3, progress.pct || 0)}%`} />
 		</div>{/if}
 	{#if full && news?.atEnd}{@render newsBox(news)}{/if}
-</div>
+</Card>
 
 <style>
-	.card {
-		background: var(--card);
-		border: 1px solid var(--line);
-		border-radius: 16px;
-		padding: 14px 16px;
-		margin-bottom: 10px;
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-	.card.update {
-		border-color: var(--gold);
-	}
 	/* the name and its status share the first line; the description gets the full width under them, so nothing is squeezed
      into a narrow column */
 	.top {
@@ -377,47 +365,47 @@
 	}
 
 	/* Grid */
-	.card.in-grid {
+	:global(.card.in-grid) {
 		margin: 0;
 		display: flex;
 		flex-direction: column;
 	}
-	.card.in-grid .actions {
+	:global(.card.in-grid) .actions {
 		margin-top: auto;
 		padding-top: 12px;
 	}
-	.card.in-grid .actions > :global(button) {
+	:global(.card.in-grid) .actions > :global(button) {
 		padding: 6px 10px;
 		font-size: 13.5px;
 	}
-	.card.in-grid .top > b {
+	:global(.card.in-grid) .top > b {
 		grid-column: 2/4;
 		white-space: normal;
 	}
-	.card.in-grid .top > .pill {
+	:global(.card.in-grid) .top > .pill {
 		grid-column: 2;
 		grid-row: 3;
 		justify-self: start;
 		margin-top: 4px;
 	}
-	.card.in-grid .top > .icon {
+	:global(.card.in-grid) .top > .icon {
 		grid-row: 1/4;
 	}
-	.card.in-grid .top > small {
+	:global(.card.in-grid) .top > small {
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
-	.card.in-grid > .path {
+	:global(.card.in-grid) .path {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	/* List */
-	.card.in-list {
+	:global(.card.in-list) {
 		display: grid;
 		grid-template-columns: minmax(340px, 1fr) minmax(0, auto);
 		align-items: center;
@@ -426,56 +414,56 @@
 		margin-bottom: 6px;
 		border-radius: 12px;
 	}
-	.card.in-list > * {
+	:global(.card.in-list) > * {
 		grid-column: 1;
 	}
-	.card.in-list > .actions {
+	:global(.card.in-list) .actions {
 		grid-column: 2;
 		grid-row: 1/3;
 		margin: 0;
 		justify-content: flex-end;
 	}
-	.card.in-list > .whats-new,
-	.card.in-list > .bar {
+	:global(.card.in-list) .whats-new,
+	:global(.card.in-list) .bar {
 		grid-column: 1/-1;
 	}
-	.card.in-list .icon {
+	:global(.card.in-list) .icon {
 		width: 32px;
 		height: 32px;
 		border-radius: 9px;
 		font-size: 18px;
 	}
-	.card.in-list .top > .icon {
+	:global(.card.in-list) .top > .icon {
 		grid-row: 1;
 	}
-	.card.in-list .top {
+	:global(.card.in-list) .top {
 		grid-template-columns: auto minmax(0, max-content) auto;
 		justify-content: start;
 	}
-	.card.in-list .top > b {
+	:global(.card.in-list) .top > b {
 		font-size: 15.5px;
 	}
-	.card.in-list .versions {
+	:global(.card.in-list) .versions {
 		margin: 2px 0 0 44px;
 		font-size: 13px;
 	}
-	.card.in-list .actions > :global(button) {
+	:global(.card.in-list) .actions > :global(button) {
 		padding: 5px 10px;
 		font-size: 13px;
 	}
-	.card.in-list .admin,
-	.card.in-list .admin-none {
+	:global(.card.in-list) .admin,
+	:global(.card.in-list) .admin-none {
 		margin: 2px 0 0 44px;
 		font-size: 12.5px;
 	}
-	.card.in-list .admin-none {
+	:global(.card.in-list) .admin-none {
 		font-size: 11.5px;
 	}
 	@media (max-width: 700px) {
-		.card.in-list {
+		:global(.card.in-list) {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.card.in-list > .actions {
+		:global(.card.in-list) .actions {
 			grid-column: 1;
 			grid-row: auto;
 			margin-top: 8px;
@@ -484,32 +472,32 @@
 	}
 
 	/* Tiles */
-	.card.in-tiles {
+	:global(.card.in-tiles) {
 		margin: 0;
 		padding: 12px 8px;
 		text-align: center;
 		cursor: pointer;
 	}
-	.card.in-tiles:hover {
+	:global(.card.in-tiles):hover {
 		border-color: var(--gold);
 	}
-	.card.in-tiles .top {
+	:global(.card.in-tiles) .top {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 6px;
 	}
-	.card.in-tiles .top > .icon {
+	:global(.card.in-tiles) .top > .icon {
 		align-self: center;
 	}
-	.card.in-tiles .icon {
+	:global(.card.in-tiles) .icon {
 		width: 56px;
 		height: 56px;
 		border-radius: 14px;
 		font-size: 30px;
 	}
 	/* one line: a long name ends in … (its full name is the tile's tooltip) */
-	.card.in-tiles .top > b {
+	:global(.card.in-tiles) .top > b {
 		font-size: 14.5px;
 		white-space: nowrap;
 		overflow: hidden;
@@ -517,19 +505,19 @@
 		max-width: 100%;
 		overflow-wrap: normal;
 	}
-	.card.in-tiles .admin-badge {
+	:global(.card.in-tiles) .admin-badge {
 		font-size: 11px;
 		color: var(--gold);
 		border: 1px solid var(--gold);
 		border-radius: 20px;
 		padding: 1px 7px;
 	}
-	.card.in-tiles .pill {
+	:global(.card.in-tiles) .pill {
 		font-size: 11.5px;
 		padding: 3px 8px;
 	}
 	/* clicking a tile opens it as a pop-up over the page (✕, Esc or a click outside closes it) */
-	.card.in-tiles.open {
+	:global(.card.in-tiles.open) {
 		position: fixed;
 		left: 50%;
 		top: 50%;
@@ -543,15 +531,15 @@
 		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
 		border-color: var(--gold);
 	}
-	.card.in-tiles.open .admin,
-	.card.in-tiles.open .admin-none {
+	:global(.card.in-tiles.open) .admin,
+	:global(.card.in-tiles.open) .admin-none {
 		margin: 10px auto 0;
 		text-align: center;
 	}
-	.card.in-tiles.open .actions {
+	:global(.card.in-tiles.open) .actions {
 		justify-content: center;
 	}
-	.card.in-tiles.open .top > b {
+	:global(.card.in-tiles.open) .top > b {
 		white-space: normal;
 	}
 </style>
