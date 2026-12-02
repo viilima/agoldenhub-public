@@ -5,14 +5,19 @@ import PullToRefresh from '../src/PullToRefresh.svelte';
 
 // jsdom has no TouchList: an event carrying a stand-in with the two members the component reads
 async function send(type: string, ...ys: number[]) {
-	const event = new Event(type);
+	await sendFrom(window, type, ...ys);
+}
+
+/** the same, starting at `target` and bubbling up to the window */
+async function sendFrom(target: EventTarget, type: string, ...ys: number[]) {
+	const event = new Event(type, { bubbles: true });
 	Object.defineProperty(event, 'touches', {
 		value: {
 			length: ys.length,
 			item: (index: number) => (index < ys.length ? { clientY: ys[index] } : null)
 		}
 	});
-	window.dispatchEvent(event);
+	target.dispatchEvent(event);
 	await tick();
 }
 
@@ -46,7 +51,7 @@ function pending() {
 }
 
 function show(
-	props: Partial<{ threshold: number; busyText: string }> & {
+	props: Partial<{ threshold: number; busyText: string; ignore: string }> & {
 		onrefresh: () => Promise<unknown>;
 	}
 ) {
@@ -211,6 +216,20 @@ describe('PullToRefresh', () => {
 		await vi.advanceTimersByTimeAsync(400);
 		expect(onrefresh).toHaveBeenCalledOnce();
 		expect(pill).toHaveTextContent('Pull to refresh');
+	});
+
+	test.each([
+		['input', false],
+		['div', true]
+	])('with ignore="input": a pull that starts on a <%s> refreshes: %s', async (tag, refreshes) => {
+		const onrefresh = resolved();
+		show({ onrefresh, ignore: 'input' });
+		const start = document.body.appendChild(document.createElement(tag));
+		await sendFrom(start, 'touchstart', 0);
+		await send('touchmove', 200);
+		await send('touchend');
+		start.remove();
+		expect(onrefresh).toHaveBeenCalledTimes(refreshes ? 1 : 0);
 	});
 
 	test('stops listening once removed', async () => {
