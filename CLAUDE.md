@@ -12,7 +12,7 @@ Root
 
 - [README.md](README.md): the user-facing product readme (features, downloads, privacy). Not developer docs.
 - [CHANGELOG.md](CHANGELOG.md): user-facing history, newest first.
-- [RELEASE-NOTES.md](RELEASE-NOTES.md): the text at the top of the next GitHub release.
+- [.github/RELEASE-NOTES.md](.github/RELEASE-NOTES.md): the text at the top of the next GitHub release.
 - [docs/monorepo.md](docs/monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, the README badges (tests, coverage, benchmarks, CodeQL), test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
 - [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
 
@@ -96,7 +96,7 @@ Install once at the root with npm (the `packageManager` field pins its version):
 | `npm run bench`           | every workspace's `tests/**/*.bench.ts` in one Vitest run (never cached): [monorepo.md](docs/monorepo.md#benchmarks)                                                     |
 | `npm run typecheck`       | every workspace, plus the root `*.mjs` files                                                                                                                             |
 | `npm run lint`            | ESLint in every workspace                                                                                                                                                |
-| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                                                      |
+| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: `"prettier"` in [package.json](package.json))                                                                    |
 | `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)                                                   |
 
 Before committing: `npm run format`, then `lint`, `typecheck`, `test`. The [pre-commit hook](docs/monorepo.md#pre-commit-hook) checks the same on staged and affected files.
