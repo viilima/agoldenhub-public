@@ -17,7 +17,8 @@
 </div>
 
 <style>
-	.card {
+	/* :where, so a caller's own class (AppCard's layouts) wins whatever the order of the style sheets */
+	:where(.card) {
 		background: var(--card);
 		border: 1px solid var(--line);
 		border-radius: 16px;
@@ -33,7 +34,7 @@
 		font-size: 12px;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--gold, #e3b341);
+		color: var(--gold);
 		margin: 16px 2px 6px;
 	}
 	.sec:first-child {

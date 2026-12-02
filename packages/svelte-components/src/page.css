@@ -45,7 +45,7 @@
 	background-clip: padding-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-	background: rgba(227, 179, 65, 0.75);
+	background: color-mix(in srgb, var(--gold) 75%, transparent);
 	border: 2px solid transparent;
 	background-clip: padding-box;
 }

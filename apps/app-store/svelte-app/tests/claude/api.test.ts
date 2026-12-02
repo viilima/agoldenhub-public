@@ -1,5 +1,5 @@
-// The hub's Claude (its claude.ask in general is tested in packages/page/tests/claude.test.ts): under the desktop app,
-// the request goes through the app, which keeps the key.
+// The hub's own Claude wiring: under the desktop app the request goes through the host (the rest of claude is tested
+// in packages/page/tests/claude.test.ts).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { claude, claudeKey } from '#lib/claude/index.js';
 

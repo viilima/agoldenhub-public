@@ -1,38 +1,6 @@
 // Test data shared by the ui tests
-import { claudeKey } from '#lib/claude/key.js';
-import { type AppEntry, emptyHubInfo, type HubInfo } from '#lib/contract/index.js';
-
-/** an installed, up-to-date app here, with whatever is changed */
-export const app = (over: Partial<AppEntry> = {}): AppEntry => ({
-	key: 'x',
-	name: 'X',
-	icon: '',
-	desc: '',
-	repo: '',
-	platforms: 'both',
-	onlyOn: '',
-	here: true,
-	installed: true,
-	path: '',
-	version: '1.0',
-	latest: '1.0',
-	latestError: '',
-	selfUpdates: false,
-	updatable: false,
-	installUrl: '',
-	installHint: '',
-	fixedPlace: false,
-	service: false,
-	use: 0,
-	last: 0,
-	running: false,
-	admin: false,
-	adminCan: [],
-	...over
-});
-
-/** a `status` answer: nothing set, with whatever is changed */
-export const hubInfo = (over: Partial<HubInfo> = {}): HubInfo => ({ ...emptyHubInfo(), ...over });
+import { claudeKey } from '#lib/claude/index.js';
+export { app, hubInfo } from './data.js';
 
 /** what one host call answers: a thrown error (or a rejected promise) makes the call fail */
 export type HostHandler = (args: Record<string, unknown>) => unknown;

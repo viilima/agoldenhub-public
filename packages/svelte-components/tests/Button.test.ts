@@ -16,7 +16,7 @@ describe('Button', () => {
 		expect(screen.getByRole('button').classList).not.toContain('plain');
 	});
 
-	test.each(['gold', 'danger', 'stop', 'mini'] as const)(
+	test.each(['gold', 'ghost', 'link', 'danger', 'stop', 'mini'] as const)(
 		'variant %s becomes a class, next to the caller’s own',
 		(variant) => {
 			render(Button, { props: { variant, class: 'extra', children: text('Go') } });

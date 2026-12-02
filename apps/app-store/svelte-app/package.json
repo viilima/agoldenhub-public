@@ -6,11 +6,11 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc -p tests/e2e",
 		"lint": "eslint .",
 		"sync": "svelte-kit sync",
 		"test": "svelte-kit sync && vitest run",
-		"test:screenshots": "svelte-kit sync && vitest run --config vitest.screenshots.config.ts"
+		"e2e": "wdio run wdio.conf.ts"
 	},
 	"devDependencies": {
 		"@agoldenhub/eslint-config": "*",
@@ -20,16 +20,19 @@
 		"@sveltejs/vite-plugin-svelte": "*",
 		"@testing-library/jest-dom": "*",
 		"@testing-library/svelte": "*",
-		"@vitest/browser-playwright": "*",
+		"@wdio/cli": "*",
+		"@wdio/globals": "*",
+		"@wdio/local-runner": "*",
+		"@wdio/mocha-framework": "*",
+		"@wdio/spec-reporter": "*",
 		"eslint": "*",
 		"jsdom": "*",
-		"playwright": "*",
 		"svelte": "*",
 		"svelte-check": "*",
 		"typescript": "*",
 		"vite": "*",
 		"vitest": "*",
-		"vitest-browser-svelte": "*"
+		"webdriverio": "*"
 	},
 	"exports": {
 		"./package.json": "./package.json",

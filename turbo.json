@@ -33,6 +33,11 @@
 			"outputs": [],
 			"dependsOn": ["^build"]
 		},
+		"e2e": {
+			"cache": false,
+			"dependsOn": ["build"],
+			"env": ["E2E_BROWSERS"]
+		},
 		"typecheck": {
 			"outputs": [],
 			"dependsOn": ["^build"]

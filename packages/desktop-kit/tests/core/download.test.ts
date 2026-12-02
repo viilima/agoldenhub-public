@@ -60,7 +60,8 @@ describe('download', () => {
 		await download(`${base}/file`, dest, { onPercent: (pct) => seen.push(pct) });
 		expect(fs.readFileSync(dest).equals(BODY)).toBe(true);
 		expect(seen.at(-1)).toBe(100);
-		expect(seen).toEqual([...new Set(seen)]); // each percent once
+		// each whole percent once, never backwards
+		expect(seen).toEqual([...new Set(seen)].sort((a, b) => a - b));
 	});
 	test('sends the headers it is given with the first request', async () => {
 		await download(`${base}/needs-header`, path.join(root, 'h.bin'), { headers: { 'x-ok': '1' } });

@@ -9,3 +9,10 @@ dist/
 coverage/
 # Paraglide JS output (packages/i18n `build`)
 packages/i18n/src/paraglide/
+
+# git worktrees (one per agent, see CLAUDE.md)
+.worktrees/
+*.jks
+
+# Turborepo
+.turbo

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { hub } from '#lib/state/index.js';
-	import { Button, Card, SegmentedControl } from '@agoldenhub/svelte-components';
+	import { Button, Card, SegmentedControl, TextInput } from '@agoldenhub/svelte-components';
 	import { AppList, Launcher, VIEWS, type View } from '#lib/components/hub/index.js';
 	import { updateAllFromBar } from '#lib/components/hub/updating.js';
 
@@ -28,7 +28,7 @@
 {/if}
 {#if hub.error !== null}<p class="small bad">{hub.error}</p>{/if}
 <div class="appbar">
-	<input
+	<TextInput
 		type="search"
 		class="query"
 		placeholder="Search apps"
@@ -84,22 +84,7 @@
 		flex-wrap: wrap;
 		margin-bottom: 10px;
 	}
-	.query {
+	.appbar > :global(.query) {
 		flex: 1 1 200px;
-		min-width: 0;
-		background: var(--card);
-		color: inherit;
-		border: 1px solid var(--line);
-		border-radius: 11px;
-		padding: 9px 12px;
-		font: inherit;
-	}
-	/* the border the light theme gave every text field */
-	:global(html[data-agtheme='light']) .query {
-		border-color: #c9ced6;
-	}
-	.query:focus {
-		outline: none;
-		border-color: var(--gold);
 	}
 </style>

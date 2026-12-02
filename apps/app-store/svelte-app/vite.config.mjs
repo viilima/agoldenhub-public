@@ -30,8 +30,8 @@ export default defineConfig(({ command }) => {
 						'style-src': ['self', 'unsafe-inline'],
 						// every image is a data: URI in the build; dev serves them as files
 						'img-src': ['self', 'data:'],
-						// the only place the page itself sends anything (src/lib/claude/api.ts, Android and a plain browser; the desktop
-						// app sends it from its main process): the Claude key can go nowhere else
+						// the only place the page itself sends anything (src/lib/claude/api.ts, Android and a plain browser; the
+						// desktop app sends it from its main process): the Claude key can go nowhere else
 						'connect-src': ['https://api.anthropic.com', ...devConnect],
 						'base-uri': ['none'],
 						'form-action': ['none'],

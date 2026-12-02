@@ -18,7 +18,7 @@ npm run apk     # repo root: turbo builds types + ui, then the APK
 | Environment variable             | Used for                                                                    |
 | -------------------------------- | --------------------------------------------------------------------------- |
 | `KS_PATH`, `KS_PASS`, `KS_ALIAS` | release signing key (default path `app/release.jks`, alias `agoldenpublic`) |
-| `GITHUB_RUN_NUMBER`              | `versionCode` and `versionName` `1.<n>` (defaults `1` / `1.0`)              |
+| `GITHUB_RUN_NUMBER`              | `versionCode` (default `1`); `versionName` is `version` in `package.json`   |
 | `UPDATE_TOKEN`                   | optional GitHub token compiled into `BuildConfig.UPDATE_TOKEN`              |
 
 Turbo passes these through (see [docs/monorepo.md](../../../docs/monorepo.md)). CI builds and signs the release APK: [desktop packaging → CI](../../../packages/desktop/docs/packaging.md#ci).

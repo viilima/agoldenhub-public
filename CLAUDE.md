@@ -13,7 +13,7 @@ Root
 - [README.md](README.md): the user-facing product readme (features, downloads, privacy). Not developer docs.
 - [CHANGELOG.md](CHANGELOG.md): user-facing history, newest first.
 - [RELEASE-NOTES.md](RELEASE-NOTES.md): the text at the top of the next GitHub release.
-- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
+- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, the README badges (tests, coverage, benchmarks, CodeQL), test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
 - [docs/android-testing.md](docs/android-testing.md): the pinned Android toolchain (`nix/android`) and trying an app's APK in an emulator.
 - [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
 
@@ -79,22 +79,23 @@ packages
 
 Install once at the root with npm (the `packageManager` field pins its version): `npm install`. It installs every workspace and links them to each other.
 
-| Root command              | What                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`           | build every workspace in dependency order (cached)                                                                                       |
-| `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                               |
-| `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                            |
-| `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)              |
-| `npm run apk`             | Android APK, in the pinned toolchain (`nix/android`) when JDK 17 + SDK aren't set up; release with the signing env, else a debug APK     |
-| `npm run deps`            | non-npm dependencies in every workspace that has a `deps` script (Android: Gradle); npm ones come from `npm install`                     |
-| `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](docs/monorepo.md#vitest-projects)      |
-| `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                                    |
-| `npm run coverage`        | `npm run test` with V8 coverage; report in `coverage/` (`index.html`, `coverage-summary.json`): [monorepo.md](docs/monorepo.md#coverage) |
-| `npm run bench`           | every workspace's `tests/**/*.bench.ts` in one Vitest run (never cached): [monorepo.md](docs/monorepo.md#benchmarks)                     |
-| `npm run typecheck`       | every workspace, plus the root `*.mjs` files                                                                                             |
-| `npm run lint`            | ESLint in every workspace                                                                                                                |
-| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                      |
-| `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)                   |
+| Root command              | What                                                                                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run build`           | build every workspace in dependency order (cached)                                                                                                                       |
+| `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                                                               |
+| `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                                                            |
+| `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)                                              |
+| `npm run apk`             | Android APK, in the pinned toolchain (`nix/android`) when JDK 17 + SDK aren't set up; release with the signing env, else a debug APK                                     |
+| `npm run deps`            | non-npm dependencies in every workspace that has a `deps` script (Android: Gradle); npm ones come from `npm install`                                                     |
+| `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](docs/monorepo.md#vitest-projects)                                      |
+| `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                                                                    |
+| `npm run e2e`             | end-to-end tests: the built page in Chrome and Firefox through WebdriverIO, with a fake host ([svelte-app README](apps/app-store/svelte-app/README.md#end-to-end-tests)) |
+| `npm run coverage`        | `npm run test` with V8 coverage; report in `coverage/` (`index.html`, `coverage-summary.json`): [monorepo.md](docs/monorepo.md#coverage)                                 |
+| `npm run bench`           | every workspace's `tests/**/*.bench.ts` in one Vitest run (never cached): [monorepo.md](docs/monorepo.md#benchmarks)                                                     |
+| `npm run typecheck`       | every workspace, plus the root `*.mjs` files                                                                                                                             |
+| `npm run lint`            | ESLint in every workspace                                                                                                                                                |
+| `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                                                      |
+| `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)                                                   |
 
 Before committing: `npm run format`, then `lint`, `typecheck`, `test`. The [pre-commit hook](docs/monorepo.md#pre-commit-hook) checks the same on staged and affected files.
 
@@ -163,6 +164,32 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 - **Untrusted values**: everything from the other side of the host bridge, from disk or from GitHub is `unknown` until narrowed with the guards in `@agoldenhub/types` (or `argStr` / `argBool` in desktop call handlers).
 - **Hosts decide, the page shows**: version comparison, the app list and anything touching the machine belong to the hosts; the page renders the `status` answer.
 - Don't hand-edit generated folders: `apps/*/svelte-app/build`, `packages/desktop/{out,page}`, `packages/desktop-kit/out`, `apps/*/desktop/out`, `apps/*/{windows,linux-appimage}/{out,dist}`, `apps/*/windows/native`, `packages/types/dist`, `packages/i18n/src/paraglide`.
+
+## One worktree per agent
+
+Agents never share a checkout: two sessions editing one folder mix their changes into one diff, and each one's lint, tests and commits pick up the other's half-done work.
+
+- **Each agent (session, subagent, workflow agent) works in its own git worktree on its own branch**, branched from the branch it is meant to land in. Worktrees sit in the repo's git-ignored `.worktrees/` folder, named after the branch with `/` turned into `-`: `.worktrees/<kind>-<topic>` on branch `<kind>/<topic>` (e.g. `app/golden-timer`, `test/e2e`). `wt switch -c <branch>` ([.config/wt.toml](.config/wt.toml)) puts them there and runs the setup below itself; by hand, from the repo root:
+
+  ```sh
+  git worktree add -b test/e2e .worktrees/test-e2e v2   # new branch from v2, in its own folder
+  cd .worktrees/test-e2e && npm install                 # node_modules is per worktree
+  git config core.hooksPath .githooks                   # hooks too (see Pre-commit)
+  ```
+
+  Subagents started with the Agent tool get `isolation: "worktree"`. Run every command from the worktree's own folder; never `cd` back into another checkout.
+
+- **Before you start, check that the folder is yours**: `git status` clean (or only your own changes) and `git worktree list` shows your branch there. Changes in it you didn't make mean another agent is working in it: stop, leave them alone, and move to a worktree of your own.
+- **When the work is done** (format, lint, typecheck and tests pass, committed on the worktree's branch), suggest merging it back to the user, don't do it unasked. Say which branch goes into which, and give the commands to run:
+
+  ```sh
+  # from the repo root (the main checkout, on the branch it came from)
+  git merge --no-ff test/e2e                # into the branch it came from
+  git worktree remove .worktrees/test-e2e   # after the merge: the folder…
+  git branch -d test/e2e                    # …and the branch
+  ```
+
+  If the target branch moved on meanwhile, merge it into the worktree's branch first and rerun the checks there, so the merge back is conflict-free.
 
 ## Pre-commit
 

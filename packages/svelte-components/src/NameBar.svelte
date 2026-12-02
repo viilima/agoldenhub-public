@@ -1,6 +1,7 @@
 <!-- The name bar every aGolden app shows in the top-left corner of its window: its icon, "aGolden<name>", its version
      and the system it runs on; one button on the right ("Check for updates", or "Update to vX"). -->
 <script lang="ts">
+	import Button from './Button.svelte';
 	import { type NameBarButton, platformName } from './name-bar.js';
 
 	interface Props {
@@ -25,24 +26,21 @@
 	<span class="platform">{platform}</span>
 	<span class="right">
 		{#if button}
-			<button
-				type="button"
+			<Button
+				variant={button.gold ? 'gold' : 'ghost'}
 				class="check"
-				class:gold={button.gold}
 				disabled={button.disabled}
-				style:opacity={button.faded ? 0 : 1}
+				style="opacity: {button.faded ? 0 : 1}"
 				onclick={button.onclick}
 			>
 				{button.label}
-			</button>
+			</Button>
 		{/if}
 	</span>
 </div>
 
 <style>
 	.name-bar {
-		--name-bar-gold: #e3b341;
-		--name-bar-badge-line: rgba(227, 179, 65, 0.45);
 		--name-bar-button-line: rgba(128, 128, 128, 0.45);
 		display: flex;
 		align-items: center;
@@ -65,8 +63,6 @@
 	}
 	/* on a light page the text is dark and the gold darker, so every part stays readable; the theme is set on <html> */
 	:global(html[data-agtheme='light']) .name-bar {
-		--name-bar-gold: #8a5a00;
-		--name-bar-badge-line: rgba(138, 90, 0, 0.5);
 		--name-bar-button-line: rgba(0, 0, 0, 0.28);
 		color: #17120b;
 	}
@@ -75,13 +71,13 @@
 		display: block;
 	}
 	.golden {
-		color: var(--name-bar-gold);
+		color: var(--gold);
 	}
 	.version {
 		font-size: 12px;
 		font-weight: 700;
-		color: var(--name-bar-gold);
-		border: 1px solid var(--name-bar-badge-line);
+		color: var(--gold);
+		border: 1px solid var(--gold-line);
 		border-radius: 999px;
 		padding: 2px 8px;
 	}
@@ -98,29 +94,15 @@
 		gap: 8px;
 		flex-wrap: wrap;
 	}
-	.check {
-		display: inline-block;
-		white-space: nowrap;
-		margin: 0;
-		font:
-			600 13px/1.2 system-ui,
-			-apple-system,
-			'Segoe UI',
-			Roboto,
-			sans-serif;
+	/* the button is Button's own element, so :global */
+	.right > :global(.check) {
 		padding: 7px 12px;
 		border-radius: 9px;
-		background: transparent;
-		color: inherit;
-		border: 1px solid var(--name-bar-button-line);
-		cursor: pointer;
-		width: auto;
-		min-width: 0;
-		box-shadow: none;
+		font-size: 13px;
 		transition: opacity 0.3s;
 	}
-	.check.gold {
-		color: var(--name-bar-gold);
-		border-color: var(--name-bar-gold);
+	.right > :global(.check:not(.gold)) {
+		border-color: var(--name-bar-button-line);
+		color: inherit;
 	}
 </style>

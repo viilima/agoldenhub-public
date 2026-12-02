@@ -35,11 +35,13 @@ class Theme {
 	constructor() {
 		paintPhoneBars(this.current);
 		// a plain listener, not MediaQuery + $effect: what changes is <html> and the phone's bars, outside any component
-		// (no matchMedia: nothing to follow)
-		if (typeof matchMedia !== 'function') return;
-		on(matchMedia(SYSTEM_LIGHT), 'change', (event) => {
-			if (!asTheme(read(THEME_KEY))) this.#show(event.matches ? 'light' : 'dark');
-		});
+		try {
+			on(matchMedia(SYSTEM_LIGHT), 'change', (event) => {
+				if (!asTheme(read(THEME_KEY))) this.#show(event.matches ? 'light' : 'dark');
+			});
+		} catch {
+			// no matchMedia, or a MediaQueryList without listeners (an old WebView): the theme just doesn't follow
+		}
 	}
 
 	set(name: string): void {

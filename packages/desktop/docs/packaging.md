@@ -61,22 +61,28 @@ At run time the app uses `resources/native/aghelper.exe` when packaged, else `na
 
 ## Versions
 
-`version` in each app's `package.json` ([windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json)) is the local version; it is what `app.getVersion()` answers. CI sets `1.<run number>.0` on the app it packages before packaging (`npm pkg set version=… -w @agoldenhub/app-store-windows` / `-w @agoldenhub/app-store-linux-appimage`), and the release tag is `v1.<run number>`. The Android app takes its version from the same run number ([android build](../../../apps/app-store/android/README.md)).
+aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../../package.json). It is what `app.getVersion()` answers. [version.mjs](../../../version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
+
+Bump it in the change that should be released: PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.0.0`). A push to `main` whose version is already released builds nothing. Android's `versionCode` stays the CI run number, so every APK installs over the one before.
 
 ## CI
 
-[.github/workflows/build.yml](../../../.github/workflows/build.yml) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
+Two workflows: one checks, the other releases.
 
-**Job `check`** (ubuntu-latest): `npm clean-install`, then `npm run lint`, `check-format`, `typecheck` and `test:workspaces`. Every other job waits for it.
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node version.mjs` (fails on a bad version), turbo's remote cache on Vercel signed in by OIDC ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), npm's download cache via `setup-node`, `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
+
+[.github/workflows/build.yml](../../../.github/workflows/build.yml) (**Build apps**) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
+
+**Job `ci`**: calls `ci.yml`. **Job `version`** (ubuntu-latest): `node version.mjs`; `build` and `linux` run only when tag `v<version>` doesn't exist yet and `ci` passed.
 
 **Job `build`** (windows-latest):
 
-1. Node 22, `npm clean-install`, `npx turbo run build`.
+1. Node 26, `npm clean-install`, `npx turbo run build`.
 2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), or a one-off key with a warning (such an APK can't update an earlier install).
 3. `npm run apk` → `aGoldenHub.apk`.
-4. Writes `apps/app-store/windows/update-config.json`, sets the version, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
+4. Writes `apps/app-store/windows/update-config.json`, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
 5. Release notes: [RELEASE-NOTES.md](../../../RELEASE-NOTES.md), the files changed since the previous release, SHA-256 sums, VirusTotal links (with `VIRUSTOTAL_API_KEY`), and `gh attestation verify` commands.
-6. Build provenance attestation, `gh release create v1.<run>` with the APK and EXE, then deletes all but the 3 newest releases.
+6. Build provenance attestation, `gh release create v<version>` with the APK and EXE, then deletes all but the 3 newest releases.
 
 **Job `linux`** (ubuntu-latest, after `build`): the same steps for `apps/app-store/linux-appimage` with `npm run dist:linux`, attests the AppImage, uploads it to the same release and appends a Linux section to its notes.
 

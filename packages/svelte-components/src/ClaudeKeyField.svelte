@@ -2,6 +2,7 @@
 	import type { ClaudeKey } from '@agoldenhub/page';
 	import { untrack } from 'svelte';
 	import { claudeTexts, type ClaudeTexts } from './claude-texts.js';
+	import TextInput from './TextInput.svelte';
 
 	interface Props {
 		claudeKey: ClaudeKey;
@@ -19,17 +20,25 @@
 		claudeKey.has && !claudeKey.value ? texts.placeholderSealed : texts.placeholder
 	);
 
-	async function onchange(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+	function onchange(event: Event & { currentTarget: HTMLInputElement }): void {
 		const field = event.currentTarget;
-		await claudeKey.save(field.value);
-		// a sealed store has it now: it doesn't stay in the page
-		if (!claudeKey.value) field.value = '';
+		void claudeKey.save(field.value).then(() => {
+			// a sealed store has it now: it doesn't stay in the page
+			if (!claudeKey.value) field.value = '';
+		});
 	}
 </script>
 
 <div class="intro">{texts.intro}</div>
 <div class="row">
-	<input type="password" {placeholder} autocomplete="off" value={storedKey} {onchange} />
+	<TextInput
+		type="password"
+		class="key"
+		{placeholder}
+		autocomplete="off"
+		value={storedKey}
+		{onchange}
+	/>
 </div>
 <div class="message">
 	{claudeKey.status === 'error' ? claudeKey.error : texts.status[claudeKey.status]}
@@ -46,21 +55,8 @@
 		flex-wrap: wrap;
 		margin-top: 8px;
 	}
-	input {
+	.row > :global(.key) {
 		flex: 1 1 200px;
-		min-width: 0;
-		padding: 10px 12px;
-		border-radius: 10px;
-		border: 1px solid var(--line, #2c3038);
-		background: var(--card2, #252931);
-		color: inherit;
-		font: inherit;
-	}
-	/* the light theme's fields are white; the theme is marked on <html>, outside this component */
-	:global(html[data-agtheme='light']) input {
-		background-color: #fff;
-		color: #1b1f25;
-		border-color: #c9ced6;
 	}
 	.message {
 		margin-top: 6px;
