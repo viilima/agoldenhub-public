@@ -53,7 +53,13 @@ export function hostKeyStore({
 		async load() {
 			const old = plain.read().trim();
 			if (!hasHost()) return old;
-			const kept = await vaultGet().catch(() => '');
+			let kept: string;
+			try {
+				kept = await vaultGet();
+			} catch {
+				// the vault didn't answer: use the old key for now, and hand it over another time (never over a kept one)
+				return old;
+			}
 			if (old && !kept) {
 				try {
 					await vaultSet(old);

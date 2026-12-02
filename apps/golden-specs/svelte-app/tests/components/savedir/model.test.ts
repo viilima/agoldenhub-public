@@ -12,12 +12,15 @@ test('a folder answer is read; one naming no folder is null', () => {
 	expect(readFolder('dir')).toBeNull();
 });
 
-test('a change says the folder and how many files moved', () => {
-	expect(readChange({ dir: '/d', custom: true, moved: 3 })).toEqual({
+test('a change says the folder, how many files moved and how many could not', () => {
+	expect(readChange({ dir: '/d', custom: true, moved: 3, failed: 1 })).toEqual({
 		kind: 'changed',
 		folder: { dir: '/d', custom: true },
-		moved: 3
+		moved: 3,
+		failed: 1
 	});
+	// Android sends no failed count
+	expect(readChange({ dir: '/d', custom: true, moved: 3 })).toMatchObject({ failed: 0 });
 });
 
 test('a moved count that is no whole number above zero is none', () => {

@@ -60,7 +60,7 @@ test('Use the default: one file, or none, moved', async () => {
 	expect(screen.getByRole('status')).toHaveTextContent(
 		'Files are now saved in the default folder. 1 saved file moved there too.'
 	);
-	saveDir.outcome = { kind: 'picked', moved: 0 };
+	saveDir.outcome = { kind: 'picked', moved: 0, failed: 0 };
 	await vi.waitFor(() => {
 		expect(screen.getByRole('status')).toHaveTextContent(
 			/^Files are now saved in the folder you picked\.$/
@@ -84,4 +84,16 @@ test('Android says the phone or the SD card', () => {
 	saveDir.folder = { dir: 'Documents/aGoldenApps/aGoldenSpecs', custom: false };
 	render(SaveDirCard);
 	expect(screen.getByText(/on the phone or the SD card/)).toBeInTheDocument();
+});
+
+test("files that couldn't move are said", async () => {
+	host({
+		saveDirGet: { dir: '/home/me/Files', custom: false },
+		saveDirPick: { dir: '/media/sd/Specs', custom: true, moved: 2, failed: 1 }
+	});
+	render(SaveDirCard);
+	await userEvent.click(await screen.findByRole('button', { name: 'Change…' }));
+	expect(
+		await screen.findByText(/2 saved files moved there too\. 1 file couldn't be moved/)
+	).toBeInTheDocument();
 });

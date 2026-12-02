@@ -17,9 +17,8 @@
 </script>
 
 {#snippet inline(parts: readonly MdPart[])}
-	{#each parts as part, index (index)}{#if part.bold}<b>
-				{part.text}
-			</b>{:else}{part.text}{/if}{/each}
+	<!-- prettier-ignore -->
+	{#each parts as part, index (index)}{#if part.bold}<b>{part.text}</b>{:else}{part.text}{/if}{/each}
 {/snippet}
 
 {#if explain.status.kind === 'answer'}

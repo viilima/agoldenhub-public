@@ -21,8 +21,9 @@ const en = {
 	errors: {
 		write: "the file couldn't be written.",
 		'not-allowed': 'that file is outside the save folder.',
-		canvas: "this browser couldn't draw the picture."
-	} as Readonly<Record<string, string>>,
+		canvas: "this browser couldn't draw the picture.",
+		open: "the system couldn't open it."
+	},
 	openPicture: 'Open the picture',
 	openText: 'Open the text',
 	share: 'Share the picture',
@@ -54,7 +55,8 @@ const fr: typeof en = {
 	errors: {
 		write: "le fichier n'a pas pu être écrit.",
 		'not-allowed': "ce fichier est hors du dossier d'enregistrement.",
-		canvas: "ce navigateur n'a pas pu dessiner l'image."
+		canvas: "ce navigateur n'a pas pu dessiner l'image.",
+		open: "le système n'a pas pu l'ouvrir."
 	},
 	openPicture: "Ouvrir l'image",
 	openText: 'Ouvrir le texte',

@@ -64,7 +64,7 @@ describe('hostKeyStore', () => {
 		expect(plain.value).toBeUndefined();
 	});
 
-	test('a vault that does not answer gives the plain-text key', async () => {
+	test('a vault that does not answer gives the plain-text key, which stays (never written over a kept one)', async () => {
 		const call = vi.fn(() => Promise.reject(new Error('network')));
 		const store = hostKeyStore({
 			call,
@@ -73,6 +73,7 @@ describe('hostKeyStore', () => {
 			plain: plainPlace('sk-p')
 		});
 		expect(await store.load()).toBe('sk-p');
+		expect(call).not.toHaveBeenCalledWith('vaultSet', expect.anything());
 	});
 
 	test('with a host, saving goes to the vault; without one, to plain text ("" removes it)', async () => {

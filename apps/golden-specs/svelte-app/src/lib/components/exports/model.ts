@@ -38,10 +38,11 @@ export function dayStamp(at: Date): string {
 
 /** `<device>-<YYYY-MM-DD>-<level>`: the saved files' name without its ending */
 export function fileBase(r: Report, at: Date, level: Level): string {
-	const device = (r.device.name || 'device')
-		.replace(/[^\w.-]+/g, '-')
-		.slice(0, FILE_NAME_MAX)
-		.replace(/^-|-$/g, '');
+	const device =
+		r.device.name
+			.replace(/[^\p{L}\p{N}._-]+/gu, '-')
+			.slice(0, FILE_NAME_MAX)
+			.replace(/^[-.]+|-+$/g, '') || 'device';
 	return `${device}-${dayStamp(at)}-${LEVEL_FILE_NAMES[level]}`;
 }
 

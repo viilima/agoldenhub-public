@@ -320,9 +320,12 @@ function canvas(): { el: HTMLCanvasElement; pen: CanvasRenderingContext2D } {
 	return { el, pen };
 }
 
-/** the JPEG's bytes, base64 */
-const jpegOf = (el: HTMLCanvasElement, quality: number): string =>
-	el.toDataURL(JPEG_MIME, quality).split(',')[1] ?? '';
+/** the JPEG's bytes, base64; a browser that refuses the canvas (too big) gives none: then it is the `canvas` error */
+function jpegOf(el: HTMLCanvasElement, quality: number): string {
+	const b64 = el.toDataURL(JPEG_MIME, quality).split(',')[1] ?? '';
+	if (!b64) throw new Error('canvas');
+	return b64;
+}
 
 /** the full picture of the report at the level, as base64 JPEG bytes */
 export function pictureJpeg(r: Report, level: Level, words: PictureWords): string {

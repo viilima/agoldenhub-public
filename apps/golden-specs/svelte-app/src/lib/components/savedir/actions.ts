@@ -25,7 +25,7 @@ async function change(kind: 'picked' | 'reset', ask: () => Promise<Change | null
 		if (answer?.kind === 'cancelled') return;
 		if (answer) {
 			saveDir.folder = answer.folder;
-			saveDir.outcome = { kind, moved: answer.moved };
+			saveDir.outcome = { kind, moved: answer.moved, failed: answer.failed };
 		} else saveDir.outcome = { kind: 'failed', why: UNREADABLE };
 	} catch (error) {
 		saveDir.outcome = { kind: 'failed', why: errorMessage(error) };

@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The Settings tab: Claude, saved reports, Display, then the start setup, aGoldenHub, the danger zone, where files are saved
-	// (just above Updates, as released) and updates; one card per group, in the order the start setup goes through them, then the start setup itself,
-	// aGoldenHub, the danger zone and updates (only inside the app).
+	// The Settings tab, in the order the start setup goes through its cards: Claude, saved reports, Display; then the
+	// start setup itself, aGoldenHub, the danger zone, where files are saved (just above Updates, as released) and
+	// Updates (only inside the app).
 	import { DangerZone, SetupCard } from '@agoldenhub/page-parts';
 	import { hasHost } from '#lib/bridge.js';
 	import { ClaudeSettings } from '#lib/components/explain/index.js';

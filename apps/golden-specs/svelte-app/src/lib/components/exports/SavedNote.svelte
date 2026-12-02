@@ -2,6 +2,7 @@
 	// Under the saving buttons: where the files went (or why not), then Open the picture / Open the text, Share the
 	// picture (Android) and Open folder (desktop). In a plain browser the files are downloads: no buttons.
 	import { Button } from '@agoldenhub/svelte-components';
+	import { isKeyOf } from '@agoldenhub/types';
 	import { hasHost } from '#lib/bridge.js';
 	import { hostInfo } from '#lib/state/index.js';
 	import { openPicture, openSaveFolder, openText, sharePicture } from './actions.js';
@@ -9,7 +10,7 @@
 	import { texts } from './texts.js';
 
 	const inApp = hasHost();
-	const explain = (why: string): string => texts.errors[why] ?? why;
+	const explain = (why: string): string => (isKeyOf(texts.errors, why) ? texts.errors[why] : why);
 
 	const message = $derived.by(() => {
 		const n = exportsState.note;

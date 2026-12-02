@@ -3,10 +3,9 @@ import type { Report } from '#lib/contract/index.js';
 import { explainRequest, reportText } from '#lib/components/explain/model.js';
 import { pc } from '../../support/reports.js';
 
-test('the text starts with the device and its line', () => {
+test("the text starts with the device's line", () => {
 	const lines = reportText(pc).split('\n');
-	expect(lines[0]).toBe('DESK');
-	expect(lines[1]).toBe('Windows PC · Windows 11 Pro 24H2 · MSI MS-7E49');
+	expect(lines[0]).toBe('Windows PC · Windows 11 Pro 24H2 · MSI MS-7E49');
 });
 
 test('sections, parts and fields show at the Detailed level, not Highly detailed', () => {
@@ -51,4 +50,10 @@ test('the request asks Sonnet once with the report in the released question', ()
 			}
 		]
 	});
+});
+
+test("the computer's name is not sent to Claude", () => {
+	const text = reportText({ ...pc, device: { ...pc.device, name: 'DESKTOP-ANNA' } });
+	expect(text).not.toContain('DESKTOP-ANNA');
+	expect(text.split('\n')[0]).toBe('Windows PC · Windows 11 Pro 24H2 · MSI MS-7E49');
 });

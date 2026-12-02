@@ -35,16 +35,18 @@
 		// the Claude key starts loading now (an old plain-text one moves to the host), so Settings shows it filled
 		claudeKey();
 		let openCheck: ReturnType<typeof setTimeout> | undefined;
-		if (hasHost())
-			void call('info')
-				.then((answer) => {
-					hostInfo.receive(answer);
-					if (updates.checkOnOpen)
-						openCheck = setTimeout(() => void updater.check(false), OPEN_CHECK_DELAY_MS);
-				})
-				.catch(() => undefined);
+		const info = hasHost()
+			? call('info')
+					.then((answer) => {
+						hostInfo.receive(answer);
+						if (updates.checkOnOpen)
+							openCheck = setTimeout(() => void updater.check(false), OPEN_CHECK_DELAY_MS);
+					})
+					.catch(() => undefined)
+			: Promise.resolve();
 		// a new or changed device: auto-save (when it is on) saves a report by itself
-		void scan().then((read) => {
+		// the saved files name the version, so auto-save waits for the info answer too
+		void Promise.all([scan(), info]).then(([read]) => {
 			if (read) void afterScan(read);
 		});
 		return () => {

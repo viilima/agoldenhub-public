@@ -48,7 +48,7 @@ test('Change… takes the picked folder and how many files moved', async () => {
 	const { changeFolder, saveDir } = await load();
 	await changeFolder();
 	expect(saveDir.folder).toEqual({ dir: '/media/sd/Specs', custom: true });
-	expect(saveDir.outcome).toEqual({ kind: 'picked', moved: 4 });
+	expect(saveDir.outcome).toEqual({ kind: 'picked', moved: 4, failed: 0 });
 	expect(saveDir.busy).toBe(false);
 });
 
@@ -67,7 +67,7 @@ test('Use the default goes back to the default folder', async () => {
 	saveDir.folder = { dir: '/media/sd/Specs', custom: true };
 	await useDefaultFolder();
 	expect(saveDir.folder).toMatchObject({ custom: false });
-	expect(saveDir.outcome).toEqual({ kind: 'reset', moved: 1 });
+	expect(saveDir.outcome).toEqual({ kind: 'reset', moved: 1, failed: 0 });
 });
 
 test('a failed call or an answer naming no folder says why', async () => {

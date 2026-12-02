@@ -16,12 +16,13 @@ const vendorOf = (name: string, vendor: string): string =>
 	vendor && !name.toLowerCase().includes(vendor.toLowerCase()) ? ` (${vendor})` : '';
 
 /**
- * The report at the Detailed level as plain text: the device and its line, then each section's title, its parts'
+ * The report at the Detailed level as plain text: the device's line (not its name: the computer's name is personal
+ * and Claude doesn't need it), then each section's title, its parts'
  * names and their "label: value" fields. Cut at TEXT_MAX characters.
  */
 export function reportText(report: Report): string {
 	const lines: string[] = [];
-	const head = [report.device.name, deviceLine(report.device)].filter(Boolean);
+	const head = [deviceLine(report.device)].filter(Boolean);
 	lines.push(...head);
 	for (const section of visibleSections(report, EXPLAIN_LEVEL)) {
 		lines.push('', `== ${section.title} ==`);

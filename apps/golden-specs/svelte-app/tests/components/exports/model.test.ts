@@ -53,7 +53,7 @@ describe('file names', () => {
 	});
 	test('odd characters become dashes, none at the ends; no name is "device"', () => {
 		expect(fileBase({ ...pc, device: device(' My PC (Ünï)! ') }, at, 0)).toBe(
-			'My-PC-n-2026-01-02-minimal'
+			'My-PC-Ünï-2026-01-02-minimal'
 		);
 		expect(fileBase({ ...pc, device: device('') }, at, 1)).toBe('device-2026-01-02-general');
 	});
@@ -287,5 +287,17 @@ describe('where the files went, and auto-save', () => {
 		['the hardware is the one saved', { ...facts, savedPrint: fingerprint(pc) }]
 	])('not when %s', (_, f) => {
 		expect(shouldAutoSave(pc, f)).toBe(false);
+	});
+});
+
+describe('fileBase names', () => {
+	const at = new Date(2026, 0, 2);
+	const named = (name: string): Report => ({ ...pc, device: { ...pc.device, name } });
+	test('letters of any language are kept', () => {
+		expect(fileBase(named('Zoé PC'), at, 1)).toBe('Zoé-PC-2026-01-02-general');
+	});
+	test('a name with nothing usable, or none, is "device"', () => {
+		expect(fileBase(named('---'), at, 1)).toBe('device-2026-01-02-general');
+		expect(fileBase(named(''), at, 1)).toBe('device-2026-01-02-general');
 	});
 });

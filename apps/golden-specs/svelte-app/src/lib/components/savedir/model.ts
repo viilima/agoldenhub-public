@@ -8,10 +8,15 @@ export interface Folder {
 	readonly custom: boolean;
 }
 
-/** what a change did: the picker was closed, or the folder changed and `moved` saved files went along */
+/** what a change did: the picker was closed, or the folder changed, `moved` saved files went along and `failed` couldn't */
 export type Change =
 	| { readonly kind: 'cancelled' }
-	| { readonly kind: 'changed'; readonly folder: Folder; readonly moved: number };
+	| {
+			readonly kind: 'changed';
+			readonly folder: Folder;
+			readonly moved: number;
+			readonly failed: number;
+	  };
 
 /** `{ dir, custom }`; null when it names no folder */
 export function readFolder(answer: unknown): Folder | null {
@@ -20,11 +25,14 @@ export function readFolder(answer: unknown): Folder | null {
 	return dir ? { dir, custom: asBoolean(answer.custom) } : null;
 }
 
-/** `{ dir, custom, moved }` or `{ cancelled: true }`; null when it is neither */
+/** `{ dir, custom, moved, failed? }` or `{ cancelled: true }`; null when it is neither */
 export function readChange(answer: unknown): Change | null {
 	if (isRecord(answer) && answer.cancelled === true) return { kind: 'cancelled' };
 	const folder = readFolder(answer);
 	if (!folder || !isRecord(answer)) return null;
-	const moved = asNumber(answer.moved);
-	return { kind: 'changed', folder, moved: Number.isInteger(moved) && moved > 0 ? moved : 0 };
+	const count = (v: unknown): number => {
+		const n = asNumber(v);
+		return Number.isInteger(n) && n > 0 ? n : 0;
+	};
+	return { kind: 'changed', folder, moved: count(answer.moved), failed: count(answer.failed) };
 }

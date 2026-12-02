@@ -21,7 +21,11 @@
 		if (!o) return '';
 		if (o.kind === 'failed')
 			return texts.failed(isKeyOf(texts.failCodes, o.why) ? texts.failCodes[o.why] : o.why);
-		return (o.kind === 'picked' ? texts.picked : texts.reset) + texts.moved(o.moved);
+		return (
+			(o.kind === 'picked' ? texts.picked : texts.reset) +
+			texts.moved(o.moved) +
+			texts.notMoved(o.failed)
+		);
 	});
 </script>
 
