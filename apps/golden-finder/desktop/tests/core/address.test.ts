@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { publicUrl } from '../../src/core/address.js';
+import { publicIp, publicUrl } from '../../src/core/address.js';
 
 describe('publicUrl', () => {
 	test.each([
@@ -63,5 +63,35 @@ describe('publicUrl', () => {
 	test('anything but a string is refused', () => {
 		expect(publicUrl(null)).toBe(false);
 		expect(publicUrl(new URL('https://example.com/'))).toBe(false);
+	});
+});
+
+describe('more ranges that are not the internet', () => {
+	test.each([
+		'http://192.0.2.10/',
+		'http://192.0.0.8/',
+		'http://198.18.0.1/',
+		'http://198.51.100.7/',
+		'http://203.0.113.9/',
+		'http://[ff02::1]/',
+		'http://[64:ff9b::7f00:1]/',
+		'http://[::127.0.0.1]/'
+	])('%s is refused', (url) => {
+		expect(publicUrl(url)).toBe(false);
+	});
+});
+
+describe('publicIp', () => {
+	test.each([
+		['93.184.216.34', true],
+		['2606:2800:220:1::1', true],
+		['127.0.0.1', false],
+		['192.168.1.1', false],
+		['::1', false],
+		['fe80::1', false],
+		['::ffff:10.0.0.1', false],
+		['not an address', false]
+	])('%s → %s', (ip, ok) => {
+		expect(publicIp(ip)).toBe(ok);
 	});
 });

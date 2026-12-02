@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { answer, bodyOf, bytesOf, redirect, tempDir } from '../support/fixtures.js';
+// names resolve to public addresses, except rebind.* (a public name pointing at the home network)
+vi.mock('../../src/core/resolve.js', () => ({
+	resolvesPublic: (host: string) => Promise.resolve(!host.startsWith('rebind.'))
+}));
 
 const M = vi.hoisted(() => ({ dir: '' }));
 vi.mock('../../src/platform/index.js', () => ({ filesDir: () => M.dir }));

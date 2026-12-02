@@ -4,6 +4,7 @@
  * global), as the kit's download does. */
 import { isRecord } from '../base/index.js';
 import { publicUrl } from './address.js';
+import { resolvesPublic } from './resolve.js';
 
 /** a current Chrome on Windows: some picture hosts and engines answer a script-like agent differently */
 export const UA =
@@ -37,7 +38,7 @@ export type Reached = { res: Response; url: string } | { error: 'bad-url' | 'net
 
 /**
  * Fetches `url`, following up to MAX_HOPS redirects by hand, each one checked with publicUrl before it is asked
- * (a public address that redirects to 192.168.1.1 gets `bad-url`). Rejects as fetch does (network, abort).
+ * (a public address that redirects to 192.168.1.1, or a name that resolves to it, gets `bad-url`). Rejects as fetch does (network, abort).
  */
 export async function fetchPublic(
 	url: string,
@@ -46,7 +47,8 @@ export async function fetchPublic(
 ): Promise<Reached> {
 	let at = url;
 	for (let hop = 0; hop <= MAX_HOPS; hop++) {
-		if (!publicUrl(at)) return { error: 'bad-url' };
+		if (!publicUrl(at) || !(await resolvesPublic(new URL(at).hostname)))
+			return { error: 'bad-url' };
 		const res = await fetch(at, { headers, signal, redirect: 'manual', credentials: 'omit' });
 		const location = res.headers.get('location');
 		if (res.status < 300 || res.status >= 400 || res.status === 304 || !location)

@@ -2,6 +2,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { grab, MAX_BYTES, UA, within } from '../../src/core/web.js';
 import { answer, bytesOf, redirect } from '../support/fixtures.js';
+// names resolve to public addresses, except rebind.* (a public name pointing at the home network)
+vi.mock('../../src/core/resolve.js', () => ({
+	resolvesPublic: (host: string) => Promise.resolve(!host.startsWith('rebind.'))
+}));
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 /** stubs fetch with answers by address */
@@ -132,5 +136,17 @@ describe('grab', () => {
 		const f = web({});
 		expect(await grab('http://localhost:3000/x')).toEqual({ ok: false, error: 'bad-url' });
 		expect(f).not.toHaveBeenCalled();
+	});
+});
+
+describe('names that resolve to the home network', () => {
+	test('refused before anything is asked', async () => {
+		const f = web({});
+		expect(await grab('https://rebind.example.com/a.jpg')).toEqual({ ok: false, error: 'bad-url' });
+		expect(f).not.toHaveBeenCalled();
+	});
+	test('a redirect to such a name: refused', async () => {
+		web({ [PIC]: () => redirect('https://rebind.example.com/b.jpg') });
+		expect(await grab(PIC)).toMatchObject({ ok: false, error: 'bad-url' });
 	});
 });
