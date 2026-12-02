@@ -1,80 +1,38 @@
-import fs from 'node:fs';
-import http from 'node:http';
-import path from 'node:path';
-import type { AddressInfo } from 'node:net';
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
-const { root } = await vi.hoisted(async () => {
-	const { tempDir } = await import('../support/fixtures.js');
-	return { root: tempDir() };
-});
-const M = vi.hoisted(() => ({ pageRun: vi.fn(() => Promise.resolve()) }));
-vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
-vi.mock('../../src/core/index.js', async (load) => ({
-	...(await load<typeof import('../../src/core/index.js')>()),
-	pageRun: M.pageRun
+const M = vi.hoisted(() => ({
+	pageRun: vi.fn(() => Promise.resolve()),
+	download: vi.fn(
+		(
+			_url: string,
+			_dest: string,
+			o: { headers?: Record<string, string>; onPercent?: (pct: number) => void }
+		): Promise<void> => {
+			o.onPercent?.(42);
+			return Promise.resolve();
+		}
+	)
+}));
+vi.mock('@agoldenhub/desktop-kit/core', () => ({ download: M.download }));
+vi.mock('../../src/core/index.js', () => ({
+	pageRun: M.pageRun,
+	gh: (accept: string) => ({ Accept: accept })
 }));
 
-const { download, redirectTarget } = await import('../../src/actions/download.js');
+const { download } = await import('../../src/actions/download.js');
 
-const BODY = Buffer.alloc(200_000, 7);
-let base = '';
-const server = http.createServer((req, res) => {
-	if (req.url === '/file') {
-		res.writeHead(200, { 'content-length': String(BODY.length) });
-		res.end(BODY);
-	} else if (req.url === '/to-http') {
-		res.writeHead(302, { location: 'http://example.invalid/x' });
-		res.end();
-	} else {
-		res.writeHead(404);
-		res.end();
-	}
-});
-beforeAll(async () => {
-	await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-	base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-});
-afterAll(async () => {
-	await new Promise((r) => server.close(r));
-	fs.rmSync(root, { recursive: true, force: true });
-});
-
-describe('redirectTarget', () => {
-	test('a relative or absolute https location is followed', () => {
-		expect(redirectTarget('/a/b', 'https://api.github.com/x')).toBe('https://api.github.com/a/b');
-		expect(redirectTarget('https://objects.example/f', 'https://api.github.com/x')).toBe(
-			'https://objects.example/f'
+// the download itself is the kit's (packages/desktop-kit/tests/core/download.test.ts): here, the hub's part
+describe("the hub's download", () => {
+	test('asks with the GitHub headers and tells the page each percent for its app', async () => {
+		await download('timer', 'https://x/f', '/tmp/f');
+		const [url, dest, options] = M.download.mock.calls[0] ?? [];
+		expect([url, dest, options?.headers]).toEqual([
+			'https://x/f',
+			'/tmp/f',
+			{ Accept: 'application/octet-stream' }
+		]);
+		expect(M.pageRun).toHaveBeenCalledWith(
+			'window.hubProgress&&window.hubProgress("timer",42,"Downloading… 42%")'
 		);
-	});
-	test('none, http or garbage is refused', () => {
-		for (const loc of [null, '', 'http://x/y', 'file:///etc/passwd', 'javascript:1'])
-			expect(() => redirectTarget(loc, 'https://api.github.com/x')).toThrow(/bad redirect/);
-	});
-});
-
-describe('download', () => {
-	test('writes the whole file, making its folder, and reports progress up to 100 %', async () => {
-		const dest = path.join(root, 'a', 'b', 'file.bin');
-		await download('timer', `${base}/file`, dest);
-		expect(fs.readFileSync(dest).equals(BODY)).toBe(true);
-		const calls = M.pageRun.mock.calls as unknown as [string][];
-		expect(calls.at(-1)?.[0]).toContain('100');
-	});
-	test('a 404 rejects with its status', async () => {
-		await expect(download('timer', `${base}/nothing`, path.join(root, 'x.bin'))).rejects.toThrow(
-			'The download failed (404).'
-		);
-	});
-	test('a redirect to plain http is refused', async () => {
-		// the local server is http itself, so the https rule is what stops it
-		await expect(download('timer', `${base}/to-http`, path.join(root, 'y.bin'))).rejects.toThrow(
-			/bad redirect/
-		);
-	});
-	test('a file that cannot be written rejects (no crash, no hang)', async () => {
-		const dir = path.join(root, 'is-a-folder');
-		fs.mkdirSync(dir, { recursive: true });
-		await expect(download('timer', `${base}/file`, dir)).rejects.toThrow(/EISDIR/);
 	});
 });

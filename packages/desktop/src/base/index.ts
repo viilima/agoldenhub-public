@@ -36,6 +36,7 @@ export {
 	readJsonSync,
 	run,
 	serial,
+	sha256File,
 	spawnDetached,
 	START_HIDDEN,
 	sys32,

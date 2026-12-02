@@ -1,7 +1,8 @@
 // The kit's bottom layer: small helpers every other folder builds on, and the page trust checks (security.ts). Imports
 // nothing from Electron and nothing from any app, so it is unit-tested alone.
 import fs from 'node:fs/promises';
-import fsSync from 'node:fs';
+import fsSync, { createReadStream } from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFile, spawn, type ExecFileOptions, type SpawnOptions } from 'node:child_process';
 
@@ -211,3 +212,17 @@ export function run(
 		})
 	);
 }
+
+/** a file's SHA-256 (hex), '' when it can't be read */
+export const sha256File = (file: string): Promise<string> =>
+	new Promise<string>((r) => {
+		const h = createHash('sha256');
+		createReadStream(file)
+			.on('data', (d: string | Buffer) => h.update(d))
+			.on('end', () => {
+				r(h.digest('hex'));
+			})
+			.on('error', () => {
+				r('');
+			});
+	});

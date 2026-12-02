@@ -15,13 +15,13 @@ import {
 	ulogFile
 } from '../core/index.js';
 import {
-	cmdSafe,
 	errorCode,
 	errorMessage,
 	exists,
 	LNX,
 	OSN,
 	run,
+	sha256File,
 	sleep,
 	spawnDetached,
 	state,
@@ -31,9 +31,8 @@ import type { HereApp, Latest } from '../base/index.js';
 import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { app } from 'electron';
+import { replaceSelf, type Fetched as SelfFetched } from '@agoldenhub/desktop-kit/actions';
 import { linux } from '../platform/index.js';
 import { askClose, closeApp } from './processes.js';
 import { download, progress } from './download.js';
@@ -50,13 +49,9 @@ function quitSoon(): void {
 interface InstallResult {
 	note: string;
 }
-/** the downloaded, checked file and how to remove it again */
-interface Fetched {
-	tmp: string;
-	/** the folder made for it ('' for a zip, which is downloaded beside the install folder) */
-	tmpDir: string;
-	drop: () => Promise<void>;
-}
+/** the downloaded, checked file and how to remove it again (tmpDir: the folder made for it, '' for a zip, which is
+ * downloaded beside the install folder) */
+type Fetched = SelfFetched;
 
 // One install per app at a time: "Update all" and a single Update (or the tray and the page) can ask for the same app
 // together, and two runs would share the zip's fixed temporary names. A second ask gets the first one's answer.
@@ -83,20 +78,6 @@ async function installLogged(key: string, all: boolean): Promise<InstallResult> 
 		throw e;
 	}
 }
-
-/** a file's SHA-256 (hex), '' when it can't be read */
-const sha256 = (file: string): Promise<string> =>
-	new Promise<string>((r) => {
-		const h = createHash('sha256');
-		createReadStream(file)
-			.on('data', (d: string | Buffer) => h.update(d))
-			.on('end', () => {
-				r(h.digest('hex'));
-			})
-			.on('error', () => {
-				r('');
-			});
-	});
 
 /**
  * Downloads the release file and checks it against the SHA-256 GitHub lists for it. A zip, and aGoldenHub's own file
@@ -128,7 +109,7 @@ async function fetchVerified(a: HereApp, L: Latest, zipped: boolean): Promise<Fe
 		} catch {}
 		// it must be exactly the file GitHub lists for that release, or it isn't used
 		if (L.sha) {
-			if ((await sha256(tmp)) !== L.sha)
+			if ((await sha256File(tmp)) !== L.sha)
 				throw new Error(
 					"The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again."
 				);
@@ -153,58 +134,14 @@ async function updateSelf(f: Fetched, L: Latest): Promise<InstallResult> {
 			} (not from the source).`
 		);
 	}
-	if (LNX) {
-		try {
-			await linux.place(f.tmp, selfExe);
-		} finally {
-			await f.drop();
-		}
-		await linux.restartInto(selfExe);
-		quitSoon();
-		return restarting;
-	}
-	// Windows: a running .exe can't be replaced, so a small script waits for this copy to quit, copies the new file over
-	// it and starts it. Every path goes into it between double quotes, where a % or a " can't be escaped.
-	const script = path.join(f.tmpDir, 'aGoldenHub-update.cmd'),
-		lg = ulogFile();
-	if (![f.tmp, selfExe, lg, f.tmpDir].every(cmdSafe)) {
-		await f.drop();
-		throw new Error(
-			'aGoldenHub can\'t update itself from a folder whose name has a % or a " in it. Move it, then try again.'
-		);
-	}
-	ulog(`hub: restarting into ${L.version || '?'} (${selfExe})`);
-	await fs.writeFile(
-		script,
-		[
-			'@echo off',
-			'set tries=0',
-			':wait',
-			'timeout /t 1 /nobreak >nul',
-			`copy /y "${f.tmp}" "${selfExe}" >nul 2>&1 && goto run`,
-			'set /a tries+=1',
-			'if %tries% lss 60 goto wait',
-			`>>"${lg}" echo %date% %time%  hub: COULDN'T REPLACE the exe after 60 tries (still open?)`,
-			'exit /b 1',
-			':run',
-			`>>"${lg}" echo %date% %time%  hub: replaced after %tries% tries, starting it`,
-			`start "" "${selfExe}"`,
-			// the script sits in the folder it removes: cmd has read it by then, and Windows lets the folder go once it ends
-			`rmdir /s /q "${f.tmpDir}"`
-		].join('\r\n')
-	);
-	const started = spawnDetached(
-		process.env['ComSpec'] || sys32('cmd.exe'),
-		['/c', script],
-		{ windowsHide: true },
-		(e) => {
-			ulog(`hub: the update script didn't start: ${e.message}`);
-		}
-	);
-	if (!started) {
-		await f.drop();
-		throw new Error("aGoldenHub couldn't start its update. Try again.");
-	}
+	await replaceSelf(f, {
+		self: selfExe,
+		name: 'aGoldenHub',
+		version: L.version ?? '',
+		tag: 'hub',
+		log: ulog,
+		logFile: ulogFile()
+	});
 	quitSoon();
 	return restarting;
 }

@@ -34,7 +34,7 @@ vi.mock('../../src/base/index.js', async (load) => ({
 	sleep: () => Promise.resolve() // the retry's pause
 }));
 
-const { failMessage, fetchLatest } = await import('../../src/core/github.js');
+const { fetchLatest } = await import('../../src/core/github.js');
 const { loadCatalog } = await import('../../src/core/catalog.js');
 const { D } = await import('../../src/core/settings.js');
 
@@ -60,29 +60,6 @@ beforeEach(() => {
 });
 afterAll(() => {
 	fs.rmSync(root, { recursive: true, force: true });
-});
-
-describe('failMessage', () => {
-	test('a used-up hourly limit says so (with when), not "no releases"', () => {
-		const reset = String(Math.floor(Date.now() / 1000) + 600);
-		const r = new Response('', {
-			status: 403,
-			headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': reset }
-		});
-		expect(failMessage(r)).toMatch(/hourly limit is used up: try again in 1\d min/);
-		expect(
-			failMessage(new Response('', { status: 429, headers: { 'x-ratelimit-remaining': '0' } }))
-		).toBe("GitHub's hourly limit is used up: try again later.");
-	});
-	test('403 / 404 without the limit: no releases; anything else: the status', () => {
-		expect(failMessage(new Response('', { status: 404 }))).toBe(
-			"GitHub couldn't find this app's releases."
-		);
-		expect(failMessage(new Response('', { status: 403 }))).toBe(
-			"GitHub couldn't find this app's releases."
-		);
-		expect(failMessage(new Response('', { status: 418 }))).toBe('GitHub answered 418');
-	});
 });
 
 describe('fetchLatest', () => {
