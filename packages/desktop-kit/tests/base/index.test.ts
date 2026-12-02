@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 import {
 	cmdSafe,
+	countFiles,
 	errorCode,
 	exists,
 	fill,
@@ -216,5 +217,18 @@ describe('PRELOAD', () => {
 		const fsSync = await import('node:fs');
 		expect(PRELOAD.endsWith('preload.cjs')).toBe(true);
 		expect(fsSync.existsSync(PRELOAD)).toBe(true);
+	});
+});
+
+describe('countFiles', () => {
+	test('every file in the folder and its sub-folders, and their bytes', () => {
+		const d = path.join(dir, 'count');
+		fs.mkdirSync(path.join(d, 'sub', 'deeper'), { recursive: true });
+		fs.writeFileSync(path.join(d, 'a.txt'), 'abc');
+		fs.writeFileSync(path.join(d, 'sub', 'deeper', 'b.txt'), 'de');
+		expect(countFiles(d)).toEqual({ n: 2, bytes: 5 });
+	});
+	test('a folder that is not there: none', () => {
+		expect(countFiles(path.join(dir, 'missing'))).toEqual({ n: 0, bytes: 0 });
 	});
 });

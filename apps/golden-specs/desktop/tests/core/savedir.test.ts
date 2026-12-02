@@ -5,7 +5,8 @@ import { tempDir } from '../support/fixtures.js';
 
 vi.mock('electron', () => ({ app: { getPath: () => '', getName: () => 'aGoldenSpecs' } }));
 
-const { countFiles, createSaveDir, moveAll } = await import('../../src/core/savedir.js');
+const { createSaveDir, moveAll } = await import('../../src/core/savedir.js');
+const { countFiles } = await import('@agoldenhub/desktop-kit/base');
 
 const root = tempDir();
 afterAll(() => {

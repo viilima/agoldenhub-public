@@ -39,8 +39,8 @@ Status: done (keep this note until the branch is merged) · Working tree: clean
 - [x] desktop-kit: httpPost, githubHeaders, updater moved from aGoldenNoise (c9d4f34)
 - [x] page: hostKeyStore + hostTransport moved from aGoldenNoise (9a03786)
 - [x] page-parts: SelfUpdates, UpdateLine, UpdatesSettings moved from aGoldenNoise (8418501)
-- Debt from this app (copies kept, both paths): desktop `shell/window.ts` + `shell/start.ts` ≈ aGoldenNoise's (window/tray/quit glue → a kit `startApp`); `core/savedir.ts` countFiles ≈ desktop-kit `shell/danger-home.ts` walk; page `state/host.svelte.ts` ≈ aGoldenNoise's; Android Danger/Updates/Vault/Net.java ≈ aGoldenNoise's (Gradle library module possible: toolchain exists, ask the user)
-- Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), `@agoldenhub/electron` vs `desktop-kit`, aGoldenNoise's own hub bar vs page-parts', Android classes copied per app (Danger, Vault, Updates)
+- Debt from this app (copies kept, both paths): ~~desktop `shell/window.ts` + `shell/start.ts` ≈ aGoldenNoise's~~ (done on shared/desktop-kit: the kit's `startApp`); ~~`core/savedir.ts` countFiles ≈ desktop-kit `shell/danger-home.ts` walk~~ (done: the kit's `countFiles`); page `state/host.svelte.ts` ≈ aGoldenNoise's; Android Danger/Updates/Vault/Net.java ≈ aGoldenNoise's (Gradle library module possible: toolchain exists, ask the user)
+- Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), ~~`@agoldenhub/electron` vs `desktop-kit`~~ (done on shared/desktop-kit: electron removed), aGoldenNoise's own hub bar vs page-parts', Android classes copied per app (Danger, Vault, Updates)
 
 ## Open questions for the user
 

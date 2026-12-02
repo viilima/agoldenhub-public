@@ -6,6 +6,7 @@ import { LNX } from '@agoldenhub/desktop-kit/base';
 
 export {
 	argStr,
+	countFiles,
 	createRouter,
 	errorCode,
 	errorMessage,

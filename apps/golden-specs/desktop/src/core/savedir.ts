@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { app } from 'electron';
-import { errorCode, isRecord, readJsonSync, writeFileAtomic } from '../base/index.js';
+import { countFiles, errorCode, isRecord, readJsonSync, writeFileAtomic } from '../base/index.js';
 import { homeDir } from '../platform/index.js';
 import { below, samePath } from './files.js';
 
@@ -38,32 +38,6 @@ export const usable = (d: string): boolean => {
 		return false;
 	}
 };
-
-/** the files in a folder and its sub-folders: how many, how many bytes */
-export function countFiles(d: string): { n: number; bytes: number } {
-	let n = 0,
-		bytes = 0;
-	const walk = (p: string): void => {
-		let es: fs.Dirent[];
-		try {
-			es = fs.readdirSync(p, { withFileTypes: true });
-		} catch {
-			return;
-		}
-		for (const e of es) {
-			const q = path.join(p, e.name);
-			if (e.isDirectory()) walk(q);
-			else if (e.isFile()) {
-				n++;
-				try {
-					bytes += fs.statSync(q).size;
-				} catch {}
-			}
-		}
-	};
-	walk(d);
-	return { n, bytes };
-}
 
 /** `target`, or "name (2).ext", "(3)"… when something is already there */
 function free(target: string): string {

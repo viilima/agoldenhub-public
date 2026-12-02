@@ -85,6 +85,32 @@ export const exists = async (p: string): Promise<boolean> => {
 	}
 };
 
+/** the files in a folder and its sub-folders: how many, and how many bytes (a part that can't be read counts nothing) */
+export function countFiles(dir: string): { n: number; bytes: number } {
+	let n = 0,
+		bytes = 0;
+	const walk = (p: string): void => {
+		let es: fsSync.Dirent[];
+		try {
+			es = fsSync.readdirSync(p, { withFileTypes: true });
+		} catch {
+			return;
+		}
+		for (const e of es) {
+			const q = path.join(p, e.name);
+			if (e.isDirectory()) walk(q);
+			else if (e.isFile()) {
+				n++;
+				try {
+					bytes += fsSync.statSync(q).size;
+				} catch {}
+			}
+		}
+	};
+	walk(dir);
+	return { n, bytes };
+}
+
 /**
  * Writes a file whole or not at all: beside it first, then renamed over it, so a kill in the middle can't leave half a
  * file. Makes its folder when it's missing.

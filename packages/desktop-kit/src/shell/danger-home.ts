@@ -6,7 +6,7 @@
  * always stays. danger.ts uses this when the app passes `home`. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fill as t } from '../base/index.js';
+import { countFiles, fill as t } from '../base/index.js';
 
 /** the folder where the files you saved with the app are */
 export const FILES = 'Files';
@@ -28,27 +28,7 @@ export interface Saved {
 }
 export function savedFiles(home: string): Saved {
 	const dir = home ? path.join(home, FILES) : '';
-	let n = 0,
-		bytes = 0;
-	const walk = (p: string): void => {
-		let es: fs.Dirent[];
-		try {
-			es = fs.readdirSync(p, { withFileTypes: true });
-		} catch {
-			return;
-		}
-		for (const e of es) {
-			const q = path.join(p, e.name);
-			if (e.isDirectory()) walk(q);
-			else if (e.isFile()) {
-				n++;
-				try {
-					bytes += fs.statSync(q).size;
-				} catch {}
-			}
-		}
-	};
-	if (dir) walk(dir);
+	const { n, bytes } = dir ? countFiles(dir) : { n: 0, bytes: 0 };
 	const size =
 		bytes >= 1073741824
 			? `${(bytes / 1073741824).toFixed(1)} GB`
