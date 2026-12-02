@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
+      - uses: rharkor/caching-for-turbo@v2
       - run: npm clean-install --no-audit --no-fund
       - name: Lint
         run: npm run lint

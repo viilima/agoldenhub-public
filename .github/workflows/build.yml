@@ -48,6 +48,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
+      - uses: rharkor/caching-for-turbo@v2
       - name: Build the page
         run: |
           # asserting our package-lock is generated and working.
@@ -184,6 +186,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # turbo's remote cache, served from the GitHub Actions cache (localhost server, no Vercel token): docs/monorepo.md#caching
+      - uses: rharkor/caching-for-turbo@v2
       - name: Build aGoldenHub.AppImage
         env:
           UPDATE_TOKEN: ''
