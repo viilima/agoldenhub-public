@@ -9,6 +9,8 @@
 set -euo pipefail
 
 AVD=agolden-34
+# the emulator's console port (adb takes the next one): TRY_PORT=5584 when something else holds 5554/5555
+PORT="${TRY_PORT:-5554}"
 IMAGE="system-images;android-34;google_apis;x86_64"
 
 if [[ "${1:-}" == "--stop" ]]; then
@@ -30,14 +32,14 @@ appid="$(sed -nE "s/^\s*applicationId\s+'([^']+)'.*/\1/p" "$android/app/build.gr
 echo "built $apk ($appid)"
 
 # 2. a device: ANDROID_SERIAL if set, else the one device adb sees, else our emulator (created once, in
-#    ~/.android/avd, on console port 5554 so its serial is always emulator-5554)
+#    ~/.android/avd, on console port $PORT so its serial is always emulator-$PORT)
 if [[ -z "${ANDROID_SERIAL:-}" ]]; then
 	mapfile -t devices < <(adb devices | awk 'NR > 1 && $2 == "device" { print $1 }')
 	if ((${#devices[@]} > 1)); then
 		echo "several devices: set ANDROID_SERIAL to one of: ${devices[*]}" >&2
 		exit 2
 	fi
-	export ANDROID_SERIAL="${devices[0]:-emulator-5554}"
+	export ANDROID_SERIAL="${devices[0]:-emulator-$PORT}"
 fi
 if [[ "$(adb get-state 2>/dev/null)" != device ]]; then
 	if ! avdmanager list avd -c | grep -qx "$AVD"; then
@@ -45,7 +47,7 @@ if [[ "$(adb get-state 2>/dev/null)" != device ]]; then
 	fi
 	if ! pgrep -f "qemu-system.*-avd $AVD" >/dev/null; then
 		# headless, software GPU (works without a desktop GL driver), 2 GB of memory; it keeps running for the next try
-		nohup emulator -avd "$AVD" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot-save \
+		nohup emulator -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -no-snapshot-save \
 			-gpu swiftshader_indirect -memory 2048 >"$out/emulator.log" 2>&1 &
 		echo "starting the emulator (first boot takes a minute or two)…"
 	fi

@@ -25,6 +25,11 @@ describe('Button', () => {
 		}
 	);
 
+	test('size large becomes a class', () => {
+		render(Button, { props: { size: 'large', children: text('Go') } });
+		expect(screen.getByRole('button')).toHaveClass('large');
+	});
+
 	test('size small becomes a class', () => {
 		render(Button, { props: { size: 'small', children: text('Go') } });
 		expect(screen.getByRole('button')).toHaveClass('small');

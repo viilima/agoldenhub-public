@@ -38,13 +38,15 @@
 		"./package.json": "./package.json",
 		"./contract": {
 			"types": "./src/lib/contract/index.ts"
-		}
+		},
+		"./catalog.json": "./static/catalog.json"
 	},
 	"imports": {
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"@agoldenhub/types": "*",
-		"@agoldenhub/svelte-components": "*"
+		"@agoldenhub/page": "*",
+		"@agoldenhub/svelte-components": "*",
+		"@agoldenhub/types": "*"
 	}
 }

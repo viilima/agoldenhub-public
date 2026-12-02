@@ -30,11 +30,11 @@ jobs:
       - name: Version
         id: version
         run: |
-          V=$(node version.mjs)
+          V=$(node .github/version.mjs)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
             echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::v$V is already released: bump version (node version.mjs lists where) to release again."
+            echo "::notice::v$V is already released: bump version (node .github/version.mjs lists where) to release again."
           else echo "release=true" >> "$GITHUB_OUTPUT"; fi
 
   build:
@@ -50,7 +50,7 @@ jobs:
           node-version: '26'
       # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
       - name: Turborepo remote cache
-        uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
       - name: Build the page
@@ -63,7 +63,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           gradle-version: '8.9'
       - name: Signing key (the public editions' own)
@@ -124,7 +124,7 @@ jobs:
             done
           else echo "::warning::No VIRUSTOTAL_API_KEY secret: the files were not sent to VirusTotal."; fi
           {
-            if [ -f RELEASE-NOTES.md ]; then cat RELEASE-NOTES.md; echo; fi
+            if [ -f .github/RELEASE-NOTES.md ]; then cat .github/RELEASE-NOTES.md; echo; fi
             if [ -n "$PREV" ]; then
               echo "**Files changed since ${PREV#v} (from the code itself):**"
               echo '```'
@@ -191,7 +191,7 @@ jobs:
           node-version: '26'
       # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
       - name: Turborepo remote cache
-        uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+        uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
         with:
           team: ${{ vars.TURBO_TEAM }}
       - name: Build aGoldenHub.AppImage

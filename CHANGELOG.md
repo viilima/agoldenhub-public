@@ -2,6 +2,12 @@
 
 Newest first. Each release on GitHub also lists the files changed since the one before.
 
+## 2.1
+
+- **Fixed: update checks.** aGoldenHub looked for every app's newest version under the wrong GitHub account, so other apps showed no update. It now looks in each app's own repo again, and for itself in `viilima/agoldenhub-public`.
+
+No new internet connections.
+
 ## 1.8
 
 - **Fixed (privacy):** with **Sort my apps by how much I use them** off, earlier versions still saved, on this computer only, when you opened an app from aGoldenHub and how many times. Nothing was ever sent anywhere. 1.8 no longer notes anything with the switch off, and deletes what earlier versions noted as soon as it starts (and whenever you turn the switch off). Versions 1.5 to 1.7 are removed from GitHub; please update to 1.8.

@@ -2,7 +2,7 @@
 import { checkScreen, hub, toast } from '#lib/state/index.js';
 import { isRecord } from '@agoldenhub/types';
 import { parseHubInfo } from '#lib/contract/index.js';
-import { readJson, remove } from '#lib/storage.js';
+import { readJson, remove } from '@agoldenhub/page';
 import { claudeKey } from '#lib/claude/index.js';
 import { inView, loadStatus, pollRunning } from './actions.js';
 

@@ -5,7 +5,7 @@ import { asString, asStrings, errorMessage, sleep, tidyVersion } from '@agoldenh
 import { type BooleanSetting, parseHubInfo } from '#lib/contract/index.js';
 import { hub, overlays, toast } from '#lib/state/index.js';
 import type { WhatsNewContent } from '#lib/state/hub.svelte.js';
-import { writeJson } from '#lib/storage.js';
+import { writeJson } from '@agoldenhub/page';
 import { call, callRecord } from '#lib/bridge.js';
 import { isDesktop } from './model.js';
 

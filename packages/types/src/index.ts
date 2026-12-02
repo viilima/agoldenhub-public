@@ -3,3 +3,4 @@
 export * from './guards.js';
 export * from './time.js';
 export * from './versions.js';
+export * from './random.js';

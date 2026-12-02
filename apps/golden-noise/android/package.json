@@ -1,0 +1,11 @@
+{
+	"name": "@agoldenhub/golden-noise-android",
+	"private": true,
+	"description": "aGoldenNoise for Android: a WebView showing the svelte-app build (app/build.gradle reads ../../svelte-app/build as its assets)",
+	"scripts": {
+		"apk": "gradle :app:assembleRelease --no-daemon"
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-noise-svelte-app": "*"
+	}
+}

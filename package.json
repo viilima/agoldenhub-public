@@ -30,11 +30,12 @@
 		"lint": "turbo run lint",
 		"format": "prettier --write .",
 		"check-format": "prettier --check .",
-		"prepare": "git config core.hooksPath .githooks || true"
+		"prepare": "git config core.hooksPath .config/git-hooks || true"
 	},
 	"devDependencies": {
 		"@agoldenhub/desktop": "*",
 		"@agoldenhub/tsconfig": "*",
+		"@breezystack/lamejs": "^1.2.7",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",
@@ -69,6 +70,7 @@
 		"webdriverio": "10.2.0"
 	},
 	"overrides": {
+		"@breezystack/lamejs": "$@breezystack/lamejs",
 		"@eslint/js": "$@eslint/js",
 		"@sveltejs/adapter-static": "$@sveltejs/adapter-static",
 		"@sveltejs/kit": "$@sveltejs/kit",
@@ -107,5 +109,22 @@
 		"electron-winstaller": false,
 		"edgedriver": false,
 		"geckodriver": false
+	},
+	"prettier": {
+		"useTabs": true,
+		"singleQuote": true,
+		"trailingComma": "none",
+		"printWidth": 100,
+		"plugins": [
+			"prettier-plugin-svelte"
+		],
+		"overrides": [
+			{
+				"files": "*.svelte",
+				"options": {
+					"parser": "svelte"
+				}
+			}
+		]
 	}
 }

@@ -10,13 +10,12 @@ import {
 	ulog
 } from '../core/index.js';
 import { errorMessage, ICON, LNX, state, THIS_MACHINE } from '../base/index.js';
-import { trayIcon } from './tray-icon.js';
 import { app, Menu, nativeImage, Notification, shell, Tray } from 'electron';
 import type { MenuItemConstructorOptions, NativeImage } from 'electron';
 import { linux } from '../platform/index.js';
 import { iconPng } from '../actions/index.js';
 import { showWindow } from './window.js';
-import { okToQuit } from './tray.js';
+import { okToQuit, trayIcon } from '@agoldenhub/desktop-kit/shell';
 import { tidyVersion } from '@agoldenhub/types';
 let trayIcons: Promise<Record<string, NativeImage>> | null = null;
 /** every app's icon at tray size, read once (all at once) */
@@ -156,7 +155,7 @@ const redraw = (): void => {
 /** The tray icon, with its menu (right-click) and the quiet re-check when the mouse comes over it. */
 export function createTray(): void {
 	try {
-		state.tray = new Tray(trayIcon());
+		state.tray = new Tray(trayIcon(ICON));
 		state.tray.setToolTip('aGoldenHub');
 		redraw();
 		events.on('apps', redraw);

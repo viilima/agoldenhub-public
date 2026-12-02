@@ -1,21 +1,20 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import SetupScreen from '#lib/components/setup/SetupScreen.svelte';
-import { texts } from '#lib/components/setup/texts.js';
-import { Walkthrough } from '#lib/components/setup/walkthrough.svelte.js';
+import { SetupScreen } from '@agoldenhub/svelte-components';
+import { texts, walkthrough } from '#lib/components/setup/index.js';
 import { hub } from '#lib/state/index.js';
 import { hubInfo } from '../../fixtures.js';
 
-let walkthrough: Walkthrough;
+// The hub's start setup on screen: svelte-components' SetupScreen with the hub's walkthrough and steps (the screen's
+// own tests: packages/svelte-components/tests/SetupScreen.test.ts).
 let afterClose: () => void;
 
 /** the setup, started, on screen */
 function shown() {
-	walkthrough = new Walkthrough();
 	afterClose = vi.fn();
 	walkthrough.start({ afterClose });
-	return render(SetupScreen, { props: { walkthrough } });
+	return render(SetupScreen, { props: { walkthrough, texts } });
 }
 
 const button = (name: string) => screen.getByRole('button', { name });

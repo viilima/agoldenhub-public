@@ -1,8 +1,8 @@
 {
 	"name": "@agoldenhub/desktop",
-	"version": "2.0.0",
+	"version": "2.1.0",
 	"private": true,
-	"description": "The Electron main process both desktop apps (Windows, Linux AppImage) run, its preload, the page, and their shared electron-builder settings",
+	"description": "The Electron main process both desktop apps (Windows, Linux AppImage) run, the page, and their shared electron-builder settings",
 	"type": "module",
 	"bin": {
 		"agoldenhub-start": "./scripts/start.mjs"
@@ -21,6 +21,7 @@
 		"lint": "eslint ."
 	},
 	"dependencies": {
+		"@agoldenhub/desktop-kit": "*",
 		"@agoldenhub/types": "*"
 	},
 	"peerDependencies": {

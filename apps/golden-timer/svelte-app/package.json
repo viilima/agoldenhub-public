@@ -1,0 +1,41 @@
+{
+	"name": "@agoldenhub/golden-timer-svelte-app",
+	"private": true,
+	"description": "The aGoldenTimer screen: one self-contained index.html that the desktop and Android apps load from disk",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint .",
+		"sync": "svelte-kit sync",
+		"test": "svelte-kit sync && vitest run"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@sveltejs/adapter-static": "*",
+		"@sveltejs/kit": "*",
+		"@sveltejs/vite-plugin-svelte": "*",
+		"@testing-library/jest-dom": "*",
+		"@testing-library/svelte": "*",
+		"@testing-library/user-event": "*",
+		"eslint": "*",
+		"jsdom": "*",
+		"svelte": "*",
+		"svelte-check": "*",
+		"typescript": "*",
+		"vite": "*",
+		"vitest": "*"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@agoldenhub/page": "*",
+		"@agoldenhub/page-parts": "*",
+		"@agoldenhub/svelte-components": "*",
+		"@agoldenhub/types": "*"
+	},
+	"version": "1.4.0"
+}

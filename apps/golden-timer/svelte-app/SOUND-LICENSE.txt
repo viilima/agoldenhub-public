@@ -1,0 +1,7 @@
+The default coin-flip sound (timer-coin.mp3)
+
+"Coin Flip" by EricsSoundschmiede, from Freesound:
+https://freesound.org/people/EricsSoundschmiede/sounds/709261/
+
+Licence: Creative Commons 0 (CC0 1.0, public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+No credit is required; it is given here anyway. Changed only by converting it to MP3 (mono, 128 kbps) to keep the app small.
