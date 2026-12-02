@@ -11,6 +11,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { call, hasHost } from '#lib/bridge.js';
 	import { history, soundChanged as keepInHistory } from '#lib/components/history/index.js';
+	import { HubBar } from '#lib/components/hub/index.js';
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
@@ -88,6 +89,7 @@
 	<MakeTab />
 	<SettingsTab />
 </main>
+<HubBar />
 <Toast message={toast.message} shown={toast.shown} />
 <TextSizeToast visible={textSize.toastVisible} percent={textSize.percent} />
 {#if hostInfo.platform === 'android'}

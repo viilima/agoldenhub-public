@@ -1,15 +1,19 @@
 <script lang="ts">
-	// The Settings tab: speakers and Claude, display, the Danger zone and updates, the start setup.
+	// The Settings tab: speakers and Claude, display (with the desktop app's window rows), aGoldenHub, the Danger zone
+	// and updates, the start setup.
 	import { findDangerBridge } from '@agoldenhub/page';
 	import { hasHost } from '#lib/bridge.js';
 	import {
+		Card,
 		DangerZone,
 		DisplayCard,
 		SetupCard,
+		TrayRows,
 		dangerTexts,
-		Card
+		trayTexts
 	} from '@agoldenhub/svelte-components';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
+	import { HubCard } from '#lib/components/hub/index.js';
 	import { SpeakerSettings } from '#lib/components/speakers/index.js';
 	import { UpdatesSettings } from '#lib/components/updates/index.js';
 	import { isFrench, tabs } from '#lib/state/index.js';
@@ -21,7 +25,10 @@
 
 <div class="tab" hidden={tabs.current !== 'set'}>
 	<SpeakerSettings />
-	<DisplayCard />
+	<DisplayCard>
+		<TrayRows trayOpt={window.trayOpt} texts={trayTexts(isFrench)} />
+	</DisplayCard>
+	<HubCard />
 	<Card>
 		<DangerZone bridge={dangerBridge} texts={dangerWords} />
 	</Card>
