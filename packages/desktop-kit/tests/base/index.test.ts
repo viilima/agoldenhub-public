@@ -209,3 +209,12 @@ describe('cmdSafe', () => {
 		expect(cmdSafe(p)).toBe(ok);
 	});
 });
+
+describe('PRELOAD', () => {
+	test('is the package preload, a CommonJS file next to out/', async () => {
+		const { PRELOAD } = await import('../../src/base/index.js');
+		const fsSync = await import('node:fs');
+		expect(PRELOAD.endsWith('preload.cjs')).toBe(true);
+		expect(fsSync.existsSync(PRELOAD)).toBe(true);
+	});
+});

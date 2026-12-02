@@ -33,16 +33,16 @@ Both keep `productName` `aGoldenHub`, so Electron's `userData` folder (where `hu
 
 `base.files` lists what is packed. The app's own folder gives `out/**/*.js` (its `main.js`) and `update-config.json` (GitHub token; CI writes it; missing locally is fine). Workspace packages come in as production dependencies under `node_modules/@agoldenhub/`:
 
-| Included                                                                     | Why                                                      |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `desktop/out/**/*.js`, `desktop/preload.cjs`                                 | the main process and the page bridge                     |
-| `desktop/page/index.html`, `page/*.json`, `page/icon.png`, `page/apps/*.png` | the page, `catalog.json` / `admin-can.json`, icons       |
-| `desktop-kit/out/**/*.js`                                                    | the shared main-process code (`@agoldenhub/desktop-kit`) |
-| `types/dist/*.js`                                                            | a runtime dependency of both                             |
+| Included                                                                     | Why                                                                                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `desktop/out/**/*.js`                                                        | the main process                                                                                      |
+| `desktop/page/index.html`, `page/*.json`, `page/icon.png`, `page/apps/*.png` | the page, `catalog.json` / `admin-can.json`, icons                                                    |
+| `desktop-kit/out/**/*.js`, `desktop-kit/preload.cjs`                         | the shared main-process code (`@agoldenhub/desktop-kit`) and the page bridge every app's window loads |
+| `types/dist/*.js`                                                            | a runtime dependency of both                                                                          |
 
 Excluded from every workspace package: `src`, `.turbo`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `tests`, `docs`, `scripts`, `README.md`, `electron-builder.base.cjs`, every `*.map` / `*.d.ts`, and `page/icon.ico`. A new runtime dependency on another workspace package must build to plain JS and stay within these rules.
 
-At run time the page and preload are found relative to the package ([base/index.ts](../src/base/index.ts)); `update-config.json` and the helper's development copy relative to `app.getAppPath()`, the app's folder.
+At run time the page is found relative to this package ([base/index.ts](../src/base/index.ts)) and the preload relative to the kit (`PRELOAD`, [desktop-kit base/index.ts](../../desktop-kit/src/base/index.ts)); `update-config.json` and the helper's development copy relative to `app.getAppPath()`, the app's folder.
 
 Outside the asar (Windows only):
 

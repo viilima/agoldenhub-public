@@ -2,7 +2,7 @@
 // helpers (most of them from @agoldenhub/desktop-kit, which every aGolden desktop app shares). Imports nothing from this app.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { LNX } from '@agoldenhub/desktop-kit/base';
+import { LNX, PRELOAD } from '@agoldenhub/desktop-kit/base';
 import type { SharedState } from './types.js';
 
 export type * from './types.js';
@@ -59,7 +59,8 @@ export const UI_URL = pathToFileURL(UI_INDEX).href;
 export const ICON = path.join(UI_BUILD, 'icon.png');
 /** the app icons the page shows (apps/app-store/svelte-app/src/lib/assets/apps/<key>.png), also used for the tray menu and Linux app menu */
 export const APP_ICONS = path.join(UI_BUILD, 'apps');
-export const PRELOAD = path.join(ROOT, 'preload.cjs');
+/** the page's bridge: the kit's preload.cjs, which every aGolden desktop app's window loads */
+export { PRELOAD };
 
 // What several modules share and change while the app runs. An ES module can't assign to a name it imported, so
 // anything that more than one file writes lives on this object. Everything else stays private to its own file.

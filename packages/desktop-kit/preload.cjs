@@ -1,5 +1,6 @@
-// The page's bridge to the desktop app (window.HUBW, window.trayOpt). Sandboxed preloads can't be ES modules, so this
-// one file stays CommonJS; its types are checked from JSDoc (tsconfig.cjs.json).
+// The page's bridge to an aGolden desktop app (window.HUBW over the 'hub' channel, window.trayOpt over 'tray-opt').
+// Every app's window loads this same file (PRELOAD in base/). Sandboxed preloads can't be ES modules, so this one file
+// stays CommonJS; its types are checked from JSDoc (tsconfig.cjs.json).
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('HUBW', {

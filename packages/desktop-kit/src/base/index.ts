@@ -26,6 +26,12 @@ export {
 } from './security.js';
 export type { CallArgs, CallTable } from './security.js';
 
+/**
+ * The page's bridge (window.HUBW over 'hub', window.trayOpt over 'tray-opt'): the preload every app's window loads,
+ * this package's preload.cjs (node_modules/@agoldenhub/desktop-kit in the asar when packaged).
+ */
+export const PRELOAD = path.join(import.meta.dirname, '..', '..', 'preload.cjs');
+
 /** the answer of run(): `ok` is false when the program failed or ran out of time */
 export interface RunResult {
 	ok: boolean;
