@@ -59,6 +59,8 @@ packages
 - [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.
 - [packages/desktop/docs/architecture.md](packages/desktop/docs/architecture.md): folders, layer rules, start-up, IPC and security, data on disk, the Windows helper protocol.
 - [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, the CI release workflow.
+- [packages/desktop-kit/README.md](packages/desktop-kit/README.md): what `@agoldenhub/desktop-kit` holds (the main-process code every aGolden desktop app shares), its exports, what belongs in it, commands.
+- [packages/desktop-kit/docs/architecture.md](packages/desktop-kit/docs/architecture.md): its folders and layer rules, each module and what an app passes in.
 - [packages/page/README.md](packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
 - [packages/types/README.md](packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
 - [packages/svelte-components/README.md](packages/svelte-components/README.md): using the component library, what belongs in it, commands.
@@ -95,7 +97,7 @@ npx turbo run lint --filter='./packages/*'             # by folder
 npx turbo run build --filter=@agoldenhub/types...      # types and everything that depends on it
 ```
 
-`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/golden-noise-svelte-app`, `@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`, `@agoldenhub/golden-noise-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
+`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/desktop-kit`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/golden-noise-svelte-app`, `@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`, `@agoldenhub/golden-noise-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
 
 ## Running turbo as an agent
 
@@ -132,6 +134,7 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 | A generic UI component (no app data, no host calls)                                         | `packages/svelte-components/src/<Name>.svelte`, exported from its `index.ts` ([components.md](packages/svelte-components/docs/components.md))                 |
 | A page feature, screen part or page state                                                   | `apps/app-store/svelte-app/src/lib/components/<feature>/` or `apps/app-store/svelte-app/src/lib/state/` ([state.md](apps/app-store/svelte-app/docs/state.md)) |
 | Something the page asks the machine to do                                                   | a call: [host-bridge.md → Adding a call](apps/app-store/svelte-app/docs/host-bridge.md#adding-a-call)                                                         |
+| Main-process code any aGolden desktop app could use (no app names)                          | `packages/desktop-kit/src/`, in the right layer ([README](packages/desktop-kit/README.md#what-belongs-here))                                                  |
 | Desktop main-process code                                                                   | the right layer of `packages/desktop/src/` ([architecture.md](packages/desktop/docs/architecture.md#layer-rules))                                             |
 | Android behaviour                                                                           | Java in `apps/app-store/android/app/src/main/java/com/agolden/hub/` ([architecture.md](apps/app-store/android/docs/architecture.md))                          |
 | A field in the `status` answer                                                              | [contract.md → Changing the contract](apps/app-store/svelte-app/docs/contract.md#changing-the-contract)                                                       |

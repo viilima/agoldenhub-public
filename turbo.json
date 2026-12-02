@@ -41,6 +41,7 @@
 			"outputs": [],
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync"
@@ -52,6 +53,7 @@
 			"interactive": true,
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync"

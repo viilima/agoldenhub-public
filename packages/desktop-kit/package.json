@@ -1,0 +1,34 @@
+{
+	"name": "@agoldenhub/desktop-kit",
+	"version": "1.0.0",
+	"private": true,
+	"description": "The Electron main-process parts every aGolden desktop app shares: one copy at a time, its own file, the window and tray options, the Danger zone, the page trust checks, start at sign-in, the preload, updating itself",
+	"type": "module",
+	"exports": {
+		"./base": {
+			"types": "./out/base/index.d.ts",
+			"default": "./out/base/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/types": "*"
+	},
+	"peerDependencies": {
+		"electron": "45.5.0"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "^26.6.11",
+		"electron": "45.5.0",
+		"eslint": "^10.16.0",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.2"
+	}
+}
