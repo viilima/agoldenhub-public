@@ -6,7 +6,7 @@ Branch: `app/golden-noise`
 Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the timer's shared work, so the timer merges first)
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
-Status: parity pass 2 (2026-12-02): released app re-read against the port; gaps below
+Status: parity pass 2 done (2026-12-02); open items under Parity pass 2
 Working tree: clean
 
 ## Resume
@@ -35,7 +35,10 @@ Working tree: clean
 
 - [x] Merge repair (tests' matchMedia stub, awaited ClaudeKey.save) · [x] shared afterPack (noise .exe ships app-files.json)
 - [x] Pull down only checks (texts, 130 px, not on sliders) · [x] MP3 loop failure message · [x] holds applied at open · [x] Copy code fallback
-- [ ] IN PROGRESS (helper, worktree ../agoldenhub-public.agent-a6e39239bc150bc54, branch agent-i18n): Language picker + French via Paraglide (shared packages/i18n), noise and hub (user) — no host sets <html lang>, French texts unused
+- [x] Paraglide (packages/i18n, one message set; merged 1c75f76): Language card + setup screen in noise, hub; timer gets the card (62d23de); new key `ag-lang`. Sizes: noise index.html 279→311 KB (gzip 101→109), hub 384→404 KB
+- [x] Desktop save: abandoned file closed once (4cde896; was EBADF in tests, possible wrong-fd close in the app)
+- Left: tray/pop-up/Android strings English (released i18n-main.js not ported); hub's own screens, NameBar, DisplayCard words have no French yet; "asked once" language overlay for users past setup not built
+- Open question: noise release workflow (.github builds only the hub)
 - [x] desktop-kit, both apps (merged 90e3904): wait for a closing copy (single.ts), command-window warning (danger.ts, Windows), own-look pop-ups (platform/popup.ts; seen on Linux, Windows unverified)
 - [x] Name bar (shared NameBar + CheckButtonState, moved from the hub), button feedback, Android Check hidden, version footer · AMOLED-on-Android: not done on purpose — the released theme script removes that class at start (apply(get())), so released phones aren't pure black either
 - [ ] Ask user: noise release workflow (.github builds only the hub)
