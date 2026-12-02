@@ -205,6 +205,34 @@ test('"Look up again" replaces the same speakers, leaving the ones in use alone'
 	expect(speakers.inUseId).toBe('a');
 });
 
+test('"Look up again" on speakers removed while Claude answers doesn’t bring them back', async () => {
+	const old = speaker('b', { name: 'MEVOSTO DS19' });
+	storeSpeakers([speaker('a'), old], 'a');
+	/** Claude's answer, held back until the speakers are removed */
+	const held: { answer?: () => void } = {};
+	window.HUBW = {
+		call: (name) => {
+			if (name === 'vaultGet') return Promise.resolve({ value: 'sk-test' });
+			if (name !== 'httpPost') return Promise.resolve({});
+			const body = JSON.stringify(found({ name: 'MEVOSTO DS19', low_hz: 55 }));
+			return new Promise((resolve) => {
+				held.answer = () => {
+					resolve({ status: 200, body });
+				};
+			});
+		}
+	};
+	const { lookUp, remove, speakers } = await loadWithKey();
+	const looking = lookUp(old.name, old);
+	await vi.waitFor(() => {
+		expect(held.answer).toBeDefined();
+	});
+	remove('b');
+	held.answer?.();
+	await looking;
+	expect(speakers.list.map((s) => s.id)).toEqual(['a']);
+});
+
 test('addByHand without a name asks for one', async () => {
 	const { addByHand, lookup, speakers } = await load();
 	addByHand('  ');

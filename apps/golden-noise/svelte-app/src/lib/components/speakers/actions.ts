@@ -62,6 +62,11 @@ export async function lookUp(
 			lookup.message = reading.why === 'not-found' ? texts.notFound(asked) : texts.unreadable;
 			return;
 		}
+		if (into && !speakers.list.some((s) => s.id === into.id)) {
+			// removed while Claude was answering: don't bring them back
+			lookup.message = '';
+			return;
+		}
 		const speaker: Speaker = { ...reading.found, id: into?.id ?? newId(now()) };
 		speakers.put(speaker, !into);
 		if (!into) lookup.name = '';
