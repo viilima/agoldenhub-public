@@ -37,7 +37,7 @@ function failure(error: unknown): string {
 	if (!(error instanceof ClaudeError)) return errorMessage(error);
 	const { code, reason } = error;
 	if (isKeyOf(texts.claudeErrors, code)) return texts.claudeErrors[code];
-	return reason ? texts.claudeReason(reason) : texts.claudeFailed(code.replace(/^http:/, ''));
+	return reason ? texts.claudeReason + reason : texts.claudeFailed(code.replace(/^http:/, ''));
 }
 
 /** looks `name` up on the web (into an existing speaker: "Look up again") */

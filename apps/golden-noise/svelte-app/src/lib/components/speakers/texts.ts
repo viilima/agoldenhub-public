@@ -32,8 +32,8 @@ const en = {
 	} satisfies Record<ClaudeWordedCode, string>,
 	/** another HTTP status, with no reason given */
 	claudeFailed: (status: string) => `Claude couldn't answer (${status}).`,
-	/** the API's own reason (in English) */
-	claudeReason: (reason: string) => `${reason}`,
+	/** put before the API's own reason (which is in English) */
+	claudeReason: '',
 	notFound: (name: string) =>
 		`No specs were found for “${name}”. Check the brand and model, or add them by hand.`,
 	inUse: ' · in use',
@@ -140,7 +140,7 @@ const fr: typeof en = {
 		unreadable: "La réponse de Claude n'a pas pu être lue. Réessayez, ou ajoutez-les à la main."
 	},
 	claudeFailed: (status: string) => `Claude n'a pas pu répondre (${status}).`,
-	claudeReason: (reason: string) => `Claude n'a pas pu répondre : ${reason}`,
+	claudeReason: "Claude n'a pas pu répondre : ",
 	notFound: (name: string) =>
 		`Aucune caractéristique trouvée pour « ${name} ». Vérifiez la marque et le modèle, ou ajoutez-les à la main.`,
 	inUse: ' · utilisées',
