@@ -54,6 +54,8 @@ export function createWindow(): BrowserWindow {
 		backgroundColor: '#14161a',
 		title: APP_NAME,
 		autoHideMenuBar: true,
+		// started at sign-in: never shown, not even for a moment (a second window, from the tray, always is)
+		show: !START_HIDDEN || !!state.win,
 		icon: ICON,
 		pageUrl: pageUrl(),
 		preload: PRELOAD,
@@ -86,14 +88,10 @@ export function createWindow(): BrowserWindow {
 		if (state.win === win) state.win = null;
 	});
 	// started at sign-in: out of the way at once (in the tray when a tray switch is on, otherwise minimized)
-	if (START_HIDDEN) {
-		const later = (): void => {
-			setTimeout(() => {
-				tuck(win);
-			}, 50);
-		};
-		if (win.isVisible()) later();
-		else win.once('show', later);
+	if (START_HIDDEN && !win.isVisible()) {
+		win.once('ready-to-show', () => {
+			tuck(win);
+		});
 	}
 	return win;
 }

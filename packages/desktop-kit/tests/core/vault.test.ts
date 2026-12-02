@@ -7,11 +7,12 @@ const { root } = await vi.hoisted(async () => {
 	return { root: tempDir() };
 });
 /** a stand-in for the system's encryption: reversible, and visibly not plain text */
-const M = vi.hoisted(() => ({ available: true, reEncrypt: false }));
+const M = vi.hoisted(() => ({ available: true, reEncrypt: false, backend: 'gnome_libsecret' }));
 vi.mock('electron', () => ({
 	app: { getPath: () => root },
 	safeStorage: {
 		isAsyncEncryptionAvailable: () => Promise.resolve(M.available),
+		getSelectedStorageBackend: () => M.backend,
 		encryptStringAsync: (s: string) => Promise.resolve(Buffer.from(`enc:${s}`)),
 		decryptStringAsync: (b: Buffer) => {
 			const text = b.toString();
@@ -35,6 +36,7 @@ beforeEach(() => {
 	fs.rmSync(file, { force: true });
 	M.available = true;
 	M.reEncrypt = false;
+	M.backend = 'gnome_libsecret';
 });
 
 describe('vault', () => {
@@ -87,4 +89,14 @@ describe('vault', () => {
 		await Promise.all([v.vaultSet('a', '1'), v.vaultSet('b', '2')]);
 		expect(Object.keys(onDisk() as object).sort()).toEqual(['a', 'b']);
 	});
+});
+
+test('a Linux without a keyring (Electron’s basic_text) counts as no encryption: nothing is written', async () => {
+	if (process.platform !== 'linux') return;
+	M.backend = 'basic_text';
+	const { canEncrypt, vaultGet, vaultSet } = await loadVault();
+	expect(await canEncrypt()).toBe(false);
+	expect(await vaultSet('k', 'sk-secret')).toBe(false);
+	expect(fs.existsSync(file) ? onDisk() : {}).toEqual({});
+	expect(await vaultGet('k')).toBe('sk-secret');
 });

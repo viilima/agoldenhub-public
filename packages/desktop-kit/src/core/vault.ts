@@ -17,6 +17,9 @@ let writing: Promise<void> = Promise.resolve();
 /** can the system encrypt for this user? */
 export async function canEncrypt(): Promise<boolean> {
 	try {
+		// a Linux without a keyring: Electron would "encrypt" with a fixed, public password, which is plain text
+		if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
+			return false;
 		return await safeStorage.isAsyncEncryptionAvailable();
 	} catch {
 		return false;
