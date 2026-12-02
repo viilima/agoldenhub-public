@@ -34,6 +34,21 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+test('a held setting saved past its speaker’s safe line opens inside it', async () => {
+	localStorage.setItem(
+		'agn.s',
+		JSON.stringify({
+			p: { bass: 12 },
+			spk: [{ id: 'desk', name: 'Desk', low_hz: 80, woofer_in: 3 }],
+			spkOn: 'desk',
+			spkLock: { bass: true }
+		})
+	);
+	await show();
+	const { sound } = await import('#lib/state/index.js');
+	expect(sound.params.bass).toBe(3);
+});
+
 test('the screen shows the product name', async () => {
 	await show();
 	expect(screen.getByRole('heading', { name: 'aGoldenNoise' })).toBeInTheDocument();
