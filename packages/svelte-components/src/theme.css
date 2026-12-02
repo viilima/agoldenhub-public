@@ -12,6 +12,7 @@
 	--ink: #1b1503;
 	--ok: #56d364;
 	--bad: #ff7b72;
+	--warn: #f0a04b;
 	--dim: #9aa1ad;
 	--well: #0e1013;
 }
@@ -57,6 +58,7 @@ html[data-agtheme='light'] {
 	--gold: #8c6400;
 	--ink: #ffffff;
 	--bad: #c22b2b;
+	--warn: #9a5410;
 	--ok: #1a7f37;
 	--well: #f7f8fa;
 }

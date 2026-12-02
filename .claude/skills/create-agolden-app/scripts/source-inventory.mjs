@@ -145,7 +145,7 @@ for (const rel of files.filter(
 	const colours = unique(all(styles, /(--[\w-]+)\s*:/g));
 	say();
 	say(
-		`**CSS variables defined** (${colours.length}; map each to one of the twelve in packages/svelte-components/docs/components.md, do not bring them over): ${colours
+		`**CSS variables defined** (${colours.length}; map each to one of the thirteen in packages/svelte-components/docs/components.md, do not bring them over): ${colours
 			.slice(0, 60)
 			.map((c) => `\`${c}\``)
 			.join(', ')}${colours.length > 60 ? ' …' : ''}`

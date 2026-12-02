@@ -23,7 +23,7 @@
 		text: string;
 		/** a longer explanation (the row's tooltip) */
 		hint?: string;
-		/** 'locked': dark red with 🔒; 'warn': red with ⚠ */
+		/** 'locked': red with 🔒; 'warn': orange with ⚠ */
 		tone?: 'plain' | 'locked' | 'warn';
 		mark?: SliderMark | null;
 		disabled?: boolean;
@@ -148,10 +148,12 @@
 		--track: var(--bad);
 	}
 	.locked label,
-	.locked output,
+	.locked output {
+		color: var(--bad);
+	}
 	.warn label,
 	.warn output {
-		color: var(--bad);
+		color: var(--warn);
 	}
 	.locked label::after {
 		content: ' 🔒';

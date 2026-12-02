@@ -26,7 +26,7 @@ sed -n 1,40p packages/svelte-components/src/index.ts packages/types/src/index.ts
 node .claude/skills/create-agolden-app/scripts/find-duplicates.mjs --app <name>
 ```
 
-Read the two package docs once at the start; they are short and they are the catalogue: [components.md](../../../../packages/svelte-components/docs/components.md) (every component's props, the twelve theme variables) and the [types README](../../../../packages/types/README.md) (guards, versions, timers).
+Read the two package docs once at the start; they are short and they are the catalogue: [components.md](../../../../packages/svelte-components/docs/components.md) (every component's props, the thirteen theme variables) and the [types README](../../../../packages/types/README.md) (guards, versions, timers).
 
 ## Where a piece belongs
 
@@ -87,7 +87,7 @@ Then use it from the new app. If a move turns out to need a behaviour change in 
 
 ## CSS
 
-- Colours come from the twelve theme variables. An existing app's own variables (`--felt`, `--rail`, `--ember`…) are mapped onto them, not brought over; a colour with no counterpart is discussed with the user (it would need a value in all three themes) before a thirteenth variable is added to `theme.css`.
+- Colours come from the thirteen theme variables. An existing app's own variables (`--felt`, `--rail`, `--ember`…) are mapped onto them, not brought over; a colour with no counterpart is discussed with the user (it would need a value in all three themes) before a thirteenth variable is added to `theme.css`.
 - A rule that styles a shared control belongs in that component's `<style>`; if you are restyling a Button from outside, the Button needs a variant.
 - Rules two pages need (helpers, scrollbars, the start-setup wait) go into a stylesheet the components package exports, the way `theme.css` is exported, and both pages import it. Rules one page needs stay in that page's `src/lib/styles/`.
 - Inside one app, the same declarations in two components mean a missing component or a missing helper class. `find-duplicates.mjs` lists them.

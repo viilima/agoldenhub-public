@@ -12,7 +12,7 @@
 		onselect: (value: T) => void;
 		label: string;
 		variant?: 'view' | 'theme' | 'wide';
-		/** 'locked': dark red; 'warn': the chosen one red */
+		/** 'locked': dark red; 'warn': the chosen one orange */
 		tone?: 'plain' | 'locked' | 'warn';
 	}
 
@@ -115,9 +115,12 @@
 	.locked button {
 		color: var(--bad);
 	}
-	.locked button.on,
-	.warn button.on {
+	.locked button.on {
 		background: var(--bad);
+		color: var(--card);
+	}
+	.warn button.on {
+		background: var(--warn);
 		color: var(--card);
 	}
 </style>
