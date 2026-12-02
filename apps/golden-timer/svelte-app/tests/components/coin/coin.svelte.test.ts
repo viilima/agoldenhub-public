@@ -16,6 +16,7 @@ test('with nothing saved: the coin, no call, no stats, the built-in sound, "Head
 	expect(coin.streak).toBeNull();
 	expect(coin.sound).toBe('');
 	expect(coin.result).toEqual({ kind: 'side', side: 'H' });
+	expect(coin.coinTurn % 360).toBe(0);
 	expect(coin.recent).toEqual([]);
 });
 
@@ -28,6 +29,7 @@ test('opens with what the earlier app saved', async () => {
 	expect(coin.call).toBe('T');
 	expect(coin.streak).toEqual({ side: 'T', count: 2 });
 	expect(coin.result).toEqual({ kind: 'side', side: 'T' });
+	expect(coin.coinTurn % 360).toBe(180);
 	expect(coin.sound).toBe('data:audio/wav;base64,AAAA');
 	expect(coin.soundName).toBe('ding.wav');
 });
