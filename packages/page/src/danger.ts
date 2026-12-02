@@ -1,3 +1,6 @@
+// Settings → Danger zone, the host's half: what the app's host says it can do (reset, uninstall) and asking it to do
+// that. Every aGolden host speaks the same: Android's AGDanger (Danger.java) and the desktop's trayOpt
+// (packages/desktop/src/shell/danger.ts). The card is DangerZone in @agoldenhub/svelte-components.
 import { isRecord } from '@agoldenhub/types';
 
 export type DangerAction = 'reset' | 'uninstall' | 'uninstallAll';
@@ -5,10 +8,22 @@ export interface DangerInfo {
 	android?: boolean;
 	can?: Partial<Record<DangerAction, boolean>>;
 }
-interface DangerResult {
+export interface DangerResult {
 	ok?: boolean;
 	cancelled?: boolean;
 	note?: string;
+}
+/** Android's bridge (Danger.java): both answer right away, in JSON */
+export interface AndroidDanger {
+	info(): string;
+	run(action: DangerAction): string;
+}
+/** the desktop app's one channel for the tray / window options and the Danger zone (preload.cjs) */
+export type TrayOpt = (value?: Record<string, unknown>) => Promise<unknown>;
+/** where the hosts put their bridges: the page's `window` */
+export interface DangerHosts {
+	AGDanger?: AndroidDanger | undefined;
+	trayOpt?: TrayOpt | undefined;
 }
 export interface DangerBridge {
 	info: () => Promise<DangerInfo | null>;
@@ -47,7 +62,7 @@ function parseResult(raw: unknown): DangerResult {
  * @param host the window
  * @returns null where neither is there (a plain browser)
  */
-export function findDangerBridge(host: Window): DangerBridge | null {
+export function findDangerBridge(host: DangerHosts): DangerBridge | null {
 	const android = host.AGDanger;
 	if (android?.run)
 		// Android's bridge answers right away, in JSON; its methods must be called on the object itself

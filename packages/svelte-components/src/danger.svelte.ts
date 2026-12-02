@@ -1,9 +1,9 @@
 // The state of the Danger zone card. Each button is pressed 3 times before the app is asked to do anything.
 
-import { PressToConfirm } from '@agoldenhub/svelte-components';
+import type { DangerAction, DangerBridge, DangerInfo } from '@agoldenhub/page';
 import { errorMessage } from '@agoldenhub/types';
-import type { DangerAction, DangerBridge, DangerInfo } from './bridge.js';
-import type { DangerTexts } from './texts.js';
+import type { DangerTexts } from './danger-texts.js';
+import { PressToConfirm } from './press-to-confirm.svelte.js';
 
 interface Offered {
 	action: DangerAction;

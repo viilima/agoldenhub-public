@@ -1,7 +1,6 @@
 // What the host (the Electron preload and shell, or the Android WebView) puts on `window`, and what the page puts there
 // for the host to call, in one place. Everything the host injects is optional: a plain browser has none of it.
-import type { AndroidHost, DesktopHost } from '@agoldenhub/page';
-import type { DangerAction } from '#lib/components/danger/bridge.js';
+import type { AndroidDanger, AndroidHost, DesktopHost, TrayOpt } from '@agoldenhub/page';
 import type { InstallResult } from '#lib/contract/index.js';
 
 declare global {
@@ -11,9 +10,9 @@ declare global {
 		/** Android app (MainActivity.java): the answer comes later, through window.hubDone with the same id */
 		HUBA?: AndroidHost;
 		/** Windows / Linux app (packages/desktop/preload.cjs): the tray / window options and the Danger zone, one channel */
-		trayOpt?: (value?: Record<string, unknown>) => Promise<unknown>;
+		trayOpt?: TrayOpt;
 		/** Android app (Danger.java): both answer right away, in JSON */
-		AGDanger?: { info(): string; run(action: DangerAction): string };
+		AGDanger?: AndroidDanger;
 
 		/** Android: the answer to call number `id` (HUBA) */
 		hubDone?: (id: number, ok: boolean, text: string) => void;

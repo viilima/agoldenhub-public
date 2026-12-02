@@ -4,15 +4,17 @@
   Android's own), and only a Yes there does it.
 -->
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-	import { isFrench } from '#lib/state/index.js';
-	import { DangerCard, dangerTexts, findDangerBridge } from '#lib/components/danger/index.js';
+	import type { DangerBridge } from '@agoldenhub/page';
+	import { onDestroy, untrack } from 'svelte';
+	import { DangerCard } from './danger.svelte.js';
+	import type { DangerTexts } from './danger-texts.js';
 
-	const texts = dangerTexts(isFrench);
-	// Both apps put their bridge there before the page's scripts run, so this is decided once. The card must stay the
-	// same element: the start setup and the other Settings cards count on it.
-	const bridge = findDangerBridge(window);
-	const card = bridge && new DangerCard(bridge, texts);
+	/** `bridge`: `findDangerBridge(window)` from @agoldenhub/page (null in a plain browser: nothing is drawn) */
+	let { bridge, texts }: { bridge: DangerBridge | null; texts: DangerTexts } = $props();
+
+	// The hosts put their bridge there before the page's scripts run, so this is decided once, with the first props.
+	// The card must stay the same element: the start setup and the other Settings cards count on it.
+	const card = untrack(() => bridge && new DangerCard(bridge, texts));
 
 	onDestroy(() => card?.dispose());
 </script>

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
-import { findDangerBridge } from '#lib/components/danger/bridge.js';
+import { type DangerHosts, findDangerBridge } from '../src/danger.js';
 
-const host = (parts: Partial<Window>): Window => parts as Window;
+const host = (parts: DangerHosts): DangerHosts => parts;
 
 test('a plain browser has no bridge', () => {
 	expect(findDangerBridge(host({}))).toBeNull();

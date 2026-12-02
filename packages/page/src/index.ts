@@ -13,6 +13,16 @@ export {
 	savedTheme
 } from './themes.js';
 export {
+	type AndroidDanger,
+	type DangerAction,
+	type DangerBridge,
+	type DangerHosts,
+	type DangerInfo,
+	type DangerResult,
+	type TrayOpt,
+	findDangerBridge
+} from './danger.js';
+export {
 	type AndroidHost,
 	type DesktopHost,
 	type HostBridge,

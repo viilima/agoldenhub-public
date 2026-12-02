@@ -1,3 +1,4 @@
+// The Danger zone's words, in English and French (the app picks the language). They say "the app", never its name.
 const ENGLISH = {
 	heading: 'Danger zone',
 	show: 'Show',

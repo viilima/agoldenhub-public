@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { DangerBridge, DangerInfo } from '#lib/components/danger/bridge.js';
-import { DangerCard } from '#lib/components/danger/danger.svelte.js';
-import { dangerTexts } from '#lib/components/danger/texts.js';
+import type { DangerBridge, DangerInfo } from '@agoldenhub/page';
+import { DangerCard } from '../src/danger.svelte.js';
+import { dangerTexts } from '../src/danger-texts.js';
 
 const texts = dangerTexts(false);
 const ALL: DangerInfo = { can: { reset: true, uninstall: true, uninstallAll: true } };

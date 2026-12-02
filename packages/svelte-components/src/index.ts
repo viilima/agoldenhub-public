@@ -2,6 +2,9 @@
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
+export { DangerCard } from './danger.svelte.js';
+export { type DangerTexts, dangerTexts } from './danger-texts.js';
+export { default as DangerZone } from './DangerZone.svelte';
 export { default as Modal } from './Modal.svelte';
 export { PressToConfirm } from './press-to-confirm.svelte.js';
 export { default as ProgressBar } from './ProgressBar.svelte';
