@@ -7,6 +7,8 @@ dist/
 .envrc
 .claude/skills/create-agolden-app/evals
 coverage/
+# Vitest 5's reports and attachments (html/json/junit/blob reporters)
+.vitest/
 
 # git worktrees (one per agent, see CLAUDE.md)
 .worktrees/
