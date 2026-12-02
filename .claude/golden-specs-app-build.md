@@ -4,7 +4,7 @@ Hand-over note for whoever continues (skill: `create-agolden-app`). It lists wha
 
 Branch: `app/golden-specs` · Base: `release/v2.1.0` · Worktree: `.worktrees/app-golden-specs`
 Source: `https://github.com/SirGoldenTaco/agoldenspecs-public` (clone it again outside the repository; not kept)
-Status: in progress, stopped by usage limit · Working tree: report/{icons,presets,model}.ts written, NOT yet linted/tested/committed
+Status: in progress · Working tree: clean
 
 ## Resume
 
@@ -26,13 +26,13 @@ Status: in progress, stopped by usage limit · Working tree: report/{icons,prese
 
 ## Features (what it is — what it saves — host calls)
 
-- [ ] report: scan, four levels, cards, maker links, Minimal + Copy, browser preview — `agoldenspecs:level` — `scan`, `info`
+- [x] report (example feature: components/report/): scan, four levels, cards, maker links, Minimal + Copy, browser preview — `agoldenspecs:level` — `scan`, `info`
 - [ ] exports: Save as JPEG + TXT, Quick summary picture, open / show / share / folder, auto-save when the hardware changed — `autoSave`, `savedPrint` — `saveFile`, `openFile`, `showFile`, `shareFile`, `openFolder`
 - [ ] explain: ✨ Explain it with the user's Claude key — vault `agc.key` (old plain `localStorage['agc.key']` moved once) — `vaultGet/Set`, `httpPost`
 - [ ] save folder card: Where files are saved, Change…, Use the default — `savedir.json` (host) — `saveDir*`
 - [ ] frame: update line, tabs, Settings (Claude, Reports, Display + tray rows, save folder, hub bar card, Danger zone, Updates, Start setup), pull to check (Android) — `ag-*` — `updateCheck/Install`, `trayOpt`, `AGDanger`
 - [ ] desktop host: `apps/golden-specs/desktop` (collector on systeminformation, save, save folder, vault, httpPost, updates) — skeleton parked, see helper B
-- [ ] Android host: Java collector (root readings), save / SAF folder, share, vault, httpPost, updates, Danger
+- [ ] Android host (helper done, branch app/golden-specs-android d425564: debug APK builds, never run on a device; review + merge): Java collector (root readings), save / SAF folder, share, vault, httpPost, updates, Danger
 
 ## Shared work
 
@@ -46,6 +46,7 @@ Status: in progress, stopped by usage limit · Working tree: report/{icons,prese
 - Section titles come from the collectors in English (as released); the page frame is English + French
 
 Helper branches to review and merge into app/golden-specs: app/golden-specs-android, app/golden-specs-desktop, app/golden-specs-updates (each its own worktree in .worktrees/).
-Next for the lead: report feature: saved.ts, bridge.ts (scan + browser preview), report.svelte.ts, actions.ts, components, tests; then brief the exports helper.
+Next for the lead: review/merge helper branches; brief helpers for exports, explain, save-folder card; then the frame.
+Open for host-bridge.md (from the Android helper): `moved` is a count; no error code for a failed scan (rejects with the message). Android dropped the FileProvider (updates install via PackageInstaller).
 
 Last gates: 9a03786, page + all dependents lint/typecheck/test green

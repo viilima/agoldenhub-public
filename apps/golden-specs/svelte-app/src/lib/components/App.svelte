@@ -1,16 +1,37 @@
 <script lang="ts">
-	// aGoldenSpecs's screen. Scaffolded by `turbo gen app`; grow it from here (features in src/lib/components/<feature>/).
-	const name = 'aGoldenSpecs';
+	// aGoldenSpecs's screen: the report (the frame with tabs and Settings comes with its own feature).
+	import { textSize } from '@agoldenhub/page';
+	import { onMount } from 'svelte';
+	import { call, hasHost, onCallDone } from '#lib/bridge.js';
+	import { report, ReportPanel, scan } from '#lib/components/report/index.js';
+	import { hostInfo } from '#lib/state/index.js';
+
+	report.load();
+
+	onMount(() => {
+		window.hubDone = onCallDone;
+		const stopTextSize = textSize.start();
+		if (hasHost())
+			void call('info')
+				.then((answer) => {
+					hostInfo.receive(answer);
+				})
+				.catch(() => undefined);
+		void scan();
+		return () => {
+			stopTextSize();
+		};
+	});
 </script>
 
 <main>
-	<h1>{name}</h1>
+	<ReportPanel />
 </main>
 
 <style>
 	main {
-		min-height: 100vh;
-		display: grid;
-		place-items: center;
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 14px 16px 40px;
 	}
 </style>
