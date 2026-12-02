@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  id-token: write # OIDC token, exchanged for a Turborepo remote-cache token
 defaults:
   run:
     shell: bash
@@ -20,21 +21,20 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       # depth 2: turbo can compare against the parent commit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       # fails unless every app's package.json has the same valid semver version
       - name: Version
         run: node version.mjs
-      # turbo's local cache (.turbo/cache) carried between runs: the newest run's cache is restored
-      - name: Cache turbo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
+      # skipped on fork pull requests (no OIDC token there): turbo then runs uncached
+      - name: Turborepo remote cache
+        if: github.event.pull_request.head.repo.fork != true
+        uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
         with:
-          path: .turbo
-          key: ${{ runner.os }}-turbo-${{ github.sha }}
-          restore-keys: |
-            ${{ runner.os }}-turbo-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+          team: ${{ vars.TURBO_TEAM }}
+      - uses: actions/setup-node@v7
         with:
           node-version: '26'
           cache: 'npm'

@@ -102,6 +102,22 @@ There are no thresholds yet: once the baseline is known, `coverage.thresholds` i
 
 On GitHub Actions Vitest turns on its [`github-actions` reporter](https://vitest.dev/guide/reporters#github-actions-reporter) by itself (`GITHUB_ACTIONS=true`): failures show as annotations on the diff, and a "Vitest Test Report" job summary lists file and test counts and flaky (retried) tests. Nothing to configure, as long as no workspace sets `test.reporters` (that replaces the defaults; spread `configDefaults.reporters` to keep them). Turbo's strict env mode would hide the variables from the test tasks, so `GITHUB_ACTIONS`, `GITHUB_STEP_SUMMARY`, `GITHUB_REPOSITORY`, `GITHUB_SHA` and `GITHUB_WORKSPACE` are in `globalPassThroughEnv` ([Environment variables](#environment-variables)). A cache hit replays the log but writes no new annotations or summary.
 
+## README badges
+
+The badge row at the top of [README.md](../README.md):
+
+| Badge      | Shows                                                                               | Made by                                                            |
+| ---------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Tests      | passed / total tests and the pass rate (todo and skipped tests count in the total)  | [badges.yml](../.github/workflows/badges.yml)                      |
+| Coverage   | line coverage from [Coverage](#coverage) (`total.lines.pct`)                        | [badges.yml](../.github/workflows/badges.yml)                      |
+| Benchmarks | passed / total [benchmarks](#benchmarks); links to `benchmarks.md` (ops/s per task) | [badges.yml](../.github/workflows/badges.yml)                      |
+| CodeQL     | the latest run's status; findings are in the repo's Security tab                    | [codeql.yml](../.github/workflows/codeql.yml) (GitHub's own badge) |
+
+- **badges.yml** runs on every push to `main` (and by hand): one `vitest run --coverage` with the JSON reporter (`coverage/tests.json`) and one `vitest bench --run` (`bench/bench.json`), then [.github/scripts/badges.mjs](../.github/scripts/badges.mjs) turns the reports into [shields.io endpoint](https://shields.io/badges/endpoint-badge) files (`tests.json`, `coverage.json`, `benchmarks.json`) and `benchmarks.md`, and force-pushes them as the single commit of the `badges` branch. The README reads them from `raw.githubusercontent.com/<repo>/badges/`. A failing test or benchmark still updates the badges (red), then fails the job.
+- **codeql.yml** scans `actions`, `csharp` (the Windows helper), `java-kotlin` (Android) and `javascript-typescript` without building (`build-mode: none`), skipping the generator's templates. It runs on pushes and pull requests to `main` and weekly. It needs the repo's CodeQL _default setup_ left off (Settings → Code security), or uploads are refused.
+- Colors: tests green only at 0 failures (bright green at 100%); coverage bright green from 90%, down to red under 50%. Change them in `badges.mjs`.
+- A fork shows the upstream's badges until its README URLs point at itself (`viilima/agoldenhub-public` in the four badge lines).
+
 ## Test parallelism
 
 Vitest already runs test files in parallel (`forks` pool, one worker per CPU core) and that is [the biggest speed factor](https://vitest.dev/guide/parallelism); keep it. Nothing here needs more: `test.concurrent` only helps tests that wait on I/O, timers or the network, and these are synchronous, and no test shares an external resource that would need `fileParallelism: false`. Per-file isolation costs the most (~350 ms worker start per file); `isolate: false` would save about a second but lets module state leak between files, so it stays off.
@@ -126,7 +142,9 @@ Lint enforces this: `turbo/no-undeclared-env-vars` ([eslint-config](../packages/
 
 The cache is local (`.turbo/` in each workspace and the root, git-ignored). A task re-runs when its workspace's files, its dependencies' outputs, or its hashed `env` change. If a build output looks stale, `npx turbo run build --force` ignores the cache.
 
-On GitHub Actions a cached task (`build`, `lint`, `typecheck`, `test`) is restored from an earlier run instead of re-run, with no Vercel account or token. `ci.yml`'s `check` keeps the `.turbo` folder with `actions/cache` (key `<os>-turbo-<sha>`, falling back to the newest), as [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions) does; `build.yml`'s `build` and `linux` start [`rharkor/caching-for-turbo`](https://github.com/marketplace/actions/caching-for-turborepo) right after `setup-node`: a local turbo remote-cache server backed by the GitHub Actions cache. `dist` and `apk` are `cache: false`, so release files are always built fresh.
+On GitHub Actions every job that runs turbo (`ci.yml`'s `check`, `build.yml`'s `build` and `linux`) shares [Vercel's Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching), set up as in [Turborepo's guide (OpenID Connect)](https://turborepo.dev/docs/guides/ci-vendors/github-actions#using-openid-connect-recommended): before any turbo step, [`vercel/setup-turborepo-remote-cache-action`](https://github.com/vercel/setup-turborepo-remote-cache-action) exchanges the job's GitHub OIDC token (`permissions: id-token: write`) for a short-lived Turborepo token and sets `TURBO_TOKEN` and `TURBO_TEAM` for the later steps; the token is revoked when the job ends. A cached task (`build`, `lint`, `typecheck`, `test`) is then restored from any earlier run, on any branch or runner OS, instead of re-run. No stored secret. `dist` and `apk` are `cache: false`, so release files are always built fresh. Fork pull requests get no OIDC token: `ci.yml` skips the step there and turbo runs uncached.
+
+Setup, once: on the Vercel team, create an OIDC policy that trusts this GitHub repository ([Vercel: OIDC for external CI/CD](https://vercel.com/docs/oidc)); in the GitHub repository settings, add the Actions variable `TURBO_TEAM` (the team's slug or ID). Without them the step fails.
 
 The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files and `apps/app-store/svelte-app/vite.config.mjs`.
 
