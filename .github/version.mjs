@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// aGoldenHub's version: `node version.mjs` prints it (CI tags the release `v<it>`).
+// aGoldenHub's version: `node .github/version.mjs` prints it (CI tags the release `v<it>`).
 // It fails unless every package.json below has the same version and it is semver MAJOR.MINOR.PATCH.
+// Their paths are from the repo root (this file sits in .github/), so it runs from any folder.
 import fs from 'node:fs';
 
 const FILES = [
@@ -14,7 +15,7 @@ const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 const versions = FILES.map((f) => {
 	const pkg = /** @type {{ version?: unknown }} */ (
-		JSON.parse(fs.readFileSync(new URL(f, import.meta.url), 'utf8'))
+		JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))
 	);
 	return { f, v: String(pkg.version) };
 });

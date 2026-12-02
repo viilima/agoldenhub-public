@@ -30,11 +30,11 @@ jobs:
       - name: Version
         id: version
         run: |
-          V=$(node version.mjs)
+          V=$(node .github/version.mjs)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
             echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::v$V is already released: bump version (node version.mjs lists where) to release again."
+            echo "::notice::v$V is already released: bump version (node .github/version.mjs lists where) to release again."
           else echo "release=true" >> "$GITHUB_OUTPUT"; fi
 
   build:
@@ -124,7 +124,7 @@ jobs:
             done
           else echo "::warning::No VIRUSTOTAL_API_KEY secret: the files were not sent to VirusTotal."; fi
           {
-            if [ -f RELEASE-NOTES.md ]; then cat RELEASE-NOTES.md; echo; fi
+            if [ -f .github/RELEASE-NOTES.md ]; then cat .github/RELEASE-NOTES.md; echo; fi
             if [ -n "$PREV" ]; then
               echo "**Files changed since ${PREV#v} (from the code itself):**"
               echo '```'

@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 2
       # fails unless every app's package.json has the same valid semver version
       - name: Version
-        run: node version.mjs
+        run: node .github/version.mjs
       # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
       # skipped on fork pull requests (no OIDC token there): turbo then runs uncached
       - name: Turborepo remote cache

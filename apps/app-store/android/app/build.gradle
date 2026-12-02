@@ -7,7 +7,7 @@ android {
         minSdk 29
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
-        versionName new groovy.json.JsonSlurper().parse(file('../package.json')).version   // the one version: version.mjs
+        versionName new groovy.json.JsonSlurper().parse(file('../package.json')).version   // the one version: .github/version.mjs
         buildConfigField 'String', 'UPDATE_TOKEN', "\"${System.getenv('UPDATE_TOKEN') ?: ''}\""
     }
     signingConfigs {
