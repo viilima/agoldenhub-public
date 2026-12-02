@@ -42,19 +42,6 @@ export function installHostApi(): void {
 		tabs.show('apps');
 		return true;
 	});
-	// the desktop app takes Ctrl + / - / 0 before the page sees them and calls this instead (packages/desktop/src/shell/start.ts)
-	window.agTextSize = {
-		bigger: () => {
-			textSize.bigger();
-		},
-		smaller: () => {
-			textSize.smaller();
-		},
-		reset: () => {
-			textSize.reset();
-		},
-		key: (key) => textSize.handleShortcut(key)
-	};
-	textSize.apply();
-	textSize.listen();
+	// the saved text size, Ctrl + / - / 0 and the desktop app's window.agTextSize (@agoldenhub/page)
+	textSize.start();
 }

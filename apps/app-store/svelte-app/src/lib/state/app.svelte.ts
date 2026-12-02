@@ -1,7 +1,5 @@
 // What the features of the page share with each other.
-import { read, write } from '#lib/storage.js';
-
-export const isFrench = /^fr/i.test(document.documentElement.lang || '');
+import { read, write } from '@agoldenhub/page';
 
 const INSTALL_NOW_KEY = 'ag-upd-now';
 class Updates {

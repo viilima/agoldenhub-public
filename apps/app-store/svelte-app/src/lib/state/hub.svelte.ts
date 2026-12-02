@@ -1,5 +1,5 @@
 // The list of apps and everything the Apps tab (and the app rows of Settings) shows about it.
-import { read, write } from '#lib/storage.js';
+import { read, write } from '@agoldenhub/page';
 import { tidyVersion } from '@agoldenhub/types';
 import {
 	type AppEntry,

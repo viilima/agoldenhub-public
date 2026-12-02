@@ -17,6 +17,8 @@ export default defineConfig(({ command }) => {
 				adapter: adapter({ pages: 'build', assets: 'build' }),
 				router: { type: 'hash' },
 				output: { bundleStrategy: 'inline' },
+				// a page loaded from disk never changes under the app: no hourly look for a new version.json
+				version: { pollInterval: 0 },
 				// a <meta> Content-Security-Policy in index.html, for both hosts (docs/errors-and-csp.md)
 				csp: {
 					mode: 'hash',

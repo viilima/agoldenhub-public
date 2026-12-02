@@ -80,9 +80,3 @@ export interface SharedState {
 }
 
 export type { ChildProcess };
-
-/** the answer of run(): `ok` is false when the program failed or ran out of time */
-export interface RunResult {
-	ok: boolean;
-	out: string;
-}

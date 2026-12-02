@@ -43,20 +43,18 @@ Read the two package docs once at the start; they are short and they are the cat
 
 ## What exists today
 
-Packages (use directly): everything exported by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
+Packages (use directly): everything exported by [@agoldenhub/page-parts](../../../../packages/page-parts/README.md) (DangerZone, TrayRows, the Start setup), by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
 
 Inside the hub's page, generic in nature and therefore the first candidates to **move** when a second app needs them (check each is still there, and still app-free, before relying on this list):
 
-| In `apps/app-store/svelte-app/src/lib/`                        | What it is                                                                      | Hub-specific parts to leave behind or pass in           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `storage.ts`                                                   | `localStorage` wrappers that never throw (`read`, `write`, `readJson`…)         | none                                                    |
-| `state/theme.svelte.ts`, the theme half of `boot.ts`           | the Dark / Light / AMOLED choice, `data-agtheme`, the phone's bar colours       | none (the storage key is the same in every aGolden app) |
-| `state/textsize.svelte.ts`                                     | page zoom in steps, Ctrl + / − / 0                                              | none                                                    |
-| `components/setup/` (`walkthrough`, `firstRun`, `SetupScreen`) | the first-run "Start setup" walkthrough                                         | the steps and words are data: each app passes its own   |
-| `components/danger/`, `DangerZone.svelte`                      | Settings → Danger zone, with the press-three-times buttons                      | the words naming the app                                |
-| `components/hub/bridge.ts`                                     | one `call(name, args)` over the two host transports                             | the names `HUBW` / `HUBA` and the error text            |
-| `components/Dialog.svelte`, `NameBar.svelte`                   | the page's own dialogs, the bar with the app's name                             | the app's name and buttons                              |
-| `styles/hub.css`                                               | page-wide helpers (`[hidden]`, `.muted`, `.small`, `.bad`, the slim scrollbars) | anything that names a hub element                       |
+| In `apps/app-store/svelte-app/src/lib/`              | What it is                                                                      | Hub-specific parts to leave behind or pass in           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `storage.ts`                                         | `localStorage` wrappers that never throw (`read`, `write`, `readJson`…)         | none                                                    |
+| `state/theme.svelte.ts`, the theme half of `boot.ts` | the Dark / Light / AMOLED choice, `data-agtheme`, the phone's bar colours       | none (the storage key is the same in every aGolden app) |
+| `state/textsize.svelte.ts`                           | page zoom in steps, Ctrl + / − / 0                                              | none                                                    |
+| `components/hub/bridge.ts`                           | one `call(name, args)` over the two host transports                             | the names `HUBW` / `HUBA` and the error text            |
+| `components/Dialog.svelte`, `NameBar.svelte`         | the page's own dialogs, the bar with the app's name                             | the app's name and buttons                              |
+| `styles/hub.css`                                     | page-wide helpers (`[hidden]`, `.muted`, `.small`, `.bad`, the slim scrollbars) | anything that names a hub element                       |
 
 In an existing aGolden app's one-file page these same pieces are the blocks whose ids start with `ag-` (`ag-setup`, `ag-danger-js`, `ag-updcard`, `ag-hubbar`, `ag-std`…): an older, hand-copied edition of what the hub now has in Svelte. Never port an `ag-` block. Use the Svelte edition, moving it into a package first.
 
@@ -102,10 +100,10 @@ Then use it from the new app. If a move turns out to need a behaviour change in 
 
 ## Desktop main-process code
 
-Today [packages/desktop](../../../../packages/desktop/docs/architecture.md) is the hub's main process. Scaffolded apps list it as a **devDependency** only, for its `electron-builder` base settings, so that none of the hub's code is packed into their app. That has two consequences:
+[packages/desktop](../../../../packages/desktop/docs/architecture.md) is the hub's main process. What any app's main process can use is in [@agoldenhub/electron](../../../../packages/electron/README.md): the page trust checks and call router, file helpers, one running copy (`claim`), the app's own file (`self`), window hardening (`guardWindow`), the `~/aGolden/<app>/Settings` data folder (`useHome`), serving the page at an old `http://localhost` address (`servePage`). Scaffolded apps list `packages/desktop` as a **devDependency** only, for its `electron-builder` base settings, so none of the hub's code is packed into their app.
 
-- A new app that needs what the hub's main process already has (one running copy, the tray and window options, the page trust checks and call router in `base/security.ts`, the native confirm dialogs, the danger zone, the app's own data folder) cannot just import it; and retyping it, or porting the old app's `single.js` / `tray.js` / `danger.js`, creates the second copy this skill exists to prevent.
-- The way out is to split the generic part out of `packages/desktop` into a package with no hub names that both `packages/desktop` and the new app's main process depend on at run time, respecting the [layer rules](../../../../packages/desktop/docs/architecture.md#layer-rules). This changes code the shipped hub runs, so **tell the user first**, in plain words, and offer the smaller alternative: a first version without those desktop extras.
+- Something the hub's main process has that is not in `@agoldenhub/electron` yet (the tray and window options, the native confirm dialogs, the danger zone): move it there, with no hub names, before the new app uses it; retyping it, or porting the old app's `tray.js` / `danger.js`, creates the second copy this skill exists to prevent. This changes code the shipped hub runs, so **tell the user first**, in plain words, and offer the smaller alternative: a first version without those desktop extras.
+- The app's own main-process code goes in `apps/<name>/desktop` (`@agoldenhub/<name>-desktop`), as [aGoldenTimer's](../../../../apps/golden-timer/desktop/README.md) does.
 
 Whatever the app's own main-process code is, write it once: the Windows and Linux shells stay a few lines that start it, as the hub's do ([windows/src/main.ts](../../../../apps/app-store/windows/src/main.ts)). If the two shells' `main.ts` are about to diverge from "open a window", that code needs one home both import.
 

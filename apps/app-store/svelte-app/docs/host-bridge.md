@@ -16,7 +16,7 @@ A plain browser has none of them; the page then shows "Open this inside the aGol
 
 ## Calling the host: `call(name, args)`
 
-[bridge.ts](../src/lib/bridge.ts) hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
+[bridge.ts](../src/lib/bridge.ts) is the hub's instance of the shared transport, `hostBridge` from [@agoldenhub/page](../../../../packages/page/README.md), with `HUBW` / `HUBA` as its hosts. It hides the two transports behind one `call(name, args): Promise<unknown>` (and `callRecord`, which turns a non-object answer into `{}`):
 
 - Desktop: `HUBW.call` resolves with the handler's return value; an answer `{ error }` is turned into a rejection.
 - Android: each call gets an id; `HUBA.call(name, JSON.stringify(args), id)`; the host later runs `window.hubDone(id, ok, json)`, which resolves or rejects the waiting promise.
@@ -54,7 +54,7 @@ A call a host doesn't have rejects (desktop: `{ error: 'Not found' }`; Android: 
 | `{ __x: 'danger', v: 'info' }`                                   | what the Danger zone can do                                                  | `{ ok, can: { reset, uninstall, uninstallAll }, exe, data }` |
 | `{ __x: 'danger', v: 'reset' \| 'uninstall' \| 'uninstallAll' }` | asks in a native dialog, then does it and quits                              | `{ ok, cancelled?, note? }`                                  |
 
-Used by [TrayRows.svelte](../src/lib/components/TrayRows.svelte) and [danger/bridge.ts](../src/lib/components/danger/bridge.ts). On Android, `danger/bridge.ts` uses `AGDanger` instead (`info()` answers `{ android: true, can: { reset, uninstall, uninstallAll: false } }`). Both hosts ask once more in a native dialog: the page's 3 presses alone can't reset or uninstall.
+Used by `TrayRows` and the danger zone's bridge ([@agoldenhub/page-parts](../../../../packages/page-parts/README.md)). On Android, the danger zone uses `AGDanger` instead (`info()` answers `{ android: true, can: { reset, uninstall, uninstallAll: false } }`). Both hosts ask once more in a native dialog: the page's 3 presses alone can't reset or uninstall.
 
 ## Page → host functions (set by the page, called by the host)
 

@@ -1,0 +1,35 @@
+{
+	"name": "@agoldenhub/golden-timer-desktop",
+	"version": "1.4.0",
+	"private": true,
+	"description": "aGoldenTimer's Electron main process and preload, which its Windows and Linux apps run",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./out/index.d.ts",
+			"default": "./out/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsc -p tsconfig.json",
+		"test": "vitest run",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tests && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/electron": "*",
+		"@agoldenhub/types": "*"
+	},
+	"peerDependencies": {
+		"electron": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"eslint": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}

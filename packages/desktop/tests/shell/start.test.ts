@@ -92,8 +92,9 @@ vi.mock('../../src/shell/window.js', () => ({
 	showWindow: () => {}
 }));
 vi.mock('../../src/shell/tray-menu.js', () => ({ createTray: M.createTray }));
-vi.mock('../../src/shell/tray.js', () => ({
-	prepare: () => Promise.resolve(),
+vi.mock('@agoldenhub/electron', async (load) => ({
+	...(await load<typeof import('@agoldenhub/electron')>()),
+	prepareTray: () => Promise.resolve(),
 	trayWritten: () => Promise.resolve()
 }));
 

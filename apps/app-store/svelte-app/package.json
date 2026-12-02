@@ -44,7 +44,9 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"@agoldenhub/types": "*",
-		"@agoldenhub/svelte-components": "*"
+		"@agoldenhub/page": "*",
+		"@agoldenhub/page-parts": "*",
+		"@agoldenhub/svelte-components": "*",
+		"@agoldenhub/types": "*"
 	}
 }

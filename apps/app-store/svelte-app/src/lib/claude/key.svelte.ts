@@ -2,8 +2,8 @@
 // packages/desktop/src/core/secret.ts), and the page only learns whether there is one. Elsewhere (Android, a plain
 // browser) it stays in this device's localStorage. api.ts sends requests the same two ways.
 import { errorMessage } from '@agoldenhub/types';
+import { read, remove, write } from '@agoldenhub/page';
 import { callRecord } from '#lib/bridge.js';
-import { read, remove, write } from '#lib/storage.js';
 
 const STORAGE_KEY = 'agc.key';
 const SAVED = 'Key saved.';

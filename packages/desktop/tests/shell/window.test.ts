@@ -63,9 +63,10 @@ vi.mock('../../src/core/index.js', () => ({
 	saveNow: M.saveNow,
 	ulog: M.ulog
 }));
-vi.mock('../../src/shell/tray.js', () => ({
-	attach: () => {},
-	close: M.trayWantsClose,
+vi.mock('@agoldenhub/electron', async (load) => ({
+	...(await load<typeof import('@agoldenhub/electron')>()),
+	attachTray: () => {},
+	closeToTray: M.trayWantsClose,
 	okToQuit: M.okToQuit
 }));
 

@@ -1,6 +1,6 @@
 # @agoldenhub/svelte-components
 
-Reusable Svelte 5 components (button, card, modal, switch, segmented control, tabs, toast, pull-to-refresh, settings row, spinner, progress bar), the `PressToConfirm` runes helper and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
+Reusable Svelte 5 components (button, card, modal, switch, segmented control, tabs, toast, pull-to-refresh, settings row, spinner, progress bar, text input, text size control), the `PressToConfirm` runes helper and the aGolden themes (`theme.css`: Dark, Light, AMOLED).
 
 ## Use it from another workspace
 
@@ -10,6 +10,7 @@ Add `"@agoldenhub/svelte-components": "*"` to `dependencies`. Import the theme o
 <!-- src/routes/+layout.svelte -->
 <script lang="ts">
 	import '@agoldenhub/svelte-components/theme.css';
+	import '@agoldenhub/svelte-components/page.css'; // [hidden], .muted / .small / .bad, slim scrollbars
 </script>
 ```
 

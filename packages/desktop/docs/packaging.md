@@ -17,7 +17,7 @@ How the desktop apps go from source to `aGoldenHub.exe` / `aGoldenHub.AppImage`,
 [electron-builder.base.cjs](../electron-builder.base.cjs) (exported as `@agoldenhub/desktop/electron-builder`) has two layers:
 
 - `desktopBase({ appId, productName, name, files? })`: what every desktop app shares: its ids, `files` (the app's `out/**/*.js`, minus sources, maps and types of any `@agoldenhub/*` package it ships), `directories`, `publish: null` (electron-builder never uploads; CI does), and `extraMetadata.name`, the plain name of the packaged app (package names are scoped, which electron-builder can't use for the Linux program or snap names). `files` adds patterns. Apps made by [`turbo gen app`](../../../CLAUDE.md#starting-a-new-app) use it directly, with `files: ['page/**']`; they list `@agoldenhub/desktop` as a devDependency, so none of the hub's code is packed.
-- `base`: aGoldenHub's, `desktopBase()` with the hub's names (`name: 'agoldenhub'`), plus `update-config.json` and this package's page (without `page/_app` and `page/icon.ico`). `pageFile(name)` gives the path of an icon in `page/`.
+- `base`: aGoldenHub's, `desktopBase()` with the hub's names (`name: 'agoldenhub'`), plus `update-config.json` and this package's page (without `page/icon.ico`; `page/_app/version.json` stays, because SvelteKit fetches it whenever the window gets the focus). `pageFile(name)` gives the path of an icon in `page/`.
 
 Each app's `electron-builder.config.cjs` spreads `base` and adds its target. Its `dist` script passes it with `--config` (electron-builder didn't pick the file up on its own):
 
@@ -38,7 +38,7 @@ Both keep `productName` `aGoldenHub`, so Electron's `userData` folder (where `hu
 | `desktop/page/index.html`, `page/*.json`, `page/icon.png`, `page/apps/*.png` | the page, `catalog.json` / `admin-can.json`, icons |
 | `types/dist/*.js`                                                            | `@agoldenhub/desktop`'s one runtime dependency     |
 
-Excluded from every workspace package: `src`, `.turbo`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `tests`, `docs`, `scripts`, `README.md`, `electron-builder.base.cjs`, every `*.map` / `*.d.ts`, and `page/_app` and `page/icon.ico`. A new runtime dependency on another workspace package must build to plain JS and stay within these rules.
+Excluded from every workspace package: `src`, `.turbo`, `tsconfig*.json`, `eslint.config.js`, `vitest.config.ts`, `tests`, `docs`, `scripts`, `README.md`, `electron-builder.base.cjs`, every `*.map` / `*.d.ts`, and `page/icon.ico`. A new runtime dependency on another workspace package must build to plain JS and stay within these rules.
 
 At run time the page and preload are found relative to the package ([base/index.ts](../src/base/index.ts)); `update-config.json` and the helper's development copy relative to `app.getAppPath()`, the app's folder.
 
@@ -59,7 +59,7 @@ At run time the app uses `resources/native/aghelper.exe` when packaged, else `na
 
 ## Versions
 
-aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../../package.json). It is what `app.getVersion()` answers. [version.mjs](../../../version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
+aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../package.json). It is what `app.getVersion()` answers. [version.mjs](../../../version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
 
 Bump it in the change that should be released: PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.0.0`). A push to `main` whose version is already released builds nothing. Android's `versionCode` stays the CI run number, so every APK installs over the one before.
 

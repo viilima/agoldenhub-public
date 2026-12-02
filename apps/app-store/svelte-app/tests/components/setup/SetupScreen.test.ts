@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import SetupScreen from '#lib/components/setup/SetupScreen.svelte';
-import { texts } from '#lib/components/setup/texts.js';
+import { SetupScreen, setupTexts as texts } from '@agoldenhub/page-parts';
 import { Walkthrough } from '#lib/components/setup/walkthrough.svelte.js';
 import { hub } from '#lib/state/index.js';
 import { hubInfo } from '../../fixtures.js';
