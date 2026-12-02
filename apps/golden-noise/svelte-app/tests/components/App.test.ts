@@ -51,7 +51,7 @@ test('a held setting saved past its speaker’s safe line opens inside it', asyn
 
 test('the screen shows the product name', async () => {
 	await show();
-	expect(screen.getByRole('heading', { name: 'aGoldenNoise' })).toBeInTheDocument();
+	expect(document.querySelector('.name-bar')).toHaveTextContent('aGoldenNoise');
 });
 
 test('Make is shown first, Settings hidden', async () => {

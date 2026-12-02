@@ -16,7 +16,7 @@
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { holdToSpeakers } from '#lib/components/sound/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
-	import { check, UpdateLine, updateTexts } from '#lib/components/updates/index.js';
+	import { check, UpdateLine, updateTexts, VersionFooter } from '#lib/components/updates/index.js';
 	import { installHostApi } from '#lib/host.js';
 	import {
 		heardParams,
@@ -91,6 +91,7 @@
 	/>
 	<MakeTab />
 	<SettingsTab />
+	<VersionFooter />
 </main>
 <HubBar />
 <Toast message={toast.message} shown={toast.shown} />
