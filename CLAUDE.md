@@ -67,7 +67,8 @@ apps/golden-specs: aGoldenSpecs, its page and three platforms (the same layout a
 - [apps/golden-specs/svelte-app/README.md](apps/golden-specs/svelte-app/README.md): the specs page (`@agoldenhub/golden-specs-svelte-app`).
 - [apps/golden-specs/svelte-app/docs/host-bridge.md](apps/golden-specs/svelte-app/docs/host-bridge.md): every call between the specs page and its hosts (the `scan` report, saving, the save folder, Claude, updates), and the `window.*` functions they call.
 - [apps/golden-specs/windows/README.md](apps/golden-specs/windows/README.md) and [apps/golden-specs/linux-appimage/README.md](apps/golden-specs/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-specs-windows`, `@agoldenhub/golden-specs-linux-appimage`).
-- [apps/golden-specs/android/README.md](apps/golden-specs/android/README.md): the Android app (`@agoldenhub/golden-specs-android`).
+- [apps/golden-specs/android/README.md](apps/golden-specs/android/README.md): the Android app (`@agoldenhub/golden-specs-android`): what must stay the same for existing installs, build, source files.
+- [apps/golden-specs/android/docs/architecture.md](apps/golden-specs/android/docs/architecture.md): loading the page, the bridges and every call, the collector and root readings, the save folder, stored preferences, permissions.
 
 packages
 
