@@ -17,7 +17,8 @@
 </div>
 
 <style>
-	.card {
+	/* :where, so a caller's own class (AppCard's layouts) wins whatever the order of the style sheets */
+	:where(.card) {
 		background: var(--card);
 		border: 1px solid var(--line);
 		border-radius: 16px;

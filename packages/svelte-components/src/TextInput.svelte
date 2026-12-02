@@ -17,7 +17,7 @@
 		padding: 9px 12px;
 		border: 1px solid var(--field-line);
 		border-radius: 11px;
-		background: var(--card2);
+		background: var(--field-bg);
 		color: var(--text);
 		font: inherit;
 	}
