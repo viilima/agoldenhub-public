@@ -45,7 +45,7 @@ The folders are layers, bottom to top: **base → platform → core → actions 
 
 ## IPC and security
 
-The page is untrusted input. Its window ([shell/window.ts](../src/shell/window.ts)) runs with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, and only [preload.cjs](../preload.cjs) exposes anything.
+The page is untrusted input. Its window ([shell/window.ts](../src/shell/window.ts), made by the kit's `secureWindow()` in [desktop-kit shell/window.ts](../../desktop-kit/src/shell/window.ts), which sets every guard below except the IPC ones) runs with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, and only [preload.cjs](../preload.cjs) exposes anything.
 
 - **Navigation**: `will-navigate`, `will-frame-navigate` (any frame) and `will-redirect` are blocked unless they stay inside the built page's own folder (`isInternalNavigation(url, UI_URL)`: no other `file://` path, no web page); `window.open` is always denied, and http(s) URLs go to the system browser instead.
 - **Permissions**: every browser permission request and check (camera, location, notifications…) is refused; the page uses none.

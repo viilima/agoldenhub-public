@@ -14,3 +14,4 @@ export {
 	type Extension
 } from './tray.js';
 export { trayIcon } from './tray-icon.js';
+export { secureWindow, type SecureWindowOptions } from './window.js';
