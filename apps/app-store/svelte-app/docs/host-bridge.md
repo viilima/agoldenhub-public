@@ -51,7 +51,7 @@ A call a host doesn't have rejects (desktop: `{ error: 'Not found' }`; Android: 
 | `{ __x: 'danger', v: 'info' }`                                   | what the Danger zone can do                                                  | `{ ok, can: { reset, uninstall, uninstallAll }, exe, data }` |
 | `{ __x: 'danger', v: 'reset' \| 'uninstall' \| 'uninstallAll' }` | asks in a native dialog, then does it and quits                              | `{ ok, cancelled?, note? }`                                  |
 
-Used by [TrayRows.svelte](../src/lib/components/TrayRows.svelte) and [danger/bridge.ts](../src/lib/components/danger/bridge.ts). On Android, `danger/bridge.ts` uses `AGDanger` instead (`info()` answers `{ android: true, can: { reset, uninstall, uninstallAll: false } }`). Both hosts ask once more in a native dialog: the page's 3 presses alone can't reset or uninstall.
+Used by `TrayRows` and the danger zone's bridge ([@agoldenhub/page-parts](../../../../packages/page-parts/README.md)). On Android, the danger zone uses `AGDanger` instead (`info()` answers `{ android: true, can: { reset, uninstall, uninstallAll: false } }`). Both hosts ask once more in a native dialog: the page's 3 presses alone can't reset or uninstall.
 
 ## Page → host functions (set by the page, called by the host)
 

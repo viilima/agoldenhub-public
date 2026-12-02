@@ -43,20 +43,18 @@ Read the two package docs once at the start; they are short and they are the cat
 
 ## What exists today
 
-Packages (use directly): everything exported by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
+Packages (use directly): everything exported by [@agoldenhub/page-parts](../../../../packages/page-parts/README.md) (DangerZone, TrayRows, the Start setup), by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
 
 Inside the hub's page, generic in nature and therefore the first candidates to **move** when a second app needs them (check each is still there, and still app-free, before relying on this list):
 
-| In `apps/app-store/svelte-app/src/lib/`                        | What it is                                                                      | Hub-specific parts to leave behind or pass in           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `storage.ts`                                                   | `localStorage` wrappers that never throw (`read`, `write`, `readJson`…)         | none                                                    |
-| `state/theme.svelte.ts`, the theme half of `boot.ts`           | the Dark / Light / AMOLED choice, `data-agtheme`, the phone's bar colours       | none (the storage key is the same in every aGolden app) |
-| `state/textsize.svelte.ts`                                     | page zoom in steps, Ctrl + / − / 0                                              | none                                                    |
-| `components/setup/` (`walkthrough`, `firstRun`, `SetupScreen`) | the first-run "Start setup" walkthrough                                         | the steps and words are data: each app passes its own   |
-| `components/danger/`, `DangerZone.svelte`                      | Settings → Danger zone, with the press-three-times buttons                      | the words naming the app                                |
-| `components/hub/bridge.ts`                                     | one `call(name, args)` over the two host transports                             | the names `HUBW` / `HUBA` and the error text            |
-| `components/Dialog.svelte`, `NameBar.svelte`                   | the page's own dialogs, the bar with the app's name                             | the app's name and buttons                              |
-| `styles/hub.css`                                               | page-wide helpers (`[hidden]`, `.muted`, `.small`, `.bad`, the slim scrollbars) | anything that names a hub element                       |
+| In `apps/app-store/svelte-app/src/lib/`              | What it is                                                                      | Hub-specific parts to leave behind or pass in           |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `storage.ts`                                         | `localStorage` wrappers that never throw (`read`, `write`, `readJson`…)         | none                                                    |
+| `state/theme.svelte.ts`, the theme half of `boot.ts` | the Dark / Light / AMOLED choice, `data-agtheme`, the phone's bar colours       | none (the storage key is the same in every aGolden app) |
+| `state/textsize.svelte.ts`                           | page zoom in steps, Ctrl + / − / 0                                              | none                                                    |
+| `components/hub/bridge.ts`                           | one `call(name, args)` over the two host transports                             | the names `HUBW` / `HUBA` and the error text            |
+| `components/Dialog.svelte`, `NameBar.svelte`         | the page's own dialogs, the bar with the app's name                             | the app's name and buttons                              |
+| `styles/hub.css`                                     | page-wide helpers (`[hidden]`, `.muted`, `.small`, `.bad`, the slim scrollbars) | anything that names a hub element                       |
 
 In an existing aGolden app's one-file page these same pieces are the blocks whose ids start with `ag-` (`ag-setup`, `ag-danger-js`, `ag-updcard`, `ag-hubbar`, `ag-std`…): an older, hand-copied edition of what the hub now has in Svelte. Never port an `ag-` block. Use the Svelte edition, moving it into a package first.
 

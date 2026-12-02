@@ -2,10 +2,10 @@
 	import { Card } from '@agoldenhub/svelte-components';
 	import { tabs } from '#lib/state/index.js';
 	import ClaudeCard from './ClaudeCard.svelte';
-	import DangerZone from './DangerZone.svelte';
+	import { DangerZone, SetupCard } from '@agoldenhub/page-parts';
+	import { canOpen, walkthrough } from '#lib/components/setup/index.js';
 	import DisplayCard from './DisplayCard.svelte';
 	import GeneralSettings from './GeneralSettings.svelte';
-	import SetupCard from './SetupCard.svelte';
 	import UpdatesCard from './UpdatesCard.svelte';
 </script>
 
@@ -18,5 +18,5 @@
 	</Card>
 	<ClaudeCard />
 	<DisplayCard />
-	<SetupCard />
+	<SetupCard {walkthrough} {canOpen} />
 </div>

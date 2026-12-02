@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { dangerTexts } from '#lib/components/danger/texts.js';
+import { dangerTexts } from '../../src/danger/texts.js';
 
 test('English and French have the same words', () => {
 	expect(Object.keys(dangerTexts(true)).sort()).toEqual(Object.keys(dangerTexts(false)).sort());

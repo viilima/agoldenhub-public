@@ -1,4 +1,4 @@
-import { isFrench } from '#lib/state/index.js';
+import { isFrench } from '@agoldenhub/page';
 
 /** the words of the start setup and of its Settings card */
 export const texts = isFrench

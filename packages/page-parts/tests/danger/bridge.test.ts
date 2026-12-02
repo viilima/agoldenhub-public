@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { findDangerBridge } from '#lib/components/danger/bridge.js';
+import { findDangerBridge } from '../../src/danger/bridge.js';
 
 const host = (parts: Partial<Window>): Window => parts as Window;
 

@@ -1,6 +1,15 @@
 import { isRecord } from '@agoldenhub/types';
 
 export type DangerAction = 'reset' | 'uninstall' | 'uninstallAll';
+
+declare global {
+	interface Window {
+		/** Windows / Linux app (its preload): the tray / window options and the Danger zone, one channel */
+		trayOpt?: (value?: Record<string, unknown>) => Promise<unknown>;
+		/** Android app (Danger.java): both answer right away, in JSON */
+		AGDanger?: { info(): string; run(action: DangerAction): string };
+	}
+}
 export interface DangerInfo {
 	android?: boolean;
 	can?: Partial<Record<DangerAction, boolean>>;
@@ -41,7 +50,7 @@ function parseResult(raw: unknown): DangerResult {
 }
 
 /**
- * Who does the work: the Android app (AGDanger, Danger.java) or the Windows / Linux app (trayOpt, packages/desktop/src/shell/danger.ts).
+ * Who does the work: the Android app (AGDanger, Danger.java) or the Windows / Linux app (trayOpt, packages/electron/src/danger.ts).
  * Either one asks once more in its own pop-up before it does anything.
  *
  * @param host the window

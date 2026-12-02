@@ -43,12 +43,11 @@ Components read `hub`; the functions in [components/hub/](../src/lib/components/
 
 Runes modules that belong to one feature live next to it, not in `state/`:
 
-| Module                                                                           | What                                                                      | Persisted       |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------- |
-| [danger/danger.svelte.ts](../src/lib/components/danger/danger.svelte.ts)         | `DangerCard`: the Danger zone's offered actions and their 3-press buttons | none            |
-| [setup/walkthrough.svelte.ts](../src/lib/components/setup/walkthrough.svelte.ts) | the start setup: open or not, current step                                | `ag-setup-done` |
-| [setup/firstRun.svelte.ts](../src/lib/components/setup/firstRun.svelte.ts)       | opens the start setup once per device                                     | none            |
-| [claude/key.svelte.ts](../src/lib/claude/key.svelte.ts)                          | the user's Claude API key                                                 | `agc.key`       |
+| Module                                                                           | What                                                                                                                                                               | Persisted       |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| [setup/walkthrough.svelte.ts](../src/lib/components/setup/walkthrough.svelte.ts) | the start setup: open or not, current step (the shared `Walkthrough` of [@agoldenhub/page-parts](../../../../packages/page-parts/README.md), with the hub's steps) | `ag-setup-done` |
+| [setup/firstRun.svelte.ts](../src/lib/components/setup/firstRun.svelte.ts)       | opens the start setup once per device                                                                                                                              | none            |
+| [claude/key.svelte.ts](../src/lib/claude/key.svelte.ts)                          | the user's Claude API key                                                                                                                                          | `agc.key`       |
 
 Other `localStorage` keys: `hub.last` (last `status` answer) and `hub.lastAll` (the "Update all" summary shown after the hub restarts itself). Always go through [storage.ts](../src/lib/storage.ts): storage can be missing or full, and its helpers never throw.
 

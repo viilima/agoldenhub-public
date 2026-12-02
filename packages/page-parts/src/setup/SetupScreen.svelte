@@ -1,4 +1,4 @@
-<!-- the start setup's full screen (shown by Hub.svelte while walkthrough.svelte.js says it is open): the welcome, one
+<!-- the start setup's full screen (shown by the app's root while its walkthrough is open): the welcome, one
      group of settings per step, then "All set" -->
 <script lang="ts">
 	import { Card } from '@agoldenhub/svelte-components';
@@ -102,8 +102,13 @@
 </div>
 
 <style>
+	/* the first-open veil: until the start setup is up, the app's screen stays hidden (veilFirstOpen() at boot sets the
+	   class, the setup lifts it). Global, and in the page's CSS from the first paint since the root imports this. */
+	:global(html.agsu-wait body > *:not(#ag-setup-o)) {
+		visibility: hidden !important;
+	}
 	#ag-setup-o {
-		/* the first-open veil (lib/styles/base.css) hides everything else in the page */
+		/* the veil hides everything else in the page */
 		visibility: visible;
 		position: fixed;
 		inset: 0;

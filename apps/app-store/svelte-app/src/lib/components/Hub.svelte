@@ -16,7 +16,7 @@
 	import Dialog from './Dialog.svelte';
 	import NameBar from './NameBar.svelte';
 	import SettingsTab from './SettingsTab.svelte';
-	import SetupScreen from './setup/SetupScreen.svelte';
+	import { SetupScreen } from '@agoldenhub/page-parts';
 	import Tabs from './Tabs.svelte';
 	import Toast from './Toast.svelte';
 

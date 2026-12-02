@@ -46,7 +46,8 @@ apps/golden-timer: aGoldenTimer, its page and three platforms (the same layout a
 - [apps/golden-timer/svelte-app/README.md](apps/golden-timer/svelte-app/README.md): the timer's page (`@agoldenhub/golden-timer-svelte-app`).
 - [apps/golden-timer/desktop/README.md](apps/golden-timer/desktop/README.md): aGoldenTimer's main process and preload (`@agoldenhub/golden-timer-desktop`): start-up, data on disk, bringing over data from versions before 1.4.
 - [apps/golden-timer/windows/README.md](apps/golden-timer/windows/README.md) and [apps/golden-timer/linux-appimage/README.md](apps/golden-timer/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`).
-- [apps/golden-timer/android/README.md](apps/golden-timer/android/README.md): the Android shell (`@agoldenhub/golden-timer-android`).
+- [apps/golden-timer/android/README.md](apps/golden-timer/android/README.md): the Android app (`@agoldenhub/golden-timer-android`): what must stay the same for existing installs, build, source files.
+- [apps/golden-timer/android/docs/architecture.md](apps/golden-timer/android/docs/architecture.md): loading the page, the bridges and every call, ringing while closed, stored preferences, notification channels, permissions.
 
 packages
 
@@ -55,6 +56,7 @@ packages
 - [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, the CI release workflow.
 - [packages/page/README.md](packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
 - [packages/electron/README.md](packages/electron/README.md): what `@agoldenhub/electron` holds (the main-process code every desktop app shares: trust checks, file helpers, one copy, the app's own file, window hardening, the data folder, serving the page), what belongs in it.
+- [packages/page-parts/README.md](packages/page-parts/README.md): what `@agoldenhub/page-parts` holds (screen parts every page shows that talk to the host: the danger zone, the tray switches, the start setup), what belongs in it.
 - [packages/types/README.md](packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
 - [packages/svelte-components/README.md](packages/svelte-components/README.md): using the component library, what belongs in it, commands.
 - [packages/svelte-components/docs/components.md](packages/svelte-components/docs/components.md): each component's props and snippets, the theme CSS variables.
@@ -90,7 +92,7 @@ npx turbo run lint --filter='./packages/*'             # by folder
 npx turbo run build --filter=@agoldenhub/types...      # types and everything that depends on it
 ```
 
-`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-desktop`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/types`, `@agoldenhub/electron`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
+`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-desktop`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/types`, `@agoldenhub/electron`, `@agoldenhub/svelte-components`, `@agoldenhub/page`, `@agoldenhub/page-parts`.
 
 ## Running turbo as an agent
 
@@ -124,6 +126,7 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 | A generic type (no app names or rules) with its guards/helpers, no DOM/Node                 | `packages/types/src/<file>.ts`, exported from its `index.ts` ([README](packages/types/README.md))                                                             |
 | An aGoldenHub type the page and the desktop both need                                       | `apps/app-store/svelte-app/src/lib/contract/` (desktop imports it type-only: [contract.md](apps/app-store/svelte-app/docs/contract.md))                       |
 | Page code every aGolden page needs, with the DOM but no markup (storage, host calls, theme) | `packages/page/src/<file>.ts`, exported from its `index.ts` ([README](packages/page/README.md))                                                               |
+| A screen part every page shows, with state or host calls (no app names)                     | `packages/page-parts/src/`, exported from its `index.ts` ([README](packages/page-parts/README.md))                                                            |
 | A generic UI component (no app data, no host calls)                                         | `packages/svelte-components/src/<Name>.svelte`, exported from its `index.ts` ([components.md](packages/svelte-components/docs/components.md))                 |
 | A page feature, screen part or page state                                                   | `apps/app-store/svelte-app/src/lib/components/<feature>/` or `apps/app-store/svelte-app/src/lib/state/` ([state.md](apps/app-store/svelte-app/docs/state.md)) |
 | Something the page asks the machine to do                                                   | a call: [host-bridge.md → Adding a call](apps/app-store/svelte-app/docs/host-bridge.md#adding-a-call)                                                         |

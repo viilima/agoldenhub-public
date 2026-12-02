@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { asString, isRecord, prop } from '@agoldenhub/types';
 
-	// What the desktop app (packages/desktop/src/shell/tray.ts) keeps in tray.json, shared by every copy of these rows on the page.
+	// What the desktop app (attachTray in packages/electron/src/tray.ts) keeps in tray.json, shared by every copy of these rows on the page.
 	const tray = $state({ min: false, close: false, ask: false });
 	type TrayKey = keyof typeof tray;
 
@@ -16,7 +16,7 @@
 	let appDir = $state('');
 	let asked = false;
 
-	/** only the desktop app has trayOpt (packages/desktop/preload.cjs) */
+	/** only the desktop app has trayOpt (its preload) */
 	const available = (): boolean => typeof window.trayOpt === 'function';
 
 	async function read(): Promise<void> {
@@ -34,9 +34,11 @@
 </script>
 
 <script lang="ts">
-	import { load } from '#lib/components/hub/index.js';
 	import { onMount } from 'svelte';
 	import { Button, SettingRow, Switch } from '@agoldenhub/svelte-components';
+
+	/** `onchange`: after a switch changed (the hub reads its status again) */
+	let { onchange }: { onchange?: () => void } = $props();
 
 	onMount(read);
 
@@ -59,11 +61,11 @@
 		try {
 			takeTray(await window.trayOpt?.({ [key]: on }));
 		} catch {}
-		void load(false);
+		onchange?.();
 	}
 </script>
 
-<!-- the rows only the desktop app has: its window and tray (packages/desktop/src/shell/tray.ts keeps them) -->
+<!-- the rows only the desktop app has: its window and tray (attachTray, @agoldenhub/electron, keeps them) -->
 {#if available()}
 	{#each ROWS as [key, title, hint] (key)}
 		<SettingRow line {title} {hint}>

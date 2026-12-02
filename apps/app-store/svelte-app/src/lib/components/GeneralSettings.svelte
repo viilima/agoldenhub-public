@@ -1,8 +1,12 @@
 <script lang="ts">
-	import { SettingsRows } from '#lib/components/hub/index.js';
-	import TrayRows from './TrayRows.svelte';
+	import { TrayRows } from '@agoldenhub/page-parts';
+	import { load, SettingsRows } from '#lib/components/hub/index.js';
 </script>
 
 <!-- the app's own settings rows, then what the desktop app adds under them -->
 <SettingsRows />
-<TrayRows />
+<TrayRows
+	onchange={() => {
+		void load(false);
+	}}
+/>

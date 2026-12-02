@@ -1,9 +1,18 @@
 <!-- Settings → Start setup, after the Display card; it also opens the start setup by itself the first time -->
 <script lang="ts">
-	import { firstRun, texts, walkthrough } from '#lib/components/setup/index.js';
+	import { untrack } from 'svelte';
 	import { Button, Card } from '@agoldenhub/svelte-components';
+	import { firstRun } from './firstRun.svelte.js';
+	import { texts } from './texts.js';
+	import type { Walkthrough } from './walkthrough.svelte.js';
 
-	firstRun();
+	/** `canOpen`: the first time, the setup opens once this says every screen can show (firstRun) */
+	let { walkthrough, canOpen }: { walkthrough: Walkthrough; canOpen?: () => boolean } = $props();
+
+	// once, as the card is set up: the walkthrough and canOpen it was given
+	untrack(() => {
+		firstRun(walkthrough, canOpen);
+	});
 </script>
 
 <!-- put away while the setup is up: it is not one of its screens -->
