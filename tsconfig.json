@@ -1,9 +1,0 @@
-{
-	"extends": "@agoldenhub/tsconfig/node.json",
-	"compilerOptions": {
-		"allowJs": true,
-		"checkJs": true,
-		"noEmit": true
-	},
-	"include": ["*.mjs", "turbo/generators/*.ts", "apps/app-store/svelte-app/vite.config.mjs"]
-}

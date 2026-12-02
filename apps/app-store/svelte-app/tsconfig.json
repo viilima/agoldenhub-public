@@ -1,5 +1,0 @@
-{
-	"extends": ["$app/tsconfig", "@agoldenhub/tsconfig/base.json"],
-	"include": ["src", "tests"],
-	"exclude": ["tests/e2e"]
-}
