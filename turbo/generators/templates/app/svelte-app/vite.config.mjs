@@ -1,0 +1,18 @@
+// SvelteKit builds the page that all three shells load from disk: Electron (../windows and ../linux-appimage copy it
+// into page/, loadFile) and the Android WebView (../android reads build/ as its assets, file:///android_asset/index.html).
+// So: no server, hash routing, and everything inlined into one index.html. Output: build/.
+import adapter from '@sveltejs/adapter-static';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+	plugins: [
+		sveltekit({
+			adapter: adapter({ pages: 'build', assets: 'build' }),
+			router: { type: 'hash' },
+			output: { bundleStrategy: 'inline' }
+		})
+	],
+	// the one-file page has no place for separate assets: every imported image becomes a data: URI in it
+	build: { assetsInlineLimit: Number.MAX_SAFE_INTEGER }
+});

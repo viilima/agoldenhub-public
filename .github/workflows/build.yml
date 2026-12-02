@@ -15,10 +15,55 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      # the one version (semver, the same in every app's package.json); a release only when its tag is new
+      - name: Version
+        id: version
+        run: |
+          V=$(node version.mjs)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" > /dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::v$V is already released: bump version (node version.mjs lists where) to release again."
+          else echo "release=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm clean-install --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Check formatting
+        run: npm run check-format
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Test
+        run: npm run test:workspaces
+      # the built page in the runner's Chrome and Firefox (WebdriverIO downloads the drivers)
+      - name: End-to-end tests
+        run: npm run e2e
+
   build:
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      # the page (SvelteKit, apps/app-store/svelte-app -> apps/app-store/svelte-app/build/index.html) comes first: the APK and the .exe both ship it
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the page
+        run: |
+          # asserting our package-lock is generated and working.
+          npm clean-install --no-audit --no-fund
+          npx turbo run build
 
       - uses: actions/setup-java@v4
         with:
@@ -46,27 +91,20 @@ jobs:
           fi
           echo "KS_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Build aGoldenHub.apk
-        working-directory: android
         env:
           UPDATE_TOKEN: ''
-        run: gradle :app:assembleRelease --no-daemon
-      - run: cp android/app/build/outputs/apk/release/app-release.apk aGoldenHub.apk
+        run: npm run apk
+      - run: cp apps/app-store/android/app/build/outputs/apk/release/app-release.apk aGoldenHub.apk
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       - name: Build aGoldenHub.exe
-        working-directory: desktop
         env:
           UPDATE_TOKEN: ''
         run: |
-          rm -rf web && mkdir web && cp ../ui/index.html web/index.html
-          node -e "require('fs').writeFileSync('update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
-          npm pkg set version="1.${{ github.run_number }}.0"
+          node -e "require('fs').writeFileSync('apps/app-store/windows/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
           npm install --no-audit --no-fund
-          if [ -f helper/AgHelper.cs ]; then node helper/build.js; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
+          if [ -f apps/app-store/windows/helper/AgHelper.cs ]; then npm run helper -w @agoldenhub/app-store-windows; fi      # the helper program, built here from its source with the C# compiler that comes with Windows
           npm run dist
-          cp dist/aGoldenHub.exe ../aGoldenHub.exe
+          cp apps/app-store/windows/dist/aGoldenHub.exe aGoldenHub.exe
 
       - name: Release page (what changed, SHA-256, VirusTotal, attestation)
         env:
@@ -74,7 +112,7 @@ jobs:
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
           set +e
-          R="${{ github.repository }}"; NEW="v1.${{ github.run_number }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
+          R="${{ github.repository }}"; NEW="v${{ needs.check.outputs.version }}"; RUN="${{ github.server_url }}/$R/actions/runs/${{ github.run_id }}"
           PREV=$(gh release list -R "$R" -L 1 --exclude-drafts --json tagName -q '.[0].tagName' 2>/dev/null)
           VT=""
           if [ -n "$VT_KEY" ]; then
@@ -137,8 +175,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.${{ github.run_number }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
-            --title "aGoldenHub 1.${{ github.run_number }}" --latest --notes-file release-body.md
+          gh release create "v${{ needs.check.outputs.version }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
+            --title "aGoldenHub ${{ needs.check.outputs.version }}" --latest --notes-file release-body.md
       - name: Keep only the 3 newest versions
         if: success()
         env:
@@ -150,24 +188,21 @@ jobs:
           done
 
   linux:
-    needs: build
+    needs: [check, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: '22'
       - name: Build aGoldenHub.AppImage
-        working-directory: desktop
         env:
           UPDATE_TOKEN: ''
         run: |
-          rm -rf web && mkdir web && cp ../ui/index.html web/index.html
-          node -e "require('fs').writeFileSync('update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
-          npm pkg set version="1.${{ github.run_number }}.0"
+          node -e "require('fs').writeFileSync('apps/app-store/linux-appimage/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
           npm install --no-audit --no-fund
           npm run dist:linux
-          cp dist/aGoldenHub.AppImage ../aGoldenHub.AppImage
+          cp apps/app-store/linux-appimage/dist/aGoldenHub.AppImage aGoldenHub.AppImage
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: aGoldenHub.AppImage
@@ -176,7 +211,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VT_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
         run: |
-          R="${{ github.repository }}"; TAG="v1.${{ github.run_number }}"
+          R="${{ github.repository }}"; TAG="v${{ needs.check.outputs.version }}"
           gh release upload "$TAG" aGoldenHub.AppImage -R "$R"
           set +e
           SUM=$(sha256sum aGoldenHub.AppImage | cut -d' ' -f1); VTOK=""

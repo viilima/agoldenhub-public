@@ -1,0 +1,12 @@
+{
+	"name": "@agoldenhub/{{ name }}-android",
+	"private": true,
+	"description": "{{ title }} for Android: a WebView showing the svelte-app build (app/build.gradle reads ../../svelte-app/build as its assets)",
+	"scripts": {
+		"apk": "gradle :app:assembleRelease --no-daemon",
+		"deps": "gradle :app:dependencies --no-daemon --quiet"
+	},
+	"devDependencies": {
+		"@agoldenhub/{{ name }}-svelte-app": "*"
+	}
+}

@@ -3,20 +3,20 @@ description: Tell us what went wrong in aGoldenHub
 body:
   - type: markdown
     attributes:
-      value: "Please keep personal details out (names, email addresses, file paths with your user name). This page is public."
+      value: 'Please keep personal details out (names, email addresses, file paths with your user name). This page is public.'
   - type: input
     id: version
     attributes:
       label: Version
       description: Shown at the top of the app, next to its name.
-      placeholder: "1.1"
+      placeholder: '1.1'
     validations:
       required: true
   - type: dropdown
     id: where
     attributes:
       label: Where
-      options: [Windows, Android]
+      options: [Windows, Android, Linux-Appimage]
     validations:
       required: true
   - type: textarea
