@@ -14,7 +14,7 @@ aGoldenNoise's screen: a SvelteKit (Svelte 5) page built into one self-contained
 | `npm run lint -w @agoldenhub/golden-noise-svelte-app`              | ESLint                                                         |
 | `npm run test -w @agoldenhub/golden-noise-svelte-app`              | Vitest + Testing Library in jsdom; tests in `tests/`, mirrored |
 
-In a plain browser the page works except what needs a host: Listen plays, but Create the file is off (with a sentence saying why), there is no Updates card, and the Claude key stays in `agn.s`.
+In a plain browser the page works except what needs a host: Listen plays, but Create the file is off (with a sentence saying why), there is no Updates card, and the Claude key stays in `agn.s` (the speaker lookup then sends its request to Claude from the page itself, not through `httpPost`).
 
 ## Layout
 
