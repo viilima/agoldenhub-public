@@ -40,14 +40,14 @@ Status: done (keep this note until the branch is merged) · Working tree: clean
 - [x] page: hostKeyStore + hostTransport moved from aGoldenNoise (9a03786)
 - [x] page-parts: SelfUpdates, UpdateLine, UpdatesSettings moved from aGoldenNoise (8418501)
 - [x] android-kit: Danger, Updates, Vault, Net, Page shared by noise, specs, timer (4b86101)
-- Debt from this app (copies kept, both paths): ~~desktop `shell/window.ts` + `shell/start.ts` ≈ aGoldenNoise's~~ (done on shared/desktop-kit: the kit's `startApp`); ~~`core/savedir.ts` countFiles ≈ desktop-kit `shell/danger-home.ts` walk~~ (done: the kit's `countFiles`); page `state/host.svelte.ts` ≈ aGoldenNoise's; Android Danger/Updates/Vault/Net.java ≈ aGoldenNoise's (Gradle library module possible: toolchain exists, ask the user)
-- Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), ~~`@agoldenhub/electron` vs `desktop-kit`~~ (done on shared/desktop-kit: electron removed), aGoldenNoise's own hub bar vs page-parts', ~~Android classes copied per app~~ (done: android-kit)
 
-## Open questions for the user
+## Resolved after the hand-over (user: fix all)
 
-- aGoldenHub's uninstall reads `<appData>/<App>/savedir.json`, but apps that moved to ~/aGolden keep it in `~/aGolden/<App>/Settings/`: fix the hub (packages/desktop/src/actions/calls.ts:194)? Changes the shipped hub.
-- `.config/git-hooks/pre-commit` is not executable here, so the hook never runs (checks run by hand).
-- Maybe later: desktop `core/savedir.ts` + `core/files.ts` are app-free, candidates for desktop-kit when a second app saves files.
+- Hub Files button reads ~/aGolden/<App>/Settings/savedir.json first (003f989)
+- Shared: android-kit (Danger, Updates, Vault, Net, Page); electron folded into desktop-kit (startApp, countFiles, servePage); Danger zone, Start setup, tray switches, hub bar once in page-parts; page's Danger bridge kept, page-parts re-exports it; page's setup-wait and RollingBar removed
+- Released behaviours fixed: Minimal picture maker lines, summary file name, Open the text after a summary; aGoldenNoise lookup works in a plain browser
+- Pre-commit hook executable (9ad11de); the two workflows formatted; unused agoldenspecs worktree and branch removed
+- Known: the hub's Android app doesn't build with the pinned toolchain (AGP 9.5.3 needs Gradle 9.6); aGoldenNoise's heavier tests can time out when the hook runs every workspace at once (pass alone)
 
 ## Not verified / known gaps
 
