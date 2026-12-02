@@ -3,15 +3,14 @@ import { refreshPage, saveNow, ulog } from '../core/index.js';
 import {
 	errorMessage,
 	ICON,
-	isInternalNavigation,
-	isWebUrl,
 	PRELOAD,
 	START_HIDDEN,
 	state,
 	UI_INDEX,
 	UI_URL
 } from '../base/index.js';
-import { BrowserWindow, shell } from 'electron';
+import { BrowserWindow } from 'electron';
+import { guardWindow } from '@agoldenhub/electron';
 import { attach as trayAttach, close as trayWantsClose, okToQuit } from './tray.js';
 function agShow(w: BrowserWindow): void {
 	const max = w.isMaximized();
@@ -43,31 +42,8 @@ function createWindow(): void {
 		}
 	});
 	state.win = win;
-	win.webContents.setWindowOpenHandler(({ url }) => {
-		if (isWebUrl(url))
-			shell.openExternal(url).catch((e: unknown) => {
-				ulog(`open ${url}: ${errorMessage(e)}`);
-			});
-		return { action: 'deny' };
-	});
-	// the page may only go to its own files: in the window, in any frame inside it, and through a redirect
-	const stay = (e: { preventDefault: () => void }, url: string): void => {
-		if (!isInternalNavigation(url, UI_URL)) e.preventDefault();
-	};
-	win.webContents.on('will-navigate', (e, url) => {
-		stay(e, url);
-	});
-	win.webContents.on('will-frame-navigate', (e) => {
-		stay(e, e.url);
-	});
-	win.webContents.on('will-redirect', (e, url) => {
-		stay(e, url);
-	});
-	// the page asks for nothing the browser could grant (camera, location, notifications…): every ask is refused
-	win.webContents.session.setPermissionRequestHandler((_wc, _perm, answer) => {
-		answer(false);
-	});
-	win.webContents.session.setPermissionCheckHandler(() => false);
+	// the page goes nowhere but its own files, opens no window, gets no browser permission; web links open outside
+	guardWindow(win, UI_URL, ulog);
 	win.loadFile(UI_INDEX).catch((e: unknown) => {
 		ulog(`the page didn't load: ${errorMessage(e)}`);
 	});

@@ -1,0 +1,42 @@
+# @agoldenhub/golden-timer-desktop (apps/golden-timer/desktop)
+
+aGoldenTimer's Electron main process and preload, which its [Windows](../windows/README.md) and [Linux](../linux-appimage/README.md) apps run: their `main.ts` calls `clean()`, then `start()`. The generic parts (one copy at a time, the data folder, serving the page, window hardening) come from [@agoldenhub/electron](../../../packages/electron/README.md); this package holds what only aGoldenTimer does.
+
+| File                               | What                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/start.ts](src/start.ts)       | start-up (below), the window                                                                                                              |
+| [src/old-data.ts](src/old-data.ts) | bringing over what versions before 1.4 kept, and the page's address                                                                       |
+| [preload.cjs](preload.cjs)         | Linux: fills the page's storage from the old version's file before the page starts. CommonJS (sandboxed preload), type-checked from JSDoc |
+
+## Start-up
+
+1. `useHome('aGoldenTimer')`: data in `~/aGolden/aGoldenTimer/Settings` (where 1.3 kept it; Electron's default folder is moved there once).
+2. `claim()`: one copy at a time. Then no spell-check download, Ctrl + / − / 0 to the page.
+3. Windows: the storage of a version before 1.4 (`%APPDATA%` or `%LOCALAPPDATA%\aGoldenTimer.exe\EBWebView`, or `aGoldenTimer.exe.WebView2` beside the `.exe`) is copied into `userData` once, when this version has none, with the address its keys belong to in `page-host.txt`.
+4. Once Electron is ready: the page (the shell's `page/`, the [svelte-app](../svelte-app/README.md) build) is served at `http://localhost:47813/` (or `page-host.txt`'s address) and opened there, because the saved `localStorage` belongs to that address. The window keeps running at full speed while hidden (`backgroundThrottling: false`) and may play sound without a click first.
+
+## Data on disk
+
+| Where                                                                                           | What                                                                                                  |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `~/aGolden/aGoldenTimer/Settings` (`userData`)                                                  | the page's `localStorage` (every `ff.*` key: [svelte-app](../svelte-app/README.md)), Chromium's files |
+| `userData/moved-from.txt`                                                                       | written after Electron's default folder was moved here                                                |
+| `userData/moved-from-old-timer.txt`                                                             | written after a version before 1.4's data was brought over: never again after that                    |
+| `userData/page-host.txt`                                                                        | the address the page is opened at, when not `localhost:47813`                                         |
+| Linux, read only: `~/.local/share/aGoldenTimer/localstorage/http_localhost_<port>.localstorage` | a version before 1.4's storage (SQLite), read from a copy                                             |
+
+## Between main and preload
+
+| Channel          | Kind | What                                                                                      |
+| ---------------- | ---- | ----------------------------------------------------------------------------------------- |
+| `timer-old`      | sync | Linux: `{ from, items }` of the old storage, or `null` (already done, none, or not Linux) |
+| `timer-old-done` | sync | the preload filled the page's storage from `from`: noted in `moved-from-old-timer.txt`    |
+
+Both answer only the page itself (`isTrustedSender`). The page calls nothing on the desktop yet; the first call adds `HUBW` here, as in the [hub](../../app-store/svelte-app/docs/host-bridge.md).
+
+| Command                                                                       | What                                                              |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `npx turbo run test typecheck lint --filter=@agoldenhub/golden-timer-desktop` | its tests, types and lint                                         |
+| `npx turbo run start --filter=@agoldenhub/golden-timer-linux-appimage`        | build all, open the app (uses your real `~/aGolden/aGoldenTimer`) |
+
+Generated, git-ignored: `out/`.

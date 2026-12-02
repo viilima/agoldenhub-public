@@ -1,9 +1,10 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
+import { errorCode } from '@agoldenhub/types';
 import {
 	cmdSafe,
-	errorCode,
 	exists,
 	fill,
 	isDir,
@@ -15,10 +16,9 @@ import {
 	run,
 	serial,
 	writeFileAtomic
-} from '../../src/base/index.js';
-import { tempDir } from '../support/fixtures.js';
+} from '../src/files.js';
 
-const dir = tempDir();
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agelectron-test-'));
 afterAll(() => {
 	fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -34,22 +34,6 @@ describe('fill', () => {
 	});
 	test('a place is one digit: {10} is left as it is', () => {
 		expect(fill('{10}', 'a')).toBe('{10}');
-	});
-});
-
-describe('errorCode', () => {
-	test('a system error gives its code', () => {
-		let caught: unknown;
-		try {
-			fs.readFileSync(path.join(dir, 'missing'));
-		} catch (e) {
-			caught = e;
-		}
-		expect(errorCode(caught)).toBe('ENOENT');
-	});
-	test("anything without a string code gives ''", () => {
-		for (const v of [null, undefined, 'ENOENT', 5, new Error('x'), { code: 5 }])
-			expect(errorCode(v)).toBe('');
 	});
 });
 

@@ -5,10 +5,11 @@
  *   - portable() / appimage() / file(): the setting only when it really is this app's own (checked), else ""
  *   - clean(): call before anything else (main.ts): keeps this app's own values here, and removes them from the
  *     environment, so nothing this app starts (Open, shell.openPath, spawn…) can inherit them
- * The other shared files (shell/danger.ts, platform/single.ts, shell/tray.ts) use it. */
+ * single.ts uses it, and so do the apps' own uninstall and tray code. */
 import path from 'node:path';
 import { app } from 'electron';
-import { isFile, isRecord, readJson } from '../base/index.js';
+import { isRecord } from '@agoldenhub/types';
+import { isFile, readJson } from './files.js';
 const KEYS = [
 	'PORTABLE_EXECUTABLE_FILE',
 	'PORTABLE_EXECUTABLE_DIR',

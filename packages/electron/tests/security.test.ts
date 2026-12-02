@@ -1,5 +1,5 @@
 import { assert, test } from 'vitest';
-import * as s from '../../src/base/security.js';
+import * as s from '../src/security.js';
 
 test('isWebUrl only lets http(s) through', () => {
 	assert.isTrue(s.isWebUrl('https://github.com/x'));
@@ -117,4 +117,23 @@ test('router: async answers are awaited, every kind of failure becomes a plain m
 	assert.deepStrictEqual(await route('rejects', {}), { error: 'nope' });
 	assert.deepStrictEqual(await route('throwsString', {}), { error: 'Something went wrong.' });
 	assert.deepStrictEqual(await route('emptyMessage', {}), { error: 'Something went wrong.' });
+});
+
+test('a page the app serves at its own http address stays on that address, in its folder', () => {
+	const page = 'http://localhost:47813/';
+	assert.isTrue(s.isInternalNavigation('http://localhost:47813/#timers', page));
+	assert.isTrue(s.isInternalNavigation('http://localhost:47813/index.html?lang=fr', page));
+	for (const url of [
+		'http://localhost:47814/',
+		'https://localhost:47813/',
+		'http://127.0.0.1:47813/',
+		'file:///index.html',
+		'http://evil.example/'
+	])
+		assert.strictEqual(s.isInternalNavigation(url, page), false, url);
+});
+
+test('only file: and http: pages have an inside', () => {
+	assert.strictEqual(s.isInternalNavigation('https://a.example/x', 'https://a.example/'), false);
+	assert.strictEqual(s.isInternalNavigation('data:text/html,hi', 'data:text/html,hi'), false);
 });

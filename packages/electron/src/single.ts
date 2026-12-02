@@ -1,4 +1,4 @@
-/* One copy at a time (same file in every Windows app that uses it).
+/* One copy at a time, for every aGolden desktop app.
  * The first copy takes Electron's lock and notes its process id. A second copy doesn't start: it shows a message
  * saying the app is already open, with a choice to force-close the other copy and open this one instead.
  * Use first in start():   if (!claim(app, "aGoldenHub")) return; */
@@ -6,10 +6,9 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 import { BrowserWindow, dialog, type App } from 'electron';
+import { errorCode, isRecord } from '@agoldenhub/types';
 import {
-	errorCode,
 	fill as tt,
-	isRecord,
 	readJson,
 	readJsonSync,
 	run,
@@ -17,7 +16,7 @@ import {
 	START_HIDDEN,
 	sys32,
 	writeFileAtomic
-} from '../base/index.js';
+} from './files.js';
 import { file as ownFile } from './self.js';
 
 function pidFile(app: App): string {
