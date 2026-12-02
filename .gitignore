@@ -10,3 +10,4 @@ coverage/
 
 # git worktrees (one per agent, see CLAUDE.md)
 .worktrees/
+*.jks
