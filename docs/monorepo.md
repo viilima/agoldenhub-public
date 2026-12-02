@@ -20,6 +20,10 @@ npm workspaces (`apps/*`, `packages/*`) with [Turborepo](https://turborepo.com) 
 | `@agoldenhub/golden-timer-windows`        | [apps/golden-timer/windows](../apps/golden-timer/windows/README.md)               | golden-timer-svelte-app, desktop (devDependencies)              | `out/` (`build`); `dist/aGoldenTimer.exe` (`dist`)      |
 | `@agoldenhub/golden-timer-linux-appimage` | [apps/golden-timer/linux-appimage](../apps/golden-timer/linux-appimage/README.md) | golden-timer-svelte-app, desktop (devDependencies)              | `out/` (`build`); `dist/aGoldenTimer.AppImage` (`dist`) |
 | `@agoldenhub/golden-timer-android`        | [apps/golden-timer/android](../apps/golden-timer/android/README.md)               | golden-timer-svelte-app (devDependency, for its build)          | the APK (`apk`)                                         |
+| `@agoldenhub/golden-noise-svelte-app`     | [apps/golden-noise/svelte-app](../apps/golden-noise/svelte-app/README.md)         | types, svelte-components, page                                  | `build/` (`build`)                                      |
+| `@agoldenhub/golden-noise-windows`        | [apps/golden-noise/windows](../apps/golden-noise/windows/README.md)               | golden-noise-svelte-app, desktop (devDependencies)              | `out/` (`build`); `dist/aGoldenNoise.exe` (`dist`)      |
+| `@agoldenhub/golden-noise-linux-appimage` | [apps/golden-noise/linux-appimage](../apps/golden-noise/linux-appimage/README.md) | golden-noise-svelte-app, desktop (devDependencies)              | `out/` (`build`); `dist/aGoldenNoise.AppImage` (`dist`) |
+| `@agoldenhub/golden-noise-android`        | [apps/golden-noise/android](../apps/golden-noise/android/README.md)               | golden-noise-svelte-app (devDependency, for its build)          | the APK (`apk`)                                         |
 
 A `devDependency` on a workspace exists only to order the builds: `^build` means "the `build` task of every workspace I depend on", so the desktop and Android apps get the ui built first.
 

@@ -42,7 +42,8 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/app-store-svelte-app#sync",
-				"@agoldenhub/golden-timer-svelte-app#sync"
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
 			]
 		},
 		"//#vitest:watch": {
@@ -52,7 +53,8 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/app-store-svelte-app#sync",
-				"@agoldenhub/golden-timer-svelte-app#sync"
+				"@agoldenhub/golden-timer-svelte-app#sync",
+				"@agoldenhub/golden-noise-svelte-app#sync"
 			]
 		},
 		"start": {

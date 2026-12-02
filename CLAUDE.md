@@ -47,6 +47,13 @@ apps/golden-timer: aGoldenTimer, its page and three platforms (the same layout a
 - [apps/golden-timer/windows/README.md](apps/golden-timer/windows/README.md) and [apps/golden-timer/linux-appimage/README.md](apps/golden-timer/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`).
 - [apps/golden-timer/android/README.md](apps/golden-timer/android/README.md): the Android shell (`@agoldenhub/golden-timer-android`).
 
+apps/golden-noise: aGoldenNoise, its page and three platforms (the same layout as apps/app-store)
+
+- [apps/golden-noise/README.md](apps/golden-noise/README.md): the four workspaces side by side.
+- [apps/golden-noise/svelte-app/README.md](apps/golden-noise/svelte-app/README.md): the noise page (`@agoldenhub/golden-noise-svelte-app`).
+- [apps/golden-noise/windows/README.md](apps/golden-noise/windows/README.md) and [apps/golden-noise/linux-appimage/README.md](apps/golden-noise/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`).
+- [apps/golden-noise/android/README.md](apps/golden-noise/android/README.md): the Android shell (`@agoldenhub/golden-noise-android`).
+
 packages
 
 - [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.
@@ -88,7 +95,7 @@ npx turbo run lint --filter='./packages/*'             # by folder
 npx turbo run build --filter=@agoldenhub/types...      # types and everything that depends on it
 ```
 
-`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
+`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/golden-timer-svelte-app`, `@agoldenhub/golden-timer-windows`, `@agoldenhub/golden-timer-linux-appimage`, `@agoldenhub/golden-timer-android`, `@agoldenhub/golden-noise-svelte-app`, `@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`, `@agoldenhub/golden-noise-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`, `@agoldenhub/page`.
 
 ## Running turbo as an agent
 
