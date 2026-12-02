@@ -45,7 +45,7 @@ Run `npm install` at the root after changing any `package.json`.
 
 ## The repository's own files
 
-Three files outside the app know about each page by name. They cannot come from a template, so they are edited by hand (or by a generator action, if you add one):
+Three files outside the app know about each page by name. They cannot come from a template; the generator edits the first two itself (check they did), the docs are edited by hand:
 
 - **[turbo.json](../../../../turbo.json)**: add `"@agoldenhub/<name>-svelte-app#sync"` to `dependsOn` of both `//#vitest:run` and `//#vitest:watch`. The root `npm run test` runs every workspace's tests in one Vitest process; the page's `tsconfig.json` extends a file that only `svelte-kit sync` generates, so without this the run leans on leftovers from an earlier build and can fail on a fresh clone.
 - **[tsconfig.json](../../../../tsconfig.json)** (root): add `apps/<name>/svelte-app/vite.config.mjs` to `include`, next to the hub's, so the root typecheck covers it.

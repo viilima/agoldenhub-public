@@ -8,7 +8,8 @@
 		"build": "vite build",
 		"typecheck": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"lint": "eslint .",
-		"sync": "svelte-kit sync"
+		"sync": "svelte-kit sync",
+		"test": "svelte-kit sync && vitest run"
 	},
 	"devDependencies": {
 		"@agoldenhub/eslint-config": "*",
@@ -16,10 +17,21 @@
 		"@sveltejs/adapter-static": "{{ver "@sveltejs/adapter-static"}}",
 		"@sveltejs/kit": "{{ver "@sveltejs/kit"}}",
 		"@sveltejs/vite-plugin-svelte": "{{ver "@sveltejs/vite-plugin-svelte"}}",
+		"@testing-library/jest-dom": "{{ver "@testing-library/jest-dom"}}",
+		"@testing-library/svelte": "{{ver "@testing-library/svelte"}}",
 		"eslint": "{{ver "eslint"}}",
+		"jsdom": "{{ver "jsdom"}}",
 		"svelte": "{{ver "svelte"}}",
 		"svelte-check": "{{ver "svelte-check"}}",
 		"typescript": "{{ver "typescript"}}",
-		"vite": "{{ver "vite"}}"
+		"vite": "{{ver "vite"}}",
+		"vitest": "{{ver "vitest"}}"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@agoldenhub/types": "*",
+		"@agoldenhub/svelte-components": "*"
 	}
 }
