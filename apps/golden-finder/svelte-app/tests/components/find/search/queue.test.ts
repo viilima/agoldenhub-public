@@ -6,6 +6,12 @@ const view = { active: 0, doneImgs: 0, donePages: 0, lim, pagesOn: true };
 const image = (url: string, pri = 5) => ({ url, pri, from: '', page: '' });
 const page = (key: string) => ({ url: key, key, from: '' });
 
+test('at most SEEN_MAX addresses are queued', () => {
+	const q = new Queue();
+	for (let i = 0; i <= 6000; i++) q.addImage(image(`u${i}`));
+	expect(q.images).toBe(6000);
+});
+
 test('each address is queued once', () => {
 	const q = new Queue();
 	q.addImage(image('a'));

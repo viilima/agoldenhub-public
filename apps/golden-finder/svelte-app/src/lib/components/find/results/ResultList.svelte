@@ -19,6 +19,8 @@
 	}: { list: readonly Found[]; best: Found | null; inPx: number; sort: 'size' | 'match' } =
 		$props();
 
+	/** a button's accessible name: its word, then which copy */
+	const about = (word: string, r: Found): string => texts.about(word, fmtPx(r.w, r.h), r.host);
 	const facts = (r: Found): string =>
 		[fmtMP(r.w, r.h, units), fmtSize(r.bytes, units), r.type.toUpperCase()]
 			.filter(Boolean)
@@ -39,7 +41,7 @@
 				type="button"
 				class="pv"
 				title={texts.look}
-				aria-label={texts.look}
+				aria-label={about(texts.look, r)}
 				onclick={() => {
 					find.look = r;
 				}}
@@ -59,13 +61,20 @@
 						</span>{/if}
 				</div>
 				<div class="row">
-					<Button size="small" variant={r === best ? 'gold' : 'ghost'} onclick={() => void save(r)}>
+					<Button
+						size="small"
+						variant={r === best ? 'gold' : 'ghost'}
+						disabled={!!find.saved[r.url] || !!find.saving[r.url]}
+						aria-label={about(find.saved[r.url] ? texts.saved : texts.save, r)}
+						onclick={() => void save(r)}
+					>
 						{find.saved[r.url] ? texts.saved : texts.save}
 					</Button>
 					<Button
 						size="small"
 						variant="ghost"
 						title={r.page || r.url}
+						aria-label={about(r.page ? texts.page : texts.open, r)}
 						onclick={() => void openUrl(r.page || r.url)}
 					>
 						{r.page ? texts.page : texts.open}
@@ -74,6 +83,7 @@
 						size="small"
 						variant="ghost"
 						title={texts.linkTitle}
+						aria-label={about(texts.link, r)}
 						onclick={() => void copyLink(r.url)}
 					>
 						{texts.link}

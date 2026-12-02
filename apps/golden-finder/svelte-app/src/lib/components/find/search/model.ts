@@ -67,10 +67,12 @@ export function postJob(id: EngineId, b64: string): Record<string, unknown> {
 	};
 }
 
-/** Send the picture itself? When there was no link to try, or the link gave too little (and the search still runs). */
+/** Send the picture itself? When there was no link to try; else, while the search still runs, when the link search
+ *  failed (`byLink` null: its call threw) or gave too little. Not after a robot check. */
 export function needsPost(usedLink: boolean, byLink: EngineAnswer | null, live: boolean): boolean {
 	if (!usedLink) return true;
-	return !!byLink && byLink.ok && !byLink.blocked && byLink.urls.length < LINK_ENOUGH && live;
+	if (!live) return false;
+	return !byLink || (byLink.ok && !byLink.blocked && byLink.urls.length < LINK_ENOUGH);
 }
 
 /** Priority of `v`, the `i`-th of the versions of an address `u` an engine listed. */

@@ -24,7 +24,7 @@ export class Queue {
 
 	/** Queues a picture, once per address (up to SEEN_MAX). */
 	addImage(job: ImageJob): void {
-		if (this.#seen.has(job.url) || this.#seen.size > SEEN_MAX) return;
+		if (this.#seen.has(job.url) || this.#seen.size >= SEEN_MAX) return;
 		this.#seen.add(job.url);
 		this.#images.push(job);
 	}

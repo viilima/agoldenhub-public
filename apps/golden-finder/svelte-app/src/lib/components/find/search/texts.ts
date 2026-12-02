@@ -3,9 +3,10 @@
 import { isFrench } from '@agoldenhub/page';
 import type { Note, Status } from './model.js';
 
-const copiesEn = (n: number): string => `${n} cop${n === 1 ? 'y' : 'ies'} found`;
+const countEn = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const copiesEn = (n: number): string => `${countEn(n, 'copy', 'copies')} found`;
 const checkedEn = (s: Status): string =>
-	`${s.checked} pictures checked${s.pages ? `, ${s.pages} pages opened` : ''}`;
+	`${countEn(s.checked, 'picture', 'pictures')} checked${s.pages ? `, ${countEn(s.pages, 'page', 'pages')} opened` : ''}`;
 
 const en = {
 	yours: 'Your picture',
@@ -21,10 +22,14 @@ const en = {
 	openToAnswer: 'Open to answer',
 	openTitle: "Shows this engine's own results page",
 	retry: 'Retry',
+	openLabel: (engine: string): string => `Open ${engine}'s results`,
+	openToAnswerLabel: (engine: string): string => `Open to answer ${engine}'s robot check`,
+	retryLabel: (engine: string): string => `Retry ${engine}`,
+	searching: 'Searching…',
 	note: (n: Note): string => {
 		switch (n.key) {
 			case 'counts':
-				return `${n.pictures} pictures, ${n.pages} pages`;
+				return `${countEn(n.pictures, 'picture', 'pictures')}, ${countEn(n.pages, 'page', 'pages')}`;
 			case 'ask':
 				return 'asks for a robot check (press Open to answer it)';
 			case 'refused':
@@ -65,6 +70,11 @@ const fr: typeof en = {
 	openToAnswer: 'Ouvrir pour répondre',
 	openTitle: 'Affiche la page de résultats de ce moteur',
 	retry: 'Réessayer',
+	openLabel: (engine: string): string => `Ouvrir les résultats de ${engine}`,
+	openToAnswerLabel: (engine: string): string =>
+		`Ouvrir pour répondre à la vérification de ${engine}`,
+	retryLabel: (engine: string): string => `Réessayer ${engine}`,
+	searching: 'Recherche en cours…',
 	note: (n: Note): string => {
 		switch (n.key) {
 			case 'counts':

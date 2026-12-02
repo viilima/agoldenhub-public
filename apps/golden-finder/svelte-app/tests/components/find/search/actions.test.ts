@@ -61,6 +61,7 @@ beforeEach(() => {
 	find.setInput(fakeInput(mine));
 });
 afterEach(() => {
+	vi.useRealTimers();
 	stop();
 	delete window.HUBW;
 });
@@ -164,6 +165,21 @@ describe('an engine', () => {
 		]);
 	});
 
+	test('a link search that fails while the search runs: the picture itself is sent', async () => {
+		find.setInput(fakeInput(mine, { url: 'https://e.com/mine.jpg' }));
+		const call = fakeHost({
+			engineSearch: (args) => ('url' in args ? { error: 'timeout' } : { ok: true, urls: [big] }),
+			grab: grabPicture
+		});
+		start();
+		const run = await done();
+		expect([
+			callsOf(call, 'engineSearch').length,
+			run.found.length,
+			run.chips.yandex?.state
+		]).toEqual([2, 1, 'ok']);
+	});
+
 	test('Retry asks a failed engine again with the picture itself, and the search goes on', async () => {
 		find.setInput(fakeInput(mine, { url: 'https://e.com/mine.jpg' }));
 		let fail = true;
@@ -252,6 +268,32 @@ describe('finishing', () => {
 				{ url: big, name: 'finder-1200x800-i.example.com.jpg' }
 			]);
 		});
+	});
+
+	test('Retry after the end: still one History entry and one save', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		options.set('hist', true);
+		options.set('save', true);
+		const call = fakeHost({
+			engineSearch: engine([big]),
+			grab: grabPicture,
+			saveUrl: () => ({ path: '/p/finder.jpg', name: 'finder.jpg' })
+		});
+		start();
+		await done();
+		await vi.waitFor(() => {
+			expect(find.saved[big]).toBeDefined();
+		});
+		const at = history.list[0]?.at;
+		vi.setSystemTime(Date.now() + 60000);
+		retry('yandex');
+		await done();
+		await Promise.resolve();
+		expect([history.list.length, history.list[0]?.at, callsOf(call, 'saveUrl').length]).toEqual([
+			1,
+			at,
+			1
+		]);
 	});
 
 	test('nothing is saved by itself when it is off, or when the best is not bigger', async () => {

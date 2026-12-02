@@ -25,10 +25,15 @@
 			autocomplete="off"
 			spellcheck={false}
 			onkeydown={(event: KeyboardEvent) => {
-				if (event.key === 'Enter') void goLink();
+				if (event.key === 'Enter' && !find.loading) void goLink();
 			}}
 		/>
-		<Button variant="ghost" aria-label={texts.linkGoLabel} onclick={() => void goLink()}>
+		<Button
+			variant="ghost"
+			aria-label={texts.linkGoLabel}
+			disabled={find.loading}
+			onclick={() => void goLink()}
+		>
 			{texts.linkGo}
 		</Button>
 	</div>

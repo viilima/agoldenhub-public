@@ -116,11 +116,22 @@ async function runEngine(run: Run, id: EngineId, forcePost: boolean): Promise<vo
 	try {
 		const usedLink = !!run.input.url && !forcePost;
 		let answer: EngineAnswer | null = null;
-		if (usedLink) answer = engineAnswerOf(await call('engineSearch', linkJob(id, run.input.url)));
+		let linkError = '';
+		if (usedLink) {
+			try {
+				answer = engineAnswerOf(await call('engineSearch', linkJob(id, run.input.url)));
+			} catch (e) {
+				linkError = errorMessage(e);
+			}
+		}
 		if (needsPost(usedLink, answer, live(run))) {
 			answer = engineAnswerOf(await call('engineSearch', postJob(id, run.input.b64)));
 		}
-		if (!current(run) || !answer) return;
+		if (!current(run)) return;
+		if (!answer) {
+			run.setChip(id, chipOfError(linkError));
+			return;
+		}
 		const plan = feedPlan(answer.urls, optionTexts.engines[id].name, options.current.pages);
 		for (const job of plan.images) run.addImage(job);
 		const pages = plan.pages.filter((job) => run.addPage(job)).length;
@@ -209,12 +220,17 @@ async function readPage(run: Run, job: PageJob): Promise<void> {
 	}
 }
 
-/** The end: the best copy picked, kept in History (when on), and saved by itself (when asked and bigger). */
+/** The end: the best copy picked, kept in History (when on), and saved by itself (when asked and bigger). A search
+ *  finishing again (after a Retry) replaces its History entry, and doesn't save a copy already saved. */
 function finish(run: Run): void {
 	if (!run.on) return;
 	run.on = false;
 	run.took = Date.now() - run.t0;
+	run.historyAt ||= Date.now();
 	const best = bestOf(run.found);
-	keep(historyEntryOf(Date.now(), run.input, run.found.length, best));
-	if (shouldAutoSave(options.current.save, best, run.input.w * run.input.h)) void save(best, true);
+	keep(historyEntryOf(run.historyAt, run.input, run.found.length, best));
+	const known = !!best && (!!find.saved[best.url] || !!find.saving[best.url]);
+	if (shouldAutoSave(options.current.save, best, run.input.w * run.input.h, known)) {
+		void save(best, true);
+	}
 }

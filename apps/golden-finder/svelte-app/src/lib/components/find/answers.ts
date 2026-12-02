@@ -72,9 +72,10 @@ export function engineAnswerOf(v: unknown): EngineAnswer {
 	};
 }
 
-/** `saveUrl` / `saveData`'s answer. */
-export function savedFileOf(v: unknown): SavedFile {
-	return { path: asString(isRecord(v) ? v.path : ''), name: asString(isRecord(v) ? v.name : '') };
+/** `saveUrl` / `saveData`'s answer; null when it names no file (not saved). */
+export function savedFileOf(v: unknown): SavedFile | null {
+	const path = asString(isRecord(v) ? v.path : '');
+	return path ? { path, name: asString(isRecord(v) ? v.name : '') } : null;
 }
 
 /** `clip`'s answer: a picture (a data: URL) or text, either '' when absent. */

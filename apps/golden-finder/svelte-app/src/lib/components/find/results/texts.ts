@@ -2,7 +2,7 @@
 import { isFrench } from '@agoldenhub/page';
 import type { EngineId } from '#lib/components/options/index.js';
 import type { MatchKind } from '#lib/match/index.js';
-import type { BestView, EmptyMessage, SizeTag } from './model.js';
+import type { BestView, EmptyMessage, SaveProblem, SizeTag } from './model.js';
 
 const fr1 = (n: number): string => n.toFixed(1).replace('.', ',');
 
@@ -70,7 +70,24 @@ const en = {
 	},
 	saving: 'Saving…',
 	saveFailed: (why: string): string => `Couldn't save it: ${why}. Use Open and save it from there.`,
-	refusedDownload: 'the site refused the download',
+	problem: (p: SaveProblem): string => {
+		switch (p.key) {
+			case 'http':
+				return `the site refused the download (error ${p.status})`;
+			case 'write':
+				return "the file couldn't be written into the files folder";
+			case 'badUrl':
+				return "its address isn't a public web address";
+			case 'tooBig':
+				return 'the file is bigger than 80 MB';
+			case 'network':
+				return "the site couldn't be reached";
+			case 'refused':
+				return 'the site refused the download';
+		}
+	},
+	/** a button's accessible name: its word, then which copy */
+	about: (word: string, px: string, host: string): string => `${word}: ${px} from ${host}`,
 	savedAs: (name: string, folder: string): string =>
 		`Saved${name ? `: ${name}` : ''}${folder ? ` (${folder})` : ''}`
 };
@@ -140,7 +157,23 @@ const fr: typeof en = {
 	saving: 'Enregistrement…',
 	saveFailed: (why: string): string =>
 		`Impossible de l'enregistrer : ${why}. Utilisez Ouvrir et enregistrez-la depuis là.`,
-	refusedDownload: 'le site a refusé le téléchargement',
+	problem: (p: SaveProblem): string => {
+		switch (p.key) {
+			case 'http':
+				return `le site a refusé le téléchargement (erreur ${p.status})`;
+			case 'write':
+				return "le fichier n'a pas pu être écrit dans le dossier des fichiers";
+			case 'badUrl':
+				return "son adresse n'est pas une adresse web publique";
+			case 'tooBig':
+				return 'le fichier dépasse 80 Mo';
+			case 'network':
+				return 'le site est injoignable';
+			case 'refused':
+				return 'le site a refusé le téléchargement';
+		}
+	},
+	about: (word: string, px: string, host: string): string => `${word} : ${px} de ${host}`,
 	savedAs: (name: string, folder: string): string =>
 		`Enregistrée${name ? ` : ${name}` : ''}${folder ? ` (${folder})` : ''}`
 };

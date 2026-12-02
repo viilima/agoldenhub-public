@@ -15,6 +15,8 @@ export class Run {
 	took = 0;
 	/** jobs being fetched now */
 	active = 0;
+	/** when it first finished (ms), its History entry's id; 0 before */
+	historyAt = 0;
 
 	on = $state(true);
 	stopped = $state(false);

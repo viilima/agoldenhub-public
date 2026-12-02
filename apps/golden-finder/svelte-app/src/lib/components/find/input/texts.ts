@@ -10,9 +10,10 @@ const en = {
 	linkPlaceholder: "…or paste the picture's link (or the post's link)",
 	linkLabel: "The picture's link",
 	linkGo: 'Find',
-	linkGoLabel: 'Look up this link',
+	linkGoLabel: 'Find this link',
 	notPicture: "That file isn't a picture this app can open.",
 	tooSmall: 'That picture is too small to look up.',
+	notPrepared: "That picture couldn't be prepared for the search engines.",
 	notLink: "That doesn't look like a link.",
 	opening: 'Opening the link…',
 	noPictureAtLink:
@@ -32,6 +33,7 @@ const fr: typeof en = {
 	linkGoLabel: 'Chercher ce lien',
 	notPicture: "Ce fichier n'est pas une image que l'application peut ouvrir.",
 	tooSmall: 'Cette image est trop petite pour être cherchée.',
+	notPrepared: "Cette image n'a pas pu être préparée pour les moteurs de recherche.",
 	notLink: 'Ceci ne ressemble pas à un lien.',
 	opening: 'Ouverture du lien…',
 	noPictureAtLink:
