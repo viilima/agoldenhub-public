@@ -1,5 +1,5 @@
 /* Page-wide rules every aGolden page shares (import once, right after theme.css): the hidden attribute, the text
-   helpers components use, slim scrollbars and the start setup's wait. Everything else is scoped in its component. */
+   helpers components use, and slim scrollbars. Everything else is scoped in its component. */
 
 /* the hidden attribute wins over any display rule */
 [hidden] {
@@ -51,11 +51,4 @@
 }
 ::-webkit-scrollbar-button {
 	display: none;
-}
-
-/* ---- the start setup's wait ---- */
-/* until the start setup is up the app's screen stays hidden (paintSetupWait in @agoldenhub/page sets the class on
-   <html> at the first paint; SetupScreen and firstRun lift it) */
-html.agsu-wait body > *:not(#ag-setup-o) {
-	visibility: hidden !important;
 }

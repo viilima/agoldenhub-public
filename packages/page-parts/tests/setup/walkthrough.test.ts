@@ -80,3 +80,43 @@ test('without a Back key it still works', () => {
 	walk.close();
 	expect(walk.isOpen).toBe(false);
 });
+
+test('back stops at the welcome screen', () => {
+	const walk = make();
+	walk.start();
+	walk.back();
+	expect(walk.index).toBe(0);
+	walk.next();
+	walk.next();
+	walk.back();
+	expect(walk.index).toBe(1);
+	walk.close();
+});
+
+test('afterClose runs once, when it closes', () => {
+	const afterClose = vi.fn();
+	const walk = make();
+	walk.start({ afterClose });
+	walk.close();
+	walk.close();
+	expect(afterClose).toHaveBeenCalledOnce();
+});
+
+test('starting while open changes nothing', () => {
+	const walk = make();
+	walk.start();
+	walk.next();
+	expect(walk.start()).toBe(true);
+	expect(walk.index).toBe(1);
+	walk.close();
+});
+
+test('a new start begins at the welcome screen again', () => {
+	const walk = make();
+	walk.start();
+	walk.next();
+	walk.close();
+	walk.start();
+	expect(walk.index).toBe(0);
+	walk.close();
+});

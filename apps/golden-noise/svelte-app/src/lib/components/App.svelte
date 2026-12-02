@@ -1,20 +1,14 @@
 <script lang="ts">
 	// aGoldenNoise's screen: the update line, the Make and Settings tabs, the toast, the start setup.
 	import { textSize, updates } from '@agoldenhub/page';
-	import { UpdateLine } from '@agoldenhub/page-parts';
-	import {
-		PullToRefresh,
-		SetupScreen,
-		Tabs,
-		TextSizeToast,
-		Toast
-	} from '@agoldenhub/svelte-components';
+	import { SetupScreen, UpdateLine } from '@agoldenhub/page-parts';
+	import { PullToRefresh, Tabs, TextSizeToast, Toast } from '@agoldenhub/svelte-components';
 	import { onMount, untrack } from 'svelte';
 	import { call, hasHost } from '#lib/bridge.js';
 	import { history, soundChanged as keepInHistory } from '#lib/components/history/index.js';
 	import { HubBar } from '#lib/components/hub/index.js';
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
-	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
+	import { walkthrough } from '#lib/components/setup/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
 	import { installHostApi } from '#lib/host.js';
 	import {
@@ -97,7 +91,7 @@
 	<PullToRefresh onrefresh={() => updater.check()} />
 {/if}
 {#if walkthrough.isOpen}
-	<SetupScreen {walkthrough} texts={setupTexts} />
+	<SetupScreen {walkthrough} />
 {/if}
 
 <style>

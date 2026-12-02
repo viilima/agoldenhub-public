@@ -52,6 +52,25 @@ test('opens once the app says it can, and only once', () => {
 
 test('the page is never kept hidden longer than 4 s', () => {
 	run();
-	vi.advanceTimersByTime(4000);
+	vi.advanceTimersByTime(3999);
+	expect(veiled()).toBe(true);
+	vi.advanceTimersByTime(1);
 	expect(veiled()).toBe(false);
+	expect(walkthrough.isOpen).toBe(false);
+});
+
+test('without canOpen it opens at once', () => {
+	stop = $effect.root(() => {
+		firstRun(walkthrough);
+	});
+	flushSync();
+	expect(walkthrough.isOpen).toBe(true);
+});
+
+test('stopping (the component going away) cancels the 4 s timer', () => {
+	run();
+	stop?.();
+	stop = undefined;
+	vi.advanceTimersByTime(5000);
+	expect(veiled()).toBe(true);
 });

@@ -1,6 +1,6 @@
 import { goBack } from '@agoldenhub/page';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { SETUP_DONE_KEY, texts, walkthrough } from '#lib/components/setup/index.js';
+import { walkthrough } from '#lib/components/setup/index.js';
 
 // inside the app (a desktop host): its start setup ends with Updates
 vi.hoisted(() => {
@@ -14,12 +14,7 @@ afterEach(() => {
 	walkthrough.close();
 });
 
-test('done is kept under the released app’s key, ag-setup-done', () => {
-	expect(SETUP_DONE_KEY).toBe('ag-setup-done');
-	expect(walkthrough.doneKey).toBe('ag-setup-done');
-});
-
-test('closing the setup marks it done', () => {
+test('closing the setup marks it done, under the released app’s key', () => {
 	walkthrough.start();
 	walkthrough.close();
 	expect(localStorage.getItem('ag-setup-done')).toBe('1');
@@ -55,12 +50,4 @@ test('once the setup is closed, the Back key is no longer its', () => {
 	walkthrough.start();
 	walkthrough.close();
 	expect(goBack()).toBe(false);
-});
-
-test('it can always open: no step waits', () => {
-	expect(walkthrough.canOpen).toBe(true);
-});
-
-test('the setup’s words are there', () => {
-	expect(Object.keys(texts).length).toBeGreaterThan(0);
 });
