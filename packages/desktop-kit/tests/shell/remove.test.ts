@@ -17,7 +17,7 @@ vi.mock('../../src/base/index.js', async (load) => ({
 	LNX: false
 }));
 
-const { safeRel, unzipped } = await import('../../src/shell/danger.js');
+const { safeRel, unzipped } = await import('../../src/shell/remove.js');
 
 const dir = path.join(root, 'copy', 'aGoldenX');
 const exe = path.join(dir, 'aGoldenX.exe');

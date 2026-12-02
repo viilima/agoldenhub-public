@@ -23,7 +23,7 @@ import {
 	writeFileAtomicSync
 } from '../base/index.js';
 import { parseRegQuery, self } from '../platform/index.js';
-import { wire as wireDanger } from './danger.js';
+import { wireDanger } from '@agoldenhub/desktop-kit/shell';
 
 let ask = false,
 	asked = false,

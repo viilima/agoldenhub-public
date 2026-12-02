@@ -16,6 +16,10 @@
 		"./core": {
 			"types": "./out/core/index.d.ts",
 			"default": "./out/core/index.js"
+		},
+		"./shell": {
+			"types": "./out/shell/index.d.ts",
+			"default": "./out/shell/index.js"
 		}
 	},
 	"scripts": {
