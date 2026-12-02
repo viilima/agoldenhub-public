@@ -8,10 +8,9 @@ const install = async () => {
 	stop = installHostApi();
 	const state = await import('#lib/state/index.js');
 	const { making } = await import('#lib/components/file/making.svelte.js');
-	const { updateLine } = await import('#lib/components/updates/index.js');
 	const { textSize } = await import('@agoldenhub/page');
 	const { call } = await import('#lib/bridge.js');
-	return { ...state, making, updateLine, textSize, call };
+	return { ...state, making, textSize, call };
 };
 
 const back = (): boolean | undefined => window.agBack?.();
@@ -80,9 +79,9 @@ test('saveProgress after the file is done changes nothing', async () => {
 });
 
 test('updateProgress shows how far the download is', async () => {
-	const { updateLine } = await install();
+	const { updater } = await install();
 	window.updateProgress?.(37.6);
-	expect(updateLine.message).toBe('Downloading… 38%');
+	expect(updater.message).toBe('Downloading… 38%');
 });
 
 test('applies the saved text size before the first render', async () => {

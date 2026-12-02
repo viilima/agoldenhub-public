@@ -1,7 +1,7 @@
 {
 	"name": "@agoldenhub/page-parts",
 	"private": true,
-	"description": "Screen parts every aGolden page shows that talk to the host: the danger zone, the window/tray switches, the start setup, the aGoldenHub bar",
+	"description": "Screen parts every aGolden page shows that talk to the host: the danger zone, the window/tray switches, the start setup, the aGoldenHub bar, the app's own updates",
 	"type": "module",
 	"sideEffects": false,
 	"svelte": "./src/index.ts",

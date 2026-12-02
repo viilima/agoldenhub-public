@@ -1,27 +1,27 @@
 <script lang="ts">
 	// Settings → Updates: the shared card, with "Check for updates when the app opens" first.
-	import { updates } from '@agoldenhub/page';
+	import { isFrench, updates } from '@agoldenhub/page';
 	import { SettingRow, Switch, UpdatesCard, updatesTexts } from '@agoldenhub/svelte-components';
-	import { hostInfo, isFrench } from '#lib/state/index.js';
-	import { check, force } from './actions.js';
-	import { texts } from './texts.js';
+	import type { SelfUpdates } from './selfUpdates.svelte.js';
 
-	let { heading = true }: { heading?: boolean } = $props();
+	/** `updater`: the page's SelfUpdates; `heading`: false when the start setup shows its own title instead */
+	let { updater, heading = true }: { updater: SelfUpdates; heading?: boolean } = $props();
 	const words = updatesTexts(isFrench);
+	const texts = $derived(updater.texts);
 </script>
 
 <UpdatesCard
 	texts={words}
 	{heading}
-	version={hostInfo.version}
+	version={updater.host.version}
 	installNow={updates.installNow}
 	oninstallnow={(on: boolean) => {
 		updates.setInstallNow(on);
 	}}
 	oncheck={() => {
-		void check();
+		void updater.check();
 	}}
-	onforce={force}
+	onforce={() => updater.force()}
 >
 	<SettingRow title={texts.checkOnOpen} hint={texts.checkOnOpenWhy}>
 		<Switch

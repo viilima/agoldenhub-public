@@ -15,7 +15,7 @@
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { HubCard } from '#lib/components/hub/index.js';
 	import { SpeakerSettings } from '#lib/components/speakers/index.js';
-	import { UpdatesSettings } from '#lib/components/updates/index.js';
+	import UpdatesSettings from '#lib/components/UpdatesSettings.svelte';
 	import { isFrench, tabs } from '#lib/state/index.js';
 
 	// both hosts put their bridge on window before the page's scripts run

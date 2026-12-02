@@ -3,4 +3,5 @@ export * from './danger/index.js';
 export * from './display/index.js';
 export * from './setup/index.js';
 export * from './hubbar/index.js';
+export * from './updates/index.js';
 export { default as TrayRows } from './TrayRows.svelte';

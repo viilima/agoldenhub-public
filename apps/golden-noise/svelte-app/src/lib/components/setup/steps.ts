@@ -5,7 +5,7 @@ import { hasHost } from '#lib/bridge.js';
 import { isFrench } from '#lib/state/index.js';
 import { speakerTexts } from '#lib/components/speakers/data.js';
 import { SpeakerSettings } from '#lib/components/speakers/index.js';
-import { UpdatesSettings } from '#lib/components/updates/index.js';
+import UpdatesSettings from '#lib/components/UpdatesSettings.svelte';
 import { texts } from '#lib/components/texts.js';
 
 export const settingsSteps: SetupStep[] = [
