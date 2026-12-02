@@ -4,16 +4,22 @@ import path from 'node:path';
 import os from 'node:os';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import {
+	attachTray,
 	claim,
+	closeToTray,
 	file as ownFile,
 	guardWindow,
 	isTrustedSender,
 	noSpellcheck,
+	okToQuit,
+	prepareTray,
 	servePage,
 	textSizeKeys,
+	trayWritten,
 	useHome
 } from '@agoldenhub/electron';
 import { asString } from '@agoldenhub/types';
+import { registerCalls } from './calls.js';
 import { bringOverWindows, linuxDone, linuxItems, pageHost, windowsPlaces } from './old-data.js';
 
 /** the product name: the window title, and the data folder ~/aGolden/aGoldenTimer */
@@ -21,8 +27,12 @@ const APP = 'aGoldenTimer';
 /** this package's folder: preload.cjs is in it (node_modules/@agoldenhub/golden-timer-desktop in the asar) */
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PRELOAD = path.join(ROOT, 'preload.cjs');
+/** the window and tray icon (icons/icon.ico is only for electron-builder) */
+const ICON = path.join(ROOT, 'icons', 'icon.png');
 
 let win: BrowserWindow | null = null;
+/** on the way out: the X and the tray stop asking */
+let quitting = false;
 
 function showWindow(): void {
 	if (!win || win.isDestroyed()) return;
@@ -40,6 +50,7 @@ function createWindow(pageUrl: string): void {
 		title: APP,
 		autoHideMenuBar: true,
 		backgroundColor: '#14161a',
+		icon: ICON,
 		webPreferences: {
 			preload: PRELOAD,
 			contextIsolation: true,
@@ -51,9 +62,21 @@ function createWindow(pageUrl: string): void {
 			autoplayPolicy: 'no-user-gesture-required'
 		}
 	});
-	win.removeMenu();
-	guardWindow(win, pageUrl);
-	void win.loadURL(pageUrl);
+	const w = win;
+	w.removeMenu();
+	guardWindow(w, pageUrl);
+	// its place and size, and the Settings switches "Minimize / Close to the system tray", "Ask before quitting" and the
+	// danger zone (window.trayOpt)
+	attachTray(w, { pageUrl, icon: ICON, name: APP });
+	// the X: only "Close to the system tray" decides (off: it quits, after "Ask before quitting" when that is on)
+	w.on('close', (e) => {
+		if (quitting) return;
+		if (closeToTray()) {
+			e.preventDefault();
+			w.hide();
+		} else if (!okToQuit()) e.preventDefault();
+	});
+	void w.loadURL(pageUrl);
 }
 
 /**
@@ -97,6 +120,17 @@ export function start(): boolean {
 	app.on('window-all-closed', () => {
 		app.quit();
 	});
+	// the tray switches are written before the app goes
+	let held = false;
+	app.on('before-quit', (e) => {
+		quitting = true;
+		if (held) return;
+		held = true;
+		e.preventDefault();
+		void trayWritten().finally(() => {
+			app.quit();
+		});
+	});
 	void bringOver()
 		.then(() => app.whenReady())
 		.then(() => {
@@ -104,8 +138,11 @@ export function start(): boolean {
 			const host = pageHost(app.getPath('userData'));
 			const pageUrl = `http://${host}/`;
 			oldDataCalls(pageUrl);
+			registerCalls(pageUrl, () => win);
 			servePage(host, path.join(app.getAppPath(), 'page'));
-			createWindow(pageUrl);
+			return prepareTray().then(() => {
+				createWindow(pageUrl);
+			});
 		});
 	return true;
 }
