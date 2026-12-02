@@ -35,9 +35,9 @@ Working tree: clean
 
 - [x] Merge repair (tests' matchMedia stub, awaited ClaudeKey.save) · [x] shared afterPack (noise .exe ships app-files.json)
 - [x] Pull down only checks (texts, 130 px, not on sliders) · [x] MP3 loop failure message · [x] holds applied at open · [x] Copy code fallback
-- [ ] Ask user: French + language picker (setup screen, Settings card; hub too?) — no host sets <html lang>, French texts unused
-- [ ] Ask user: desktop-kit, hub too? wait-and-retry when the other copy is closing (single.ts); command-window warning on Reset/Uninstall (danger.ts); own-look pop-ups (agdialog)
-- [ ] Ask user: footer "v1.6 · pull down…", Check button hidden on Android until needed, name bar icon + platform label, update button feedback, AMOLED forced on Android
+- [ ] Language picker + French via a standard i18n library (Paraglide), noise and hub (user) — no host sets <html lang>, French texts unused
+- [ ] desktop-kit for both apps (user): wait-and-retry when the other copy is closing (single.ts); command-window warning on Reset/Uninstall (danger.ts); own-look pop-ups (agdialog), now
+- [ ] Match released (user, all four): footer "v1.6 · pull down…"; Android Check hidden until needed; name bar icon + platform label + update button feedback; AMOLED forced on Android
 - [ ] Ask user: noise release workflow (.github builds only the hub)
 - Kept on purpose: code field keeps a valid typed code on blur; disabled controls while making; volume %; reduced-motion wave; one speaker edit open; 400 ms save debounce; history row (name button fills it)
 - Android: no WebView save/restore state (configChanges reduce recreation); PackageInstaller instead of ACTION_VIEW (deliberate); http:// links open outside (kit allows http)
