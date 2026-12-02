@@ -7,7 +7,7 @@ Base: `app/golden-timer` (at `ea3e203`; user chose to build on the timer's share
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
 Status: in progress
-Working tree: clean; noise page tests pass (63)
+Working tree: clean; noise page tests pass (114)
 
 ## Resume
 
@@ -44,19 +44,20 @@ Working tree: clean; noise page tests pass (63)
 
 - [x] Noise engine (DSP) — `src/lib/engine/`
 - [ ] Sound settings (data, saved, model, state done; components left): colours, texture, sliders, steepness, character, randomize / nudge / reset, locks — `agn.s` `p`, `locks`, `color`, `tone` — page only
-- [ ] Listen preview + volume + waveform — `agn.s` `vol` — page only (Web Audio)
+- [ ] Listen preview + volume + waveform (engine/preview.ts done; UI left) — `agn.s` `vol` — page only (Web Audio)
 - [ ] Sound codes (`AGN1-…`) — model done and checked against the released app's code; field + paste-anywhere left
-- [ ] History and favorites — `agn.s` `hist`, `histView` — page only
-- [ ] Length, format, make the file (MP3 via lamejs / WAV), progress, cancel, show in folder — `agn.s` `hours`, `fmt` — host: save-begin/append/flush/end/cancel/show
-- [ ] Keep bass safe (no speakers) — `agn.s` `safeBass` — page only
-- [ ] My speakers, limits, Make it safe, per-setting locks — `agn.s` `spk`, `spkOn`, `spkKeep`, `spkLock` — page only
+- [ ] History and favorites (saved, model, texts done; state + UI left) — `agn.s` `hist`, `histView` — page only
+- [ ] Length, format, make the file (model + build done; lamejs, state, actions, UI left) (MP3 via lamejs / WAV), progress, cancel, show in folder — `agn.s` `hours`, `fmt` — host: save-begin/append/flush/end/cancel/show
+- [ ] Keep bass safe (no speakers) (model `heard` done) — `agn.s` `safeBass` — page only
+- [ ] My speakers (saved, limits, lookup reading done; state, actions, UI left), limits, Make it safe, per-setting locks — `agn.s` `spk`, `spkOn`, `spkKeep`, `spkLock` — page only
 - [ ] Claude lookup + key — `agn.s` `spkModel`; key in host vault `agn.spkKey` — host: http-post, vault get/set
 - [ ] Settings shell: theme, text size, start setup, danger zone, updates card, hub bar — `ag-*` keys — host: version, update check/install, danger
 
 ## Shared work
 
 - [x] Moved by a helper: ConfirmDialog, toast, start setup, danger zone → svelte-components / page
-- [ ] Still to move: Claude (agc, key with a pluggable store, key field), Settings cards (updates, display, tray, name bar)
+- [x] Claude (key store + transport passed in), Updates and Display cards moved
+- [ ] Not moved: TrayRows, NameBar (hub-bound; decide in Phase 6 with the desktop sharing)
 - Timer branch: it builds on the same hub code; it should rebase on these moves rather than redo them
 
 ## Open questions for the user

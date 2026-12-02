@@ -4,6 +4,9 @@
 import type { SoundParams } from '#lib/components/sound/presets.js';
 import { type Coefficients, filterChain } from './filters.js';
 
+/** Two ears of samples, −1…1 (backed by a plain ArrayBuffer, as Web Audio wants). */
+export type Stereo = [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
+
 /** A random number in [0, 1). */
 export type Random = () => number;
 /** Told how far along it is (0…0.8 while rendering); awaited, so the caller can give the page a moment or stop. */
@@ -130,7 +133,7 @@ export async function render(
 	sr: number,
 	rnd: Random,
 	tick: Tick = () => undefined
-): Promise<[Float32Array, Float32Array]> {
+): Promise<Stereo> {
 	const overlap = Math.min(sr, n >> 1);
 	const total = n + overlap;
 	const chain = filterChain(p, sr);
@@ -187,7 +190,7 @@ export async function render(
 	await tick(0.8);
 
 	// the loop: the stretch past the end fades into the start
-	const out: [Float32Array, Float32Array] = [new Float32Array(n), new Float32Array(n)];
+	const out: Stereo = [new Float32Array(n), new Float32Array(n)];
 	let peak = 0;
 	for (const [c, ear] of [left, right].entries()) {
 		const o = out[c] as Float32Array;
