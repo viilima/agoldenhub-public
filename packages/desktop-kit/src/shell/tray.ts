@@ -1,15 +1,16 @@
-/* The window and the tray icon of aGoldenHub: "Minimize to the system tray", "Close to the system tray" and "Ask
- * before quitting", all off until you turn them on (the switches are the page's: apps/app-store/svelte-app/src/lib/components/TrayRows.svelte,
- * which talks to this file through window.trayOpt, preload.cjs).
+/* The window and the tray icon of an aGolden app: "Minimize to the system tray", "Close to the system tray" and "Ask
+ * before quitting", all off until you turn them on (the switches are the page's, aGoldenHub's
+ * apps/app-store/svelte-app/src/lib/components/TrayRows.svelte, which talks to this file through window.trayOpt, preload.cjs).
  * On: the minimize button / the X hides the window next to the clock instead of the taskbar / instead of quitting.
  * Ask before quitting: the X (when it doesn't close to the tray) and Quit (from the tray icon) ask "Quit <app>?" first.
- * The choice is kept in tray.json beside the app's other data. The hub makes its own tray icon (tray-menu.ts) and passes
- * it in, so one is only made here as a last resort, when the window is about to be hidden with no icon to bring it back. */
+ * The choice is kept in tray.json beside the app's other data. An app that makes its own tray icon (aGoldenHub's tray-menu.ts)
+ * passes it in, so one is only made here as a last resort, when the window is about to be hidden with no icon to bring it
+ * back. */
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { trayIcon } from './tray-icon.js';
 import { app, dialog, ipcMain, Menu, screen, shell, Tray } from 'electron';
-import type { BrowserWindow, WebContents } from 'electron';
+import type { BrowserWindow } from 'electron';
 import {
 	asBoolean,
 	asString,
@@ -18,18 +19,21 @@ import {
 	readJson,
 	serial,
 	sys32,
-	UI_URL,
 	writeFileAtomic,
 	writeFileAtomicSync
 } from '../base/index.js';
 import { parseRegQuery, self } from '../platform/index.js';
-import { wireDanger } from '@agoldenhub/desktop-kit/shell';
+import { wire as wireDanger, type Extension } from './danger.js';
 
 let ask = false,
 	asked = false,
 	on = false,
 	closeOn = false,
-	name = '';
+	name = '',
+	/** the page's URL: the only sender the tray-opt channel answers (attach()) */
+	pageUrl = '',
+	/** the app's icon file, for the tray icon made here as a last resort (attach()) */
+	icon = '';
 let own: Tray | null = null,
 	win: BrowserWindow | null = null,
 	appTray: () => Tray | null = () => null;
@@ -91,7 +95,7 @@ function sync(lastResort?: boolean): void {
 	}
 	if (want && !theirs && !own && lastResort) {
 		try {
-			const mine = new Tray(trayIcon());
+			const mine = new Tray(trayIcon(icon));
 			own = mine;
 			mine.setToolTip(name);
 			mine.on('click', show);
@@ -120,7 +124,7 @@ function sync(lastResort?: boolean): void {
 
 /* Other files add their own requests on this same channel (so the preload doesn't change):
  * extend("danger", async (value, sender) => answer) answers window.trayOpt({ __x: "danger", v: value }). */
-export type Extension = (value: unknown, sender: WebContents) => unknown;
+export type { Extension };
 const EXT: Record<string, Extension> = {};
 export const extend = (key: string, fn: Extension): void => {
 	EXT[key] = fn;
@@ -296,15 +300,24 @@ function keepIconShown(): void {
 	);
 }
 
-/* attach(window, { name, tray: () => the hub's own tray icon or null }). The X is the caller's (close() and okToQuit()). */
-interface AttachOptions {
+/* attach(window, { name, pageUrl, icon, tray: () => the app's own tray icon or null }). The X is the caller's (close()
+ * and okToQuit()). */
+export interface AttachOptions {
+	/** the app's name in the tray and the questions (default: app.getName()) */
 	name?: string;
+	/** the page's URL (file://…/index.html): the only sender the tray-opt channel answers */
+	pageUrl: string;
+	/** the app's icon file (.png), for a tray icon made here */
+	icon: string;
+	/** the app's own tray icon, when it makes one */
 	tray?: () => Tray | null;
 }
-export function attach(w: BrowserWindow, o: AttachOptions = {}): void {
+export function attach(w: BrowserWindow, o: AttachOptions): void {
 	placement(w);
 	win = w;
 	name = o.name || app.getName();
+	pageUrl = o.pageUrl;
+	icon = o.icon;
 	appTray = o.tray || appTray;
 	if (!wired) {
 		wired = true;
@@ -318,7 +331,7 @@ export function attach(w: BrowserWindow, o: AttachOptions = {}): void {
 			}, ms)
 		); // once its icon exists
 		ipcMain.handle('tray-opt', async (_e, v: unknown) => {
-			if (!isTrustedSender(_e, UI_URL)) return null;
+			if (!isTrustedSender(_e, pageUrl)) return null;
 			await prepare(); // the saved switches are in before anything is answered or changed
 			if (isRecord(v) && v.__x) {
 				const key = asString(v.__x);
@@ -362,7 +375,7 @@ export function attach(w: BrowserWindow, o: AttachOptions = {}): void {
 	}); // Windows is shutting down or signing out: never ask
 }
 export const appName = (): string => name || app.getName();
-export { okToQuit }; // the X and the hub's tray menu: ask before they quit (true: go on)
+export { okToQuit }; // the X and an app's own tray menu: ask before they quit (true: go on)
 export const close = (): boolean => {
 	if (closeOn) sync(true);
 	return closeOn && !!(appTray() || own);

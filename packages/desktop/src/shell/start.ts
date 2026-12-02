@@ -36,7 +36,7 @@ import {
 } from '../core/index.js';
 import { createWindow, showWindow } from './window.js';
 import { createTray } from './tray-menu.js';
-import { prepare as prepareTray, trayWritten } from './tray.js';
+import { prepare as prepareTray, trayWritten } from '@agoldenhub/desktop-kit/shell';
 import { tidyVersion } from '@agoldenhub/types';
 
 // no spelling dictionary downloaded from Google when the app opens

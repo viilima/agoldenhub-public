@@ -12,7 +12,11 @@ import {
 	UI_URL
 } from '../base/index.js';
 import { BrowserWindow, shell } from 'electron';
-import { attach as trayAttach, close as trayWantsClose, okToQuit } from './tray.js';
+import {
+	attach as trayAttach,
+	close as trayWantsClose,
+	okToQuit
+} from '@agoldenhub/desktop-kit/shell';
 function agShow(w: BrowserWindow): void {
 	const max = w.isMaximized();
 	if (!w.isVisible()) w.show();
@@ -73,6 +77,8 @@ function createWindow(): void {
 	});
 	trayAttach(win, {
 		name: 'aGoldenHub',
+		pageUrl: UI_URL,
+		icon: ICON,
 		tray: () => state.tray
 	}); // the window's placement, and what the tray switches in Settings do
 	// the X: only "Close to the system tray" decides (off: it quits, whatever else is on)
