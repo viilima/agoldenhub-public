@@ -92,24 +92,53 @@ const empty = (d: string): boolean => {
 	}
 };
 
+/** the two files hold the same bytes (also false when either can't be read) */
+function sameBytes(a: string, b: string): boolean {
+	try {
+		return fs.readFileSync(a).equals(fs.readFileSync(b));
+	} catch {
+		return false;
+	}
+}
+
+/** how setupHome() moves the old settings folder */
+export interface HomeOptions {
+	/**
+	 * Check every copied file byte for byte (not only its size), and clear a half-made copy when the move fails, so the
+	 * next start tries it again from nothing. Default: off (sizes only, a half-made copy stays).
+	 */
+	thorough?: boolean;
+}
+
 /**
- * Copies `old` into `now` (an empty folder), checks every file arrived with its size, notes the move, and only then
- * removes `old`. Throws when the copy doesn't match (`old` is then left as it was).
+ * Copies `old` into `now` (an empty folder), checks every file arrived with its size (`thorough`: and its bytes), notes
+ * the move, and only then removes `old`. Throws when the copy doesn't match (`old` is then left as it was; `thorough`:
+ * `now` is emptied again).
  */
-export function moveSettings(old: string, now: string): void {
-	fs.cpSync(old, now, {
-		recursive: true,
-		force: true,
-		preserveTimestamps: true,
-		filter: (src) => !SKIP.has(path.basename(src))
-	});
-	const a = listFiles(old),
-		b = listFiles(now);
-	if (![...a].every(([f, size]) => b.get(f) === size)) throw new Error("the copy didn't match");
-	fs.writeFileSync(
-		path.join(now, NOTE),
-		`Moved here from ${old} on ${new Date().toISOString()}\r\n`
-	);
+export function moveSettings(old: string, now: string, o: HomeOptions = {}, at = new Date()): void {
+	try {
+		fs.cpSync(old, now, {
+			recursive: true,
+			force: true,
+			preserveTimestamps: true,
+			filter: (src) => !SKIP.has(path.basename(src))
+		});
+		const a = listFiles(old),
+			b = listFiles(now);
+		const copied = ([f, size]: [string, number]): boolean =>
+			b.get(f) === size && (!o.thorough || sameBytes(path.join(old, f), path.join(now, f)));
+		if (![...a].every(copied)) throw new Error("the copy didn't match");
+	} catch (error) {
+		// `now` held nothing of its own (the caller checked): the half copy goes, so the next start tries again
+		if (o.thorough) {
+			try {
+				fs.rmSync(now, { recursive: true, force: true, maxRetries: 3 });
+				fs.mkdirSync(now, { recursive: true });
+			} catch {}
+		}
+		throw error;
+	}
+	fs.writeFileSync(path.join(now, NOTE), `Moved here from ${old} on ${at.toISOString()}\r\n`);
 	try {
 		fs.rmSync(old, { recursive: true, force: true, maxRetries: 3 });
 	} catch {}
@@ -120,7 +149,7 @@ export function moveSettings(old: string, now: string): void {
  * used: the new one, the old one when its move failed (tried again next start), or '' on another system or when
  * nothing could be made (Electron's own place stays).
  */
-export function setupHome(): string {
+export function setupHome(o: HomeOptions = {}): string {
 	if (process.platform !== 'win32' && process.platform !== 'linux') return '';
 	const now = path.join(homeDir(), 'Settings');
 	let use = now;
@@ -140,7 +169,7 @@ export function setupHome(): string {
 			!fs.existsSync(path.join(now, NOTE));
 		if (moveIt) {
 			try {
-				moveSettings(old, now);
+				moveSettings(old, now, o);
 			} catch {
 				use = old; // the old folder keeps working for this run; tried again next start
 			}

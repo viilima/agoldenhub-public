@@ -134,3 +134,16 @@ test('clean() removes every one of these variables, and the values read before s
 	for (const k of KEYS) expect(process.env[k], k).toBeUndefined();
 	expect(await self.appimage()).toBe(ownFile);
 });
+
+describe('ownFile', () => {
+	test('Linux: the AppImage', async () => {
+		setPlatform('linux');
+		const self = await withEnv({ APPIMAGE: ownFile, APPDIR: path.dirname(process.execPath) });
+		expect(await self.ownFile()).toBe(ownFile);
+	});
+	test("Windows, run from source (not built, no portable .exe): ''", async () => {
+		setPlatform('win32');
+		const self = await withEnv({});
+		expect(await self.ownFile()).toBe('');
+	});
+});

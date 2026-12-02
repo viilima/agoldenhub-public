@@ -6,15 +6,14 @@ import { LNX } from '@agoldenhub/desktop-kit/base';
 
 export {
 	argStr,
+	countFiles,
 	createRouter,
 	errorCode,
 	errorMessage,
 	isRecord,
 	isTrustedSender,
 	LNX,
-	PRELOAD,
 	readJsonSync,
-	START_HIDDEN,
 	writeFileAtomic
 } from '@agoldenhub/desktop-kit/base';
 export type { CallArgs, CallTable } from '@agoldenhub/desktop-kit/base';
@@ -32,7 +31,8 @@ const ROOT = path.resolve(import.meta.dirname, '..', '..');
 /** the window and tray icon */
 export const ICON = path.join(ROOT, 'icons', 'icon.png');
 
-/** What several files share and change while the app runs (an ES module can't assign to a name it imported). */
+/** What several files share and change while the app runs (an ES module can't assign to a name it imported); the
+ * kit's startApp() keeps `win` up to date and sets `quitting` on the way out. */
 export const state: { win: BrowserWindow | null; quitting: boolean } = {
 	/** the window, null before it opens */
 	win: null,

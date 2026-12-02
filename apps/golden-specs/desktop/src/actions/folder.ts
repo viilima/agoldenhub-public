@@ -1,9 +1,9 @@
 /* Changing where reports are saved (Settings → Where files are saved): the native folder picker, then, when the
  * folder in use is one of the app's own and has files, the native "move them too?" question. */
 import { BrowserWindow, dialog } from 'electron';
-import { state } from '../base/index.js';
+import { countFiles, state } from '../base/index.js';
 import path from 'node:path';
-import { countFiles, moveAll, samePath, saveDir } from '../core/index.js';
+import { moveAll, samePath, saveDir } from '../core/index.js';
 
 type Folder = { dir: string; custom: boolean };
 /** `moved`: how many files came along; `failed`: how many couldn't (they stay where they were) */

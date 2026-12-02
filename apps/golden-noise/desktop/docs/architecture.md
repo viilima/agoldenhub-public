@@ -4,23 +4,23 @@ The main process in [src/](../src/), compiled to `out/`. Its layers and rules ar
 
 ## Folders
 
-| Path                              | What                                                                                                                                                                                            |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [src/base/](../src/base/)         | the app's names (`APP_NAME`, `APP_ID`, `REPO`, `ASSET`, `HTTP_ALLOWED`, `ICON`), `state` (the window, quitting), the kit's helpers and trust checks                                             |
-| [src/platform/](../src/platform/) | the kit's platform layer (one copy, own file, own folder, start at sign-in), `ownFile()` (the .exe / AppImage started at sign-in) and `portableFile()` (the downloaded file an update replaces) |
-| [src/core/](../src/core/)         | `save` (the sound file), `http` (the Claude request), `github` (headers, the CI token), `page` (where the page is, `tellPage` for progress), the kit's vault                                    |
-| [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `update` (its own updates)                                                                                                                       |
-| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's secure window, tray options, the X, a `--hidden` start)                                                                                        |
+| Path                              | What                                                                                                                                                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [src/base/](../src/base/)         | the app's names (`APP_NAME`, `APP_ID`, `REPO`, `ASSET`, `HTTP_ALLOWED`, `ICON`), `state` (the window, quitting), the kit's helpers and trust checks             |
+| [src/platform/](../src/platform/) | the kit's `clean()`, `portableFile()` (the downloaded file an update replaces); one copy, its own folder and start at sign-in run inside the kit's `startApp()` |
+| [src/core/](../src/core/)         | `save` (the sound file), `http` (the Claude request), `github` (headers, the CI token), `page` (where the page is, `tellPage` for progress), the kit's vault    |
+| [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `update` (its own updates)                                                                                       |
+| [src/shell/](../src/shell/)       | `start`: the kit's `startApp()` with this app's names, icon, window size and what it tidies on the way out                                                      |
 
 ## Start-up
 
-`start()` ([shell/start.ts](../src/shell/start.ts)), called by a shell's `main.ts` after `clean()`:
+`start()` ([shell/start.ts](../src/shell/start.ts)), called by a shell's `main.ts` after `clean()`, is the kit's `startApp()` ([what it does](../../../../packages/desktop-kit/docs/architecture.md#modules)) with this app's names (`APP_NAME`, `APP_ID`), `ICON`, `pageFile` (`page/index.html` in the shell's folder), the window (480 × 860, sound not throttled in the background, autoplay allowed), `state` and `registerCalls` (the `hub` channel), and `onWillQuit: save.abandonSync`. In order:
 
 1. `setupHome()` (kit): `~/aGolden/aGoldenNoise/Settings` (`C:\Users\<you>\aGolden\aGoldenNoise\Settings`) becomes `userData`; the first time, the old `%APPDATA%\aGoldenNoise` / `~/.config/aGoldenNoise` is copied there, checked, and removed. First, because the next step writes into `userData`.
 2. No spell-check download; Ctrl + / − / 0 to the page.
 3. `claim()`: one copy at a time. `setAppUserModelId(APP_ID)`.
-4. `registerCalls()`: the `hub` channel. Once Electron is ready, `createWindow()` ([shell/window.ts](../src/shell/window.ts)): the kit's `secureWindow()` (480 × 860, sound not throttled in the background, autoplay allowed), the page from `page/index.html` in the shell's folder, the kit's `attach()` with Start at sign-in on `trayOpt` and the Danger zone on the app's own folder, and "This app's folder" (`appdir`) as that folder. Started with `--hidden`, the window is tucked away (tray or minimized).
-5. Quit: waits for `tray.json`'s writes; a sound file still being written is closed and deleted (`will-quit`).
+4. `registerCalls()`: the `hub` channel. Once Electron is ready and `tray.json` / `window.json` are read, the window: the kit's `secureWindow()`, the page from `page/index.html`, the kit's `attach()` with Start at sign-in on `trayOpt` and the Danger zone on the app's own folder, and "This app's folder" (`appdir`) as that folder. Started with `--hidden`, the window is tucked away (tray or minimized).
+5. Quit: waits for `tray.json`'s writes; a sound file still being written is closed and deleted (`will-quit`, and before Reset / Uninstall exit: `onWillQuit`).
 
 ## Calls
 

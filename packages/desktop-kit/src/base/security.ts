@@ -14,15 +14,17 @@ function isWebUrl(url: unknown): boolean {
 
 /**
  * The page may reload itself (a new language) or go to another file of its own folder, never anywhere else: no other
- * file:// path (a local file elsewhere would run with the window's preload), no web page.
+ * file:// path (a local file elsewhere would run with the window's preload), no web page. A page the app serves itself
+ * at an http address of its own (servePage, core/serve.ts) may likewise only stay on that address, inside its folder.
  * @param url where the window is asked to go
- * @param pageUrl file:// URL of the built page
+ * @param pageUrl the page's own URL: file:// of the built page, or the http:// address the app serves it at
  */
 function isInternalNavigation(url: string, pageUrl: string): boolean {
 	try {
 		const to = new URL(url),
 			page = new URL(pageUrl);
-		if (to.protocol !== 'file:' || page.protocol !== 'file:' || to.host !== page.host) return false;
+		if (to.protocol !== page.protocol || to.host !== page.host) return false;
+		if (page.protocol !== 'file:' && page.protocol !== 'http:') return false;
 		// URL() has already resolved "..", also written as %2e%2e
 		const dir = page.pathname.slice(0, page.pathname.lastIndexOf('/') + 1);
 		return to.pathname.startsWith(dir);
@@ -32,10 +34,10 @@ function isInternalNavigation(url: string, pageUrl: string): boolean {
 }
 
 /**
- * Only the app's own window may call in: the sender's main frame must be the built page (file://…/page/index.html),
- * never a page that navigated or embedded elsewhere.
+ * Only the app's own window may call in: the sender's main frame must be the page itself (file://…/page/index.html,
+ * or the http address the app serves it at), never a page that navigated or embedded elsewhere.
  * @param event an ipcMain event
- * @param pageUrl file:// URL of the built page
+ * @param pageUrl the page's own URL
  */
 function isTrustedSender(
 	event: { senderFrame?: { url?: string } | null },

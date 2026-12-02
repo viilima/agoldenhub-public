@@ -4,10 +4,10 @@ import path from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
 
 vi.mock('electron', () => ({ net: {}, protocol: {} }));
-const { isPageHost, servedFile } = await import('../src/serve.js');
+const { isPageHost, servedFile } = await import('../../src/core/serve.js');
 
 // the served folder inside a folder of the test's own, next to a file it must never answer
-const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'agelectron-serve-'));
+const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'agkit-serve-'));
 const root = path.join(outer, 'page');
 fs.mkdirSync(root);
 fs.writeFileSync(path.join(root, 'index.html'), '<p>page');

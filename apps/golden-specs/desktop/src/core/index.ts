@@ -4,7 +4,7 @@
 
 export { collect } from './collect.js';
 export { allowedType, fileInside, MAX_BYTES, samePath, saveInto, SAVE_TYPES } from './files.js';
-export { countFiles, moveAll, saveDir } from './savedir.js';
+export { moveAll, saveDir } from './savedir.js';
 export { ghHeaders } from './github.js';
 export { pageFile, pageUrl, tellPage } from './page.js';
 export { headersOf, post, vaultGet, vaultSet } from '@agoldenhub/desktop-kit/core';

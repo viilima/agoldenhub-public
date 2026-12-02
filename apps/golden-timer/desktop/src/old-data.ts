@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { isPageHost } from '@agoldenhub/electron';
+import { isPageHost } from '@agoldenhub/desktop-kit/core';
 
 /** the old versions' program names: their storage folders are named after them */
 export const OLD_NAMES = ['aGoldenTimer.exe', 'aGoldenTimer'];

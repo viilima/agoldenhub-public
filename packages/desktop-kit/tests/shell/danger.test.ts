@@ -31,7 +31,11 @@ vi.mock('electron', async () => {
 vi.mock('../../src/platform/index.js', () => ({
 	self: {
 		appimage: () => Promise.resolve('/apps/aGoldenX.AppImage'),
-		portable: () => Promise.resolve('/apps/aGoldenX.exe')
+		portable: () => Promise.resolve('/apps/aGoldenX.exe'),
+		ownFile: () =>
+			Promise.resolve(
+				process.platform === 'linux' ? '/apps/aGoldenX.AppImage' : '/apps/aGoldenX.exe'
+			)
 	}
 }));
 vi.mock('../../src/shell/remove.js', () => ({

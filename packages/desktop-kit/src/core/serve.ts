@@ -1,6 +1,7 @@
-// A page served at an http address of the app's own (http://localhost:<port>/), answered by the app from its own files:
-// nothing listens on the port. For an app whose earlier versions opened their page there, since the page's saved data
-// (localStorage) belongs to that address. Everything else on http goes out as usual.
+/* A page served at an http address of the app's own (http://localhost:<port>/), answered by the app from its own files:
+ * nothing listens on the port. For an app whose earlier versions opened their page there, since the page's saved data
+ * (localStorage) belongs to that address. Everything else on http goes out as usual. The window's guards
+ * (isInternalNavigation, isTrustedSender) take that address as the page's URL. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';

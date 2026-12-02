@@ -1,7 +1,7 @@
 <script module lang="ts">
 	import { asString, isRecord, prop } from '@agoldenhub/types';
 
-	// What the desktop app (attachTray in packages/electron/src/tray.ts) keeps in tray.json, shared by every copy of these rows on the page.
+	// What the desktop app (attach in packages/desktop-kit/src/shell/tray.ts) keeps in tray.json, shared by every copy of these rows on the page.
 	const tray = $state({ min: false, close: false, ask: false });
 	type TrayKey = keyof typeof tray;
 
@@ -60,7 +60,7 @@
 	}
 </script>
 
-<!-- the rows only the desktop app has: its window and tray (attachTray, @agoldenhub/electron, keeps them) -->
+<!-- the rows only the desktop app has: its window and tray (attach, @agoldenhub/desktop-kit, keeps them) -->
 {#if available()}
 	{#each KEYS as key (key)}
 		<SettingRow line title={texts[key].title} hint={texts[key].hint}>

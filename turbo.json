@@ -62,7 +62,6 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/desktop-kit#build",
-				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync",
@@ -74,7 +73,6 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/desktop-kit#build",
-				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync",
@@ -86,7 +84,6 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/desktop-kit#build",
-				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync",
@@ -100,7 +97,6 @@
 			"dependsOn": [
 				"@agoldenhub/types#build",
 				"@agoldenhub/desktop-kit#build",
-				"@agoldenhub/electron#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
 				"@agoldenhub/golden-noise-svelte-app#sync",
