@@ -17,6 +17,7 @@ export { default as SettingRow } from './SettingRow.svelte';
 export { default as SetupCard } from './SetupCard.svelte';
 export { default as SetupScreen } from './SetupScreen.svelte';
 export { type SetupTexts, setupTexts } from './setup-texts.js';
+export { default as Slider, type SliderMark } from './Slider.svelte';
 export { default as Spinner } from './Spinner.svelte';
 export { default as Switch } from './Switch.svelte';
 export { default as Tabs } from './Tabs.svelte';
