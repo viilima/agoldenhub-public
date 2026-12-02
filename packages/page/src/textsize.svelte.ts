@@ -54,7 +54,7 @@ class TextSize {
 	 * `key` is a KeyboardEvent's `key`, pressed together with Ctrl; `code` its `code`, for the number pad.
 	 * Returns whether it is one of the text size keys.
 	 */
-	key(key: string, code?: string): boolean {
+	handleShortcut(key: string, code?: string): boolean {
 		if (key === '+' || key === '=' || code === 'NumpadAdd') this.bigger();
 		else if (key === '-' || key === '_' || code === 'NumpadSubtract') this.smaller();
 		else if (key === '0' || code === 'Numpad0') this.reset();
@@ -73,7 +73,7 @@ class TextSize {
 			'keydown',
 			(event) => {
 				if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-				if (this.key(event.key, event.code)) event.preventDefault();
+				if (this.handleShortcut(event.key, event.code)) event.preventDefault();
 			},
 			{ capture: true }
 		);
@@ -113,7 +113,7 @@ class TextSize {
 			reset: () => {
 				this.reset();
 			},
-			key: (key) => this.key(key)
+			key: (key) => this.handleShortcut(key)
 		};
 		this.apply();
 		return this.listen();

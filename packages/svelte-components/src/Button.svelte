@@ -3,7 +3,7 @@
 	import type { HTMLButtonAttributes } from 'svelte/elements';
 
 	interface Props extends HTMLButtonAttributes {
-		variant?: 'plain' | 'gold' | 'danger' | 'stop' | 'mini';
+		variant?: 'plain' | 'gold' | 'ghost' | 'link' | 'danger' | 'stop' | 'mini';
 		/** small: the plain button at a smaller text size (Settings cards); large: a card's one big action, full width */
 		size?: 'small' | 'large';
 		children: Snippet;
@@ -53,9 +53,27 @@
 		border-color: var(--gold);
 		color: var(--ink);
 	}
+	/* no fill: an outline that turns gold on hover (Back, Check for updates) */
+	.ghost {
+		background: transparent;
+	}
+	.ghost:hover {
+		border-color: var(--gold);
+	}
+	/* an underlined text link (Skip) */
+	.link {
+		background: transparent;
+		border-color: transparent;
+		color: var(--dim);
+		font-weight: 500;
+		text-decoration: underline;
+	}
+	.link:hover {
+		color: var(--text);
+	}
 	.danger {
-		color: #ff7b72;
-		border-color: rgba(255, 123, 114, 0.35);
+		color: var(--bad);
+		border-color: color-mix(in srgb, var(--bad) 35%, transparent);
 	}
 	.stop {
 		background: #d93a32;

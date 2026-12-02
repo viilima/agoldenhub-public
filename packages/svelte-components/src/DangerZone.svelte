@@ -20,29 +20,29 @@
 </script>
 
 {#if card}
-	<div class="agd-card">
+	<div class="danger">
 		<button
 			type="button"
-			class="agd-head"
+			class="head"
 			aria-expanded={card.isOpen}
 			onclick={() => {
 				card.toggle();
 			}}
 		>
 			<span aria-hidden="true">⚠</span>
-			<span class="agd-t">{texts.heading}</span>
-			<span class="agd-s">{card.isOpen ? `${texts.hide} ▾` : `${texts.show} ▸`}</span>
+			<span class="title">{texts.heading}</span>
+			<span class="state">{card.isOpen ? `${texts.hide} ▾` : `${texts.show} ▸`}</span>
 		</button>
-		<div class="agd-body" hidden={!card.isOpen}>
+		<div class="body" hidden={!card.isOpen}>
 			{#if card.opening}
-				<p class="agd-why">{texts.why}</p>
-				<div class="agd-list">
+				<p class="why">{texts.why}</p>
+				<div class="list">
 					{#each card.opening.buttons as button (button)}
-						<div class="agd-row">
-							<div class="agd-w">{button.why}</div>
+						<div class="row">
+							<div class="what">{button.why}</div>
 							<button
 								type="button"
-								class={['agd-b', button.isArmed && 'agd-armed']}
+								class={['action', button.isArmed && 'armed']}
 								disabled={button.isRunning}
 								onclick={() => {
 									button.press();
@@ -53,7 +53,7 @@
 						</div>
 					{/each}
 				</div>
-				<div class="agd-m">{card.opening.message}</div>
+				<div class="message">{card.opening.message}</div>
 			{/if}
 		</div>
 	</div>
@@ -62,7 +62,7 @@
 <style>
 	/* Not the app's own card or buttons: one look in every aGolden app. Every property the page-wide card and button
      rules set is set here too; the scoped class is enough to win over them. */
-	.agd-card {
+	.danger {
 		display: block;
 		box-sizing: border-box;
 		width: auto;
@@ -76,7 +76,7 @@
 		overflow: hidden;
 		overflow-wrap: anywhere;
 	}
-	.agd-head {
+	.head {
 		display: flex;
 		align-items: center;
 		gap: 10px;
@@ -103,37 +103,37 @@
 		cursor: pointer;
 		opacity: 1;
 	}
-	.agd-head:hover {
+	.head:hover {
 		background: rgba(200, 40, 40, 0.1);
 	}
-	.agd-head:focus-visible {
+	.head:focus-visible {
 		outline: 2px solid #e05252;
 		outline-offset: -3px;
 	}
 	/* a click always lands on the button itself */
-	.agd-head span {
+	.head span {
 		pointer-events: none;
 	}
-	.agd-t {
+	.title {
 		flex: 1 1 auto;
 		font-size: 15px;
 	}
-	.agd-s {
+	.state {
 		font-weight: 500;
 		font-size: 13px;
 		opacity: 0.85;
 		white-space: nowrap;
 	}
-	.agd-body {
+	.body {
 		margin: 0;
 		padding: 0 16px 14px;
 	}
-	.agd-why {
+	.why {
 		font-size: 13px;
 		opacity: 0.85;
 		margin: 0 0 10px;
 	}
-	.agd-row {
+	.row {
 		display: flex;
 		align-items: center;
 		gap: 12px;
@@ -142,12 +142,12 @@
 		padding: 8px 0;
 		border-top: 1px solid rgba(200, 40, 40, 0.25);
 	}
-	.agd-w {
+	.what {
 		flex: 1 1 220px;
 		font-size: 13px;
 		opacity: 0.85;
 	}
-	.agd-b {
+	.action {
 		display: inline-block;
 		box-sizing: border-box;
 		width: auto;
@@ -168,25 +168,25 @@
 		white-space: nowrap;
 		cursor: pointer;
 	}
-	.agd-b:hover {
+	.action:hover {
 		background: #a32020;
 	}
-	.agd-b:disabled {
+	.action:disabled {
 		opacity: 0.5;
 		cursor: default;
 	}
 	/* after :hover, so an armed button stays bright under the pointer */
-	.agd-b.agd-armed {
+	.action.armed {
 		background: #c62828;
 	}
-	.agd-m {
+	.message {
 		min-height: 1em;
 		margin-top: 6px;
 		font-size: 13px;
 		color: #e05252;
 	}
 	@media (max-width: 520px) {
-		.agd-b {
+		.action {
 			min-width: 0;
 			width: 100%;
 		}

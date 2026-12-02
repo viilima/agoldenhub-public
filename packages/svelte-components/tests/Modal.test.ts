@@ -109,4 +109,59 @@ describe('Modal', () => {
 		await userEvent.keyboard('{Escape}');
 		expect(onclose).not.toHaveBeenCalled();
 	});
+
+	test('does not call onclose by just opening', () => {
+		const { onclose } = open();
+		expect(onclose).not.toHaveBeenCalled();
+	});
+
+	test('the ✕ is a labelled button that Enter and Space press', async () => {
+		const { onclose } = open();
+		const close = screen.getByRole('button', { name: 'Close' });
+		expect(close).toHaveAttribute('type', 'button');
+		expect(close).toHaveAttribute('title', 'Close (Esc)');
+		close.focus();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.keyboard(' ');
+		expect(onclose).toHaveBeenCalledTimes(2);
+	});
+
+	test('a new title renames the dialog', async () => {
+		const { rerender } = open();
+		await rerender({ title: 'Really delete it?' });
+		expect(screen.getByRole('dialog', { name: 'Really delete it?' })).toBeInTheDocument();
+	});
+
+	test('the action buttons are reachable with Tab, after the ✕', async () => {
+		open({ actions: html('<button type="button">Yes</button>') });
+		await userEvent.tab();
+		expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+		await userEvent.tab();
+		expect(screen.getByRole('button', { name: 'Yes' })).toHaveFocus();
+	});
+
+	test('closing after the earlier focused element left the page does not throw', () => {
+		const before = document.body.appendChild(document.createElement('button'));
+		before.focus();
+		const { unmount } = open();
+		before.remove();
+		expect(() => {
+			unmount();
+		}).not.toThrow();
+	});
+
+	// Two modals listen for Escape on the document; stopPropagation() does not stop the other listener on the same
+	// node (stopImmediatePropagation would), so one Escape closes both: a Dialog over the UpdateLog would take the
+	// log away with it (src/Modal.svelte:17-22).
+	test.fails('with a modal over another, Escape closes only the top one', async () => {
+		const under = open();
+		const over = open();
+		await userEvent.keyboard('{Escape}');
+		expect(over.onclose).toHaveBeenCalledOnce();
+		expect(under.onclose).not.toHaveBeenCalled();
+	});
+
+	// Not promised by components.md, but expected of role="dialog" + aria-modal: focus moves into the box on open and
+	// Tab stays inside it. Today the focus stays where it was, behind the backdrop.
+	test.todo('moves the focus into the dialog when it opens and keeps Tab inside it');
 });

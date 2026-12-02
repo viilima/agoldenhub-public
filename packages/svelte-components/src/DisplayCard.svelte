@@ -29,7 +29,7 @@
 		title="Text size"
 		hint="Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it."
 	>
-		<div class="agts">
+		<div class="text-size">
 			<button
 				type="button"
 				aria-label="Smaller text"
@@ -42,7 +42,7 @@
 			<!-- a plain span, as it has always been: a click shortcut next to the two buttons -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 			<span
-				class="v"
+				class="percent"
 				title="Back to 100%"
 				onclick={() => {
 					textSize.reset();
@@ -75,7 +75,7 @@
 </Card>
 
 <style>
-	.agts {
+	.text-size {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -106,7 +106,7 @@
 	button:active {
 		transform: scale(0.95);
 	}
-	.v {
+	.percent {
 		min-width: 44px;
 		text-align: center;
 		color: var(--text);

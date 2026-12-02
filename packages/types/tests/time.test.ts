@@ -29,6 +29,19 @@ describe('sleep', () => {
 		await vi.runAllTimersAsync();
 		expect(spy).toHaveBeenCalledOnce();
 	});
+
+	test('resolves with undefined', async () => {
+		const waiting = sleep(10);
+		await vi.advanceTimersByTimeAsync(10);
+		await expect(waiting).resolves.toBeUndefined();
+	});
+
+	test('a negative wait resolves on the next timer turn, like 0', async () => {
+		const spy = vi.fn();
+		void sleep(-50).then(spy);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(spy).toHaveBeenCalledOnce();
+	});
 });
 
 describe('Timer', () => {
@@ -84,5 +97,47 @@ describe('Timer', () => {
 		vi.advanceTimersByTime(100);
 		expect(spyA).not.toHaveBeenCalled();
 		expect(spyB).toHaveBeenCalledOnce();
+	});
+
+	test('a callback can start its own timer again (a repeating check)', () => {
+		const timer = new Timer();
+		let runs = 0;
+		const tickOnce = (): void => {
+			runs++;
+			if (runs < 3) timer.start(tickOnce, 100);
+		};
+		timer.start(tickOnce, 100);
+		vi.advanceTimersByTime(1000);
+		expect(runs).toBe(3);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	test('stop after the callback ran is harmless, and start works again', () => {
+		const timer = new Timer();
+		const callback = vi.fn();
+		timer.start(callback, 10);
+		vi.advanceTimersByTime(10);
+		timer.stop();
+		timer.start(callback, 10);
+		vi.advanceTimersByTime(10);
+		expect(callback).toHaveBeenCalledTimes(2);
+	});
+
+	test('restarting many times leaves exactly one pending timeout', () => {
+		const timer = new Timer();
+		const callback = vi.fn();
+		for (let i = 0; i < 50; i++) timer.start(callback, 100);
+		expect(vi.getTimerCount()).toBe(1);
+		vi.advanceTimersByTime(100);
+		expect(callback).toHaveBeenCalledOnce();
+	});
+
+	test('0 ms runs on the next timer turn, not at once', () => {
+		const timer = new Timer();
+		const callback = vi.fn();
+		timer.start(callback, 0);
+		expect(callback).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(0);
+		expect(callback).toHaveBeenCalledOnce();
 	});
 });

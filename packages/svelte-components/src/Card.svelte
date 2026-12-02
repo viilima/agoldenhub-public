@@ -33,7 +33,7 @@
 		font-size: 12px;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--gold, #e3b341);
+		color: var(--gold);
 		margin: 16px 2px 6px;
 	}
 	.sec:first-child {

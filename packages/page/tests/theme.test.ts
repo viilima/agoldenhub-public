@@ -12,7 +12,18 @@ beforeEach(() => {
 afterEach(() => {
 	delete window.agAndroid;
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 });
+
+/** the system's light / dark setting, which the test can flip */
+function stubSystem() {
+	const system = Object.assign(new EventTarget(), { matches: false });
+	vi.stubGlobal('matchMedia', () => system);
+	return (light: boolean): void => {
+		system.matches = light;
+		system.dispatchEvent(Object.assign(new Event('change'), { matches: light }));
+	};
+}
 
 test('starts with the theme boot put on the page, else Dark', async () => {
 	expect((await load()).current).toBe('dark');
@@ -77,4 +88,25 @@ test('no phone: no timer is started', async () => {
 test('evaluated before the first paint: starts with the saved theme all the same', async () => {
 	localStorage.setItem('agolden-theme', 'light');
 	expect((await load()).current).toBe('light');
+});
+
+test('nothing saved: follows the system while the app runs', async () => {
+	const flip = stubSystem();
+	const theme = await load();
+	flip(true);
+	expect(theme.current).toBe('light');
+	expect(onPage()).toBe('light');
+	flip(false);
+	expect(theme.current).toBe('dark');
+	expect(onPage()).toBe('dark');
+	expect(localStorage.getItem('agolden-theme')).toBeNull();
+});
+
+test('a saved choice stays when the system changes', async () => {
+	const flip = stubSystem();
+	const theme = await load();
+	theme.set('amoled');
+	flip(true);
+	expect(theme.current).toBe('amoled');
+	expect(onPage()).toBe('amoled');
 });

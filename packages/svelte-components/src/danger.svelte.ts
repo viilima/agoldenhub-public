@@ -142,10 +142,12 @@ export class DangerCard {
 		const info = this.#info ? Promise.resolve(this.#info) : this.#bridge.info();
 		info.then(
 			(answer) => {
-				this.#info = answer || { can: {} };
-				opening.offer(this.#info, this.#bridge, this.#texts);
+				// an unreadable answer is not kept: no buttons this time, asked again at the next opening
+				if (!answer) return;
+				this.#info = answer;
+				opening.offer(answer, this.#bridge, this.#texts);
 			},
-			() => {} // no buttons this time; asked again at the next opening
+			() => {} // same for a failed call
 		);
 	}
 

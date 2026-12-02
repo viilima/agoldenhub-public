@@ -1,6 +1,6 @@
 /* The window and the tray icon of an aGolden app: "Minimize to the system tray", "Close to the system tray" and "Ask
  * before quitting", all off until you turn them on (the switches are the page's, aGoldenHub's
- * apps/app-store/svelte-app/src/lib/components/TrayRows.svelte, which talks to this file through window.trayOpt, preload.cjs).
+ * TrayRows (@agoldenhub/svelte-components), which talks to this file through window.trayOpt, preload.cjs).
  * On: the minimize button / the X hides the window next to the clock instead of the taskbar / instead of quitting.
  * Ask before quitting: the X (when it doesn't close to the tray) and Quit (from the tray icon) ask "Quit <app>?" first.
  * The choice is kept in tray.json beside the app's other data. An app that makes its own tray icon (aGoldenHub's tray-menu.ts)

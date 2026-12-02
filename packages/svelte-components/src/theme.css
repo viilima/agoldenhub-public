@@ -15,6 +15,9 @@
 	--warn: #f0a04b;
 	--dim: #9aa1ad;
 	--well: #0e1013;
+	/* the gold's outline strength, and the border of a text field (the light theme gives it its own) */
+	--gold-line: rgba(227, 179, 65, 0.45);
+	--field-line: var(--line);
 }
 * {
 	box-sizing: border-box;
@@ -61,4 +64,6 @@ html[data-agtheme='light'] {
 	--warn: #9a5410;
 	--ok: #1a7f37;
 	--well: #f7f8fa;
+	--gold-line: rgba(140, 100, 0, 0.5);
+	--field-line: #c9ced6;
 }

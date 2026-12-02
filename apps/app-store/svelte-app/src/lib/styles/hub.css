@@ -8,12 +8,12 @@ button.starting {
 @keyframes agpulse {
 	0%,
 	100% {
-		box-shadow: 0 0 0 1px rgba(227, 179, 65, 0.25);
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent);
 	}
 	50% {
 		box-shadow:
-			0 0 0 3px rgba(227, 179, 65, 0.55),
-			0 0 16px rgba(227, 179, 65, 0.35);
+			0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent),
+			0 0 16px color-mix(in srgb, var(--gold) 35%, transparent);
 	}
 }
 @media (prefers-reduced-motion: reduce) {

@@ -7,9 +7,12 @@ const ENGLISH = {
 	intro:
 		'To use Claude here, paste an API key from your own Claude Console account (console.anthropic.com). It stays on this device and is only sent to Anthropic; each answer costs a few cents on your account.',
 	placeholder: 'Claude API key (sk-ant-…)',
+	/** when the host keeps the key and the page never sees it */
+	placeholderHidden: 'A key is saved (hidden): paste another to replace it',
 	/** the line under the field, for each ClaudeKey status */
 	status: {
 		saved: 'Key saved.',
+		savedHidden: 'Key saved, encrypted by this computer.',
 		removed: 'Key removed.',
 		saveFailed: "The key couldn't be saved.",
 		'': ''
@@ -21,8 +24,10 @@ const FRENCH: typeof ENGLISH = {
 	intro:
 		"Pour utiliser Claude ici, collez une clé d'API de votre propre compte Claude Console (console.anthropic.com). Elle reste sur cet appareil et n'est envoyée qu'à Anthropic ; chaque réponse coûte quelques centimes sur votre compte.",
 	placeholder: "Clé d'API Claude (sk-ant-…)",
+	placeholderHidden: 'Une clé est enregistrée (masquée) : collez-en une autre pour la remplacer',
 	status: {
 		saved: 'Clé enregistrée.',
+		savedHidden: 'Clé enregistrée, chiffrée par cet ordinateur.',
 		removed: 'Clé retirée.',
 		saveFailed: "La clé n'a pas pu être enregistrée.",
 		'': ''

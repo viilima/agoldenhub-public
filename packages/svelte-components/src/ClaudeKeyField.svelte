@@ -2,6 +2,7 @@
 	import type { ClaudeKey } from '@agoldenhub/page';
 	import { untrack } from 'svelte';
 	import { claudeTexts, type ClaudeTexts } from './claude-texts.js';
+	import TextInput from './TextInput.svelte';
 
 	interface Props {
 		claudeKey: ClaudeKey;
@@ -12,23 +13,38 @@
 	let { claudeKey, texts = claudeTexts(false) }: Props = $props();
 
 	// set once, when the key is there (at once, or when its store answers): the field keeps what was typed, while the
-	// saved key is the trimmed text
+	// saved key is the trimmed text. When the host keeps the key (a HiddenKeyStore) the page never has it: the field
+	// stays empty and says whether one is kept.
 	const storedKey = $derived(claudeKey.isLoaded ? untrack(() => claudeKey.value) : '');
+	const placeholder = $derived(
+		claudeKey.has && !claudeKey.value ? texts.placeholderHidden : texts.placeholder
+	);
+
+	function onchange(event: Event & { currentTarget: HTMLInputElement }): void {
+		const field = event.currentTarget;
+		void claudeKey.save(field.value).then(() => {
+			// the host has it now: it doesn't stay in the page
+			if (!claudeKey.value) field.value = '';
+		});
+	}
 </script>
 
 <div class="intro">{texts.intro}</div>
 <div class="row">
-	<input
+	<TextInput
 		type="password"
-		placeholder={texts.placeholder}
+		class="key"
+		{placeholder}
 		autocomplete="off"
 		value={storedKey}
-		onchange={(event) => {
-			claudeKey.save(event.currentTarget.value);
-		}}
+		{onchange}
 	/>
 </div>
-<div class="message">{texts.status[claudeKey.status]}</div>
+<div class="message">
+	{claudeKey.status === 'saveFailed' && claudeKey.reason
+		? claudeKey.reason
+		: texts.status[claudeKey.status]}
+</div>
 
 <style>
 	.intro {
@@ -41,21 +57,8 @@
 		flex-wrap: wrap;
 		margin-top: 8px;
 	}
-	input {
+	.row > :global(.key) {
 		flex: 1 1 200px;
-		min-width: 0;
-		padding: 10px 12px;
-		border-radius: 10px;
-		border: 1px solid var(--line, #2c3038);
-		background: var(--card2, #252931);
-		color: inherit;
-		font: inherit;
-	}
-	/* the light theme's fields are white; the theme is marked on <html>, outside this component */
-	:global(html[data-agtheme='light']) input {
-		background-color: #fff;
-		color: #1b1f25;
-		border-color: #c9ced6;
 	}
 	.message {
 		margin-top: 6px;

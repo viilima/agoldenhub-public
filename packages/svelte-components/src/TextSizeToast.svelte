@@ -12,14 +12,14 @@
 </script>
 
 {#if visible !== null}
-	<div class="agts-toast" style:opacity={visible ? 1 : 0}>
+	<div class="text-size-toast" style:opacity={visible ? 1 : 0}>
 		{label}
 		{percent}
 	</div>
 {/if}
 
 <style>
-	.agts-toast {
+	.text-size-toast {
 		position: fixed;
 		left: 50%;
 		bottom: 22px;

@@ -7,6 +7,9 @@ const path = require('path');
 /** this package's folder: where its page/ (icons included) is */
 const DESKTOP = __dirname;
 
+/** the installed electron's exact version: electron-builder can't use the apps' "*" range */
+const ELECTRON_VERSION = require('electron/package.json').version;
+
 /** what every desktop app packs */
 const FILES = [
 	// the app's own folder: its main.ts compiled
@@ -26,6 +29,8 @@ const FILES = [
  */
 const desktopBase = ({ appId, productName, name, files = [] }) => ({
 	appId,
+	// the apps list electron as "*" (the root package.json holds the version), which electron-builder rejects
+	electronVersion: ELECTRON_VERSION,
 	productName,
 	extraMetadata: { name },
 	files: [...FILES, ...files],

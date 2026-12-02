@@ -3,42 +3,42 @@ import { ClaudeError, type ClaudeTransport, claude } from '../src/claude.js';
 import { ClaudeKey, localKeyStore } from '../src/claude-key.svelte.js';
 
 const claudeKey = new ClaudeKey(localKeyStore('test.claude.key'));
-const AGC = claude({ key: claudeKey });
+const ai = claude({ key: claudeKey });
 
 const plain = (text: string) => ({ bold: false, text });
 const bold = (text: string) => ({ bold: true, text });
 
-describe('AGC.md', () => {
+describe('ai.markdownToHtml', () => {
 	test('plain lines become paragraphs; blank lines vanish', () => {
-		expect(AGC.md('One\n\n  \nTwo')).toEqual([
+		expect(ai.markdownToHtml('One\n\n  \nTwo')).toEqual([
 			{ kind: 'p', parts: [plain('One')] },
 			{ kind: 'p', parts: [plain('Two')] }
 		]);
 	});
 
 	test('**bold** pieces are told apart, anywhere in the line', () => {
-		expect(AGC.md('**New:** faster **start** now')).toEqual([
+		expect(ai.markdownToHtml('**New:** faster **start** now')).toEqual([
 			{ kind: 'p', parts: [bold('New:'), plain(' faster '), bold('start'), plain(' now')] }
 		]);
 	});
 
 	test('an unclosed ** stays as text', () => {
-		expect(AGC.md('a **b')).toEqual([{ kind: 'p', parts: [plain('a **b')] }]);
+		expect(ai.markdownToHtml('a **b')).toEqual([{ kind: 'p', parts: [plain('a **b')] }]);
 	});
 
 	test('consecutive bullets (-, *, •, indented) make one list', () => {
-		expect(AGC.md('- one\n* **two**\n  • three')).toEqual([
+		expect(ai.markdownToHtml('- one\n* **two**\n  • three')).toEqual([
 			{ kind: 'ul', items: [[plain('one')], [bold('two')], [plain('three')]] }
 		]);
 	});
 
 	test('anything between bullets starts a new list', () => {
-		const blocks = AGC.md('- a\n\n- b\ntext\n- c');
+		const blocks = ai.markdownToHtml('- a\n\n- b\ntext\n- c');
 		expect(blocks.map((block) => block.kind)).toEqual(['ul', 'ul', 'p', 'ul']);
 	});
 
 	test('# to #### headings become h4; more #s or no space are text', () => {
-		expect(AGC.md('# Big\n#### Small\n##### Five\n#NoSpace')).toEqual([
+		expect(ai.markdownToHtml('# Big\n#### Small\n##### Five\n#NoSpace')).toEqual([
 			{ kind: 'h4', parts: [plain('Big')] },
 			{ kind: 'h4', parts: [plain('Small')] },
 			{ kind: 'p', parts: [plain('##### Five')] },
@@ -47,24 +47,24 @@ describe('AGC.md', () => {
 	});
 
 	test('a dash without a space is not a bullet', () => {
-		expect(AGC.md('-5 degrees')).toEqual([{ kind: 'p', parts: [plain('-5 degrees')] }]);
+		expect(ai.markdownToHtml('-5 degrees')).toEqual([{ kind: 'p', parts: [plain('-5 degrees')] }]);
 	});
 
 	test('markup stays text (nothing turns into HTML)', () => {
-		expect(AGC.md('<img src=x onerror=alert(1)>')).toEqual([
+		expect(ai.markdownToHtml('<img src=x onerror=alert(1)>')).toEqual([
 			{ kind: 'p', parts: [plain('<img src=x onerror=alert(1)>')] }
 		]);
 	});
 
 	test('empty input: no blocks', () => {
-		expect(AGC.md('')).toEqual([]);
+		expect(ai.markdownToHtml('')).toEqual([]);
 	});
 });
 
-describe('AGC.text and AGC.tool', () => {
+describe('ai.replyText and ai.toolInput', () => {
 	test('text joins the text blocks, trimmed, skipping the rest', () => {
 		expect(
-			AGC.text({
+			ai.replyText({
 				content: [
 					{ type: 'text', text: '  Hello' },
 					{ type: 'tool_use', input: {} },
@@ -72,12 +72,12 @@ describe('AGC.text and AGC.tool', () => {
 				]
 			})
 		).toBe('Hello world');
-		expect(AGC.text({ content: [] })).toBe('');
+		expect(ai.replyText({ content: [] })).toBe('');
 	});
 
 	test('tool gives the first tool input, or throws', () => {
 		expect(
-			AGC.tool({
+			ai.toolInput({
 				content: [
 					{ type: 'text', text: 'x' },
 					{ type: 'tool_use', input: { a: 1 } },
@@ -85,13 +85,13 @@ describe('AGC.text and AGC.tool', () => {
 				]
 			})
 		).toEqual({ a: 1 });
-		expect(() => AGC.tool({ content: [{ type: 'text', text: 'x' }] })).toThrow(
+		expect(() => ai.toolInput({ content: [{ type: 'text', text: 'x' }] })).toThrow(
 			"Claude's answer couldn't be read."
 		);
 	});
 });
 
-describe('AGC.ask', () => {
+describe('ai.ask', () => {
 	const fetchMock = vi.fn<typeof fetch>();
 	const respond = (status: number, body: unknown): void => {
 		fetchMock.mockResolvedValueOnce(
@@ -103,27 +103,27 @@ describe('AGC.ask', () => {
 		localStorage.clear();
 		fetchMock.mockReset();
 		vi.stubGlobal('fetch', fetchMock);
-		claudeKey.save('sk-test');
+		void claudeKey.save('sk-test');
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
 	});
 
 	test('ready follows the key', () => {
-		expect(AGC.ready()).toBe(true);
-		claudeKey.save('');
-		expect(AGC.ready()).toBe(false);
+		expect(ai.ready()).toBe(true);
+		void claudeKey.save('');
+		expect(ai.ready()).toBe(false);
 	});
 
 	test('without a key it throws before asking anything', async () => {
-		claudeKey.save('   ');
-		await expect(AGC.ask('app', {})).rejects.toThrow('Add your Claude API key first');
+		void claudeKey.save('   ');
+		await expect(ai.ask('app', {})).rejects.toThrow('Add your Claude API key first');
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	test('sends the request with the key to the Messages API', async () => {
 		respond(200, { content: [] });
-		await AGC.ask('app', { model: 'm', max_tokens: 5 });
+		await ai.ask('app', { model: 'm', max_tokens: 5 });
 		const [url, init] = fetchMock.mock.calls[0] ?? [];
 		expect(url).toBe('https://api.anthropic.com/v1/messages');
 		expect(init?.method).toBe('POST');
@@ -147,7 +147,7 @@ describe('AGC.ask', () => {
 			]
 		};
 		respond(200, body);
-		expect(await AGC.ask('app', {})).toEqual({
+		expect(await ai.ask('app', {})).toEqual({
 			raw: body,
 			content: [
 				{ type: 'text', text: 'hi' },
@@ -162,12 +162,12 @@ describe('AGC.ask', () => {
 
 	test('an OK answer that is not JSON has no content', async () => {
 		respond(200, 'not json');
-		expect(await AGC.ask('app', {})).toEqual({ content: [], raw: null });
+		expect(await ai.ask('app', {})).toEqual({ content: [], raw: null });
 	});
 
 	test('no connection', async () => {
 		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-		await expect(AGC.ask('app', {})).rejects.toThrow("Couldn't reach Claude.");
+		await expect(ai.ask('app', {})).rejects.toThrow("Couldn't reach Claude.");
 	});
 
 	test.each([
@@ -176,7 +176,7 @@ describe('AGC.ask', () => {
 		[529, 'Claude is busy right now.']
 	])('status %d', async (status, message) => {
 		respond(status, { error: { message: 'raw' } });
-		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+		await expect(ai.ask('app', {})).rejects.toThrow(message);
 	});
 
 	test.each([
@@ -186,7 +186,7 @@ describe('AGC.ask', () => {
 		['<html>', "Claude couldn't answer (400)."]
 	])('other errors: the reason given (%j)', async (body, message) => {
 		respond(400, body);
-		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+		await expect(ai.ask('app', {})).rejects.toThrow(message);
 	});
 });
 
@@ -223,7 +223,7 @@ describe('error codes, for an app’s own words', () => {
 		const ai = failing(() => Promise.resolve({ status: 200, body: null }));
 		let code = '';
 		try {
-			ai.tool({ content: [] });
+			ai.toolInput({ content: [] });
 		} catch (e) {
 			if (e instanceof ClaudeError) code = e.code;
 		}
@@ -240,7 +240,7 @@ describe('a transport of the app’s own (its host sends the request)', () => {
 		);
 		const viaHost = claude({ key, transport });
 		const answer = await viaHost.ask('app', { model: 'm' });
-		expect(viaHost.text(answer)).toBe('hi');
+		expect(viaHost.replyText(answer)).toBe('hi');
 		expect(transport).toHaveBeenCalledExactlyOnceWith({
 			url: 'https://api.anthropic.com/v1/messages',
 			body: JSON.stringify({ model: 'm' }),

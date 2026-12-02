@@ -14,7 +14,7 @@
 
 Ask of every gap: _would the next new app need this too?_
 
-- **Yes** → fix it in `turbo/generators/templates/app/` (and [config.ts](../../../../turbo/generators/config.ts) if it needs an action), in a commit of its own, **before** scaffolding. That is the same "shared before new" rule applied to the generator: otherwise every app is wired by hand, each a little differently. Templates are Handlebars; a dependency version is written `{{ver "vitest"}}`, which copies the version from `packages/desktop` or `apps/app-store/svelte-app`, so versions cannot drift. First check whether somebody already did it:
+- **Yes** → fix it in `turbo/generators/templates/app/` (and [config.ts](../../../../turbo/generators/config.ts) if it needs an action), in a commit of its own, **before** scaffolding. That is the same "shared before new" rule applied to the generator: otherwise every app is wired by hand, each a little differently. Templates are Handlebars; a dependency version is written `{{ver "vitest"}}`, which writes `"*"` and fails unless the root `package.json` declares that package (it holds every version: [monorepo.md → Dependency versions](../../../../docs/monorepo.md#dependency-versions)), so versions cannot drift. First check whether somebody already did it:
 
   ```sh
   grep -c '#lib' turbo/generators/templates/app/svelte-app/package.json     # 0: not yet

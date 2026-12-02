@@ -72,10 +72,10 @@
 	}
 	/* running right now */
 	#launch button.run {
-		border: 2px solid #e3b341;
+		border: 2px solid var(--gold);
 		box-shadow:
-			0 0 0 1px rgba(227, 179, 65, 0.25),
-			0 0 14px rgba(227, 179, 65, 0.18);
+			0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent),
+			0 0 14px color-mix(in srgb, var(--gold) 18%, transparent);
 		padding: 9px 3px;
 	}
 	/* opening an app: the tile shows it's starting until its window is up (its pulse is lib/styles/hub.css) */

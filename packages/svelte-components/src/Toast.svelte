@@ -14,7 +14,7 @@
 
 <div class={['toast', shown && 'show', onclose && 'closable']} role="status" {...rest}>
 	{#if onclose}<span>{message}</span><Button
-			class="tx"
+			class="close"
 			title="Close"
 			aria-label="Close"
 			onclick={onclose}
@@ -56,7 +56,7 @@
 	.closable > span {
 		flex: 1;
 	}
-	.toast > :global(.tx) {
+	.toast > :global(.close) {
 		font-size: 13px;
 		padding: 2px 9px;
 		flex: none;

@@ -135,6 +135,9 @@ public class MainActivity extends Activity {
                     if (!on) Hub.prefs(this).edit().putBoolean("auto", false).apply();
                 }
                 return new JSONObject();
+            case "log":                            // an error the page couldn't show (src/lib/report.ts): to logcat
+                android.util.Log.w("aGoldenHub", "page error: " + a.optString("text"));
+                return new JSONObject();
             case "link":
                 if (a.optString("url").startsWith("http")) { final String u = a.optString("url"); runOnUiThread(() -> openLink(u)); }
                 return new JSONObject();
