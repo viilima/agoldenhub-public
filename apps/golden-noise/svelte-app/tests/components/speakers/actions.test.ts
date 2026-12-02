@@ -126,6 +126,25 @@ test('lookUp sends the key and asks with web search, through the host', async ()
 	]);
 });
 
+test('in a plain browser the page sends the lookup itself, with the key kept in agn.s', async () => {
+	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-test' }));
+	const fetch = vi.fn<typeof globalThis.fetch>(() =>
+		Promise.resolve(Response.json(found({ name: 'MEVOSTO DS19' })))
+	);
+	vi.stubGlobal('fetch', fetch);
+	try {
+		const { lookUp, speakers } = await loadWithKey();
+		await lookUp('MEVOSTO DS19');
+		expect(fetch).toHaveBeenCalledOnce();
+		const [url, init] = fetch.mock.calls[0] ?? [];
+		expect(url).toBe('https://api.anthropic.com/v1/messages');
+		expect(new Headers(init?.headers).get('x-api-key')).toBe('sk-test');
+		expect(speakers.list).toEqual([expect.objectContaining({ name: 'MEVOSTO DS19' })]);
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});
+
 test('lookUp asks with the model chosen in Settings', async () => {
 	const host = desktop(found({ name: 'MEVOSTO DS19' }));
 	const { lookUp, speakers } = await loadWithKey();

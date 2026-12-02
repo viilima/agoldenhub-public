@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { installHostApi } from '#lib/host.js';
 import { hub } from '#lib/state/index.js';
-import { SETUP_DONE_KEY, walkthrough } from '#lib/components/setup/walkthrough.js';
+import { canOpen, walkthrough } from '#lib/components/setup/walkthrough.js';
 
 beforeAll(() => {
 	installHostApi(); // window.agBack
@@ -26,7 +26,6 @@ test('the hub’s steps, between the welcome and "All set"', () => {
 });
 
 test('done is kept under ag-setup-done', () => {
-	expect(SETUP_DONE_KEY).toBe('ag-setup-done');
 	walkthrough.start();
 	walkthrough.close();
 	expect(localStorage.getItem('ag-setup-done')).toBe('1');
@@ -43,7 +42,10 @@ test('the phone’s Back key goes back a screen, then leaves the setup', () => {
 
 test('it can open once the app list is there, or once the hub has no answer', () => {
 	hub.hasList = false;
-	expect(walkthrough.canOpen).toBe(false);
+	expect(canOpen()).toBe(false);
 	hub.error = 'Open this inside the aGoldenHub app.';
-	expect(walkthrough.canOpen).toBe(true);
+	expect(canOpen()).toBe(true);
+	hub.error = null;
+	hub.hasList = true;
+	expect(canOpen()).toBe(true);
 });

@@ -1,16 +1,23 @@
 <script module lang="ts">
 	import { asString, isRecord, prop } from '@agoldenhub/types';
 
-	// What the desktop app (attach in packages/desktop-kit/src/shell/tray.ts) keeps in tray.json, shared by every copy of these rows on the page.
-	const tray = $state({ min: false, close: false, ask: false });
+	// What the desktop app keeps in tray.json (desktop-kit's shell/tray.ts), shared by every copy of these rows on the page. `start` is there only when the app offers starting
+	// at sign-in (desktop-kit's `startAtSignIn`).
+	const tray = $state<{ min: boolean; close: boolean; ask: boolean; start: boolean | null }>({
+		min: false,
+		close: false,
+		ask: false,
+		start: null
+	});
 	type TrayKey = keyof typeof tray;
 
-	/** takes in what the desktop app says its options are now (only the three switches count) */
+	/** takes in what the desktop app says its options are now (only the switches count) */
 	function takeTray(answer: unknown): void {
 		if (!isRecord(answer)) return;
 		if (typeof answer.min === 'boolean') tray.min = answer.min;
 		if (typeof answer.close === 'boolean') tray.close = answer.close;
 		if (typeof answer.ask === 'boolean') tray.ask = answer.ask;
+		if (typeof answer.start === 'boolean') tray.start = answer.start;
 	}
 
 	let appDir = $state('');
@@ -45,7 +52,12 @@
 	onMount(read);
 
 	const texts = trayTexts(isFrench);
-	const KEYS: readonly TrayKey[] = ['min', 'close', 'ask'];
+	// the sign-in row only when the app's answer has that switch
+	const keys = $derived(
+		(['min', 'close', 'ask', 'start'] as const).filter(
+			(key) => key !== 'start' || tray.start !== null
+		)
+	);
 
 	async function change(key: TrayKey, on: boolean): Promise<void> {
 		const was = tray[key];
@@ -53,18 +65,19 @@
 		try {
 			takeTray(await window.trayOpt?.({ [key]: on }));
 		} catch {
-			// the desktop app didn't take it: the switch shows what it still does
-			tray[key] = was;
+			// the desktop app didn't take it: the switch shows what it still does (never null here: the sign-in row
+			// shows only once the app said whether it starts at sign-in)
+			tray[key] = was === true;
 		}
 		onchange?.();
 	}
 </script>
 
-<!-- the rows only the desktop app has: its window and tray (attach, @agoldenhub/desktop-kit, keeps them) -->
+<!-- the rows only the desktop app has: its window and tray (its main process keeps them in tray.json) -->
 {#if available()}
-	{#each KEYS as key (key)}
+	{#each keys as key (key)}
 		<SettingRow line title={texts[key].title} hint={texts[key].hint}>
-			<Switch bind:checked={() => tray[key], (on) => change(key, on)} />
+			<Switch bind:checked={() => tray[key] === true, (on) => change(key, on)} />
 		</SettingRow>
 	{/each}
 	{#if appDir}

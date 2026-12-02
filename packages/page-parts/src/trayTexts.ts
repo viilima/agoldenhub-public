@@ -10,6 +10,8 @@ export interface TrayTexts {
 	min: Row;
 	close: Row;
 	ask: Row;
+	/** only for an app that offers starting at sign-in */
+	start: Row;
 	folder: string;
 	open: string;
 }
@@ -27,6 +29,10 @@ const ENGLISH: TrayTexts = {
 		title: 'Ask before quitting',
 		hint: "The X (when it doesn't close to the tray) and Quit ask first."
 	},
+	start: {
+		title: 'Start when I sign in',
+		hint: 'Starts hidden next to the clock when you sign in to this computer.'
+	},
 	folder: "This app's folder",
 	open: 'Open'
 };
@@ -43,6 +49,10 @@ const FRENCH: TrayTexts = {
 	ask: {
 		title: 'Demander avant de quitter',
 		hint: "Le X (quand il ne ferme pas dans la zone de notification) et Quitter demandent d'abord."
+	},
+	start: {
+		title: "Démarrer à l'ouverture de session",
+		hint: "Démarre caché à côté de l'horloge quand vous ouvrez une session sur cet ordinateur."
 	},
 	folder: 'Le dossier de cette app',
 	open: 'Ouvrir'

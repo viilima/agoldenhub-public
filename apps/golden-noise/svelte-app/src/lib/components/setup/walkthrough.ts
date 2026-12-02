@@ -1,17 +1,8 @@
-// aGoldenNoise's start setup: its Settings cards as the steps, its Back key, and the released app's "done" key (the
-// same one boot.ts reads at the first paint). The walkthrough itself is @agoldenhub/svelte-components'.
+// aGoldenNoise's start setup: its Settings cards as the steps and its Back key. The walkthrough itself is
+// @agoldenhub/page-parts' (it keeps "done" under ag-setup-done, the released app's key, which boot.ts reads at the
+// first paint).
 import { onBack } from '@agoldenhub/page';
-import { setupTexts, Walkthrough } from '@agoldenhub/svelte-components';
-import { isFrench } from '#lib/state/index.js';
+import { Walkthrough } from '@agoldenhub/page-parts';
 import { settingsSteps } from './steps.js';
 
-export const SETUP_DONE_KEY = 'ag-setup-done';
-
-/** the words of the start setup and of its Settings card */
-export const texts = setupTexts(isFrench);
-
-export const walkthrough = new Walkthrough({
-	doneKey: SETUP_DONE_KEY,
-	steps: settingsSteps,
-	onBack
-});
+export const walkthrough = new Walkthrough({ steps: () => settingsSteps, onBack });

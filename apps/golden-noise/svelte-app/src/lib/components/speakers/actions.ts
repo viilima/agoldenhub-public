@@ -1,7 +1,8 @@
-// My speakers: look them up with Claude (through the host), add them by hand, use, edit, remove; the holds.
+// My speakers: look them up with Claude (inside the app the host sends the request; in a plain browser the page sends
+// it itself), add them by hand, use, edit, remove; the holds.
 import { claude, ClaudeError, hostTransport } from '@agoldenhub/page';
 import { errorMessage, isKeyOf } from '@agoldenhub/types';
-import { call } from '#lib/bridge.js';
+import { call, hasHost } from '#lib/bridge.js';
 import { holdToSpeakers } from '#lib/components/sound/index.js';
 import { speakers, toast } from '#lib/state/index.js';
 import { claudeKey } from './key.js';
@@ -37,7 +38,7 @@ export async function lookUp(
 	lookup.busy = true;
 	lookup.message = texts.looking(asked);
 	try {
-		const ai = claude({ key, transport: hostTransport(call) });
+		const ai = claude(hasHost() ? { key, transport: hostTransport(call) } : { key });
 		const messages: unknown[] = [{ role: 'user', content: question(asked) }];
 		let raw: unknown = null;
 		for (let turn = 0; turn < MAX_TURNS; turn++) {

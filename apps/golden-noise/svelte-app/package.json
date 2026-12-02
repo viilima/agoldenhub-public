@@ -12,7 +12,6 @@
 		"test": "svelte-kit sync && vitest run"
 	},
 	"devDependencies": {
-		"@agoldenhub/app-store-svelte-app": "*",
 		"@agoldenhub/eslint-config": "*",
 		"@agoldenhub/tsconfig": "*",
 		"@breezystack/lamejs": "*",

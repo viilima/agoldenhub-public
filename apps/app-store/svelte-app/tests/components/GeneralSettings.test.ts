@@ -1,5 +1,5 @@
-// Settings → General: the hub's own rows, then the desktop app's tray rows (svelte-components TrayRows; its own tests are
-// in packages/svelte-components/tests/TrayRows.test.ts): here, how the hub wires them.
+// Settings → General: the hub's own rows, then the desktop app's tray rows (page-parts TrayRows; its own tests are in
+// packages/page-parts/tests/TrayRows.test.ts): here, how the hub wires them.
 import { render, screen, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';

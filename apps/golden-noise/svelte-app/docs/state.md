@@ -15,7 +15,7 @@ Everything aGoldenNoise keeps is one JSON object in `localStorage` under `agn.s`
 | `spk`, `spkOn`, `spkKeep`, `spkLock`, `spkModel`, `safeBass` | my speakers and their settings                                                                              | [speakers/saved.ts](../src/lib/components/speakers/saved.ts) |
 | `spkKey`                                                     | only in a plain browser, or left by an older version: handed to the host's vault (`agn.spkKey`) and removed | [speakers/key.ts](../src/lib/components/speakers/key.ts)     |
 
-Other keys, shared by every aGolden app (@agoldenhub/page): `agolden-theme`, `agolden-textsize`, `ag-setup-done`, `ag-upd-now`, `ag-autocheck`, `ag-hubbar`.
+Other keys, shared by every aGolden app (@agoldenhub/page): `agolden-theme`, `agolden-textsize`, `ag-setup-done`, `ag-upd-now`, `ag-autocheck`, `ag-hubbar` (the hub bar: [state/hubBar.ts](../src/lib/state/hubBar.ts), a `HubBar` from [@agoldenhub/page-parts](../../../../packages/page-parts/README.md)).
 
 ## Modules
 
