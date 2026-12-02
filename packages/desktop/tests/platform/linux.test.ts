@@ -116,16 +116,6 @@ describe.runIf(process.platform === 'linux')('running programs (/proc)', () => {
 });
 
 describe('execProgram', () => {
-	test.each([
-		['/x/App.AppImage --hidden', '/x/App.AppImage'],
-		['"/x/My App.AppImage" --hidden', '/x/My App.AppImage'],
-		['"/x/100%%.AppImage"', '/x/100%.AppImage'],
-		// one backslash in the name: \\\\ in the file (quoting, then the string's own escaping)
-		['"/x/back\\\\\\\\slash.AppImage"', '/x/back\\slash.AppImage'],
-		['', '']
-	])('%s starts %s', (value, prog) => {
-		expect(linux.execProgram(value)).toBe(prog);
-	});
 	test('what autostart() writes reads back as the same file, whatever is in its name', async () => {
 		const odd = '/home/me/a $b `c` 100% \\d "e".AppImage';
 		await linux.autostart('Hub', odd, true, ['--hidden']);

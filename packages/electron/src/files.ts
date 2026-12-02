@@ -11,6 +11,9 @@ export interface RunResult {
 	out: string;
 }
 
+/** Linux (the AppImage); everything else here is Windows */
+export const LNX = process.platform === 'linux';
+
 /** started with --hidden (the system starting the app at sign-in): the window stays closed until it is asked for */
 export const START_HIDDEN = process.argv.includes('--hidden');
 

@@ -11,6 +11,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { exists, mapLimit, spawnDetached } from '../base/index.js';
 import type { App } from '../base/index.js';
+import { execProgram, startsFile } from '@agoldenhub/electron/base';
+// the .desktop helpers are shared (@agoldenhub/electron); `linux.execProgram` stays for this app's callers
+export { execProgram, startsFile };
 
 const HOME = os.homedir();
 const XDG_DATA = process.env.XDG_DATA_HOME || path.join(HOME, '.local', 'share');
@@ -143,34 +146,6 @@ const esc = (s: unknown): string => String(s).replace(/[\r\n]/g, ' ');
 const q = (p: unknown): string =>
 	`"${String(p).replace(/(["`$\\])/g, '\\$1')}"`.replace(/\\/g, '\\\\').replace(/%/g, '%%');
 
-/**
- * The program an Exec= value starts, as written by q() above or by another app (quoted or not): the string escapes
- * undone, then the quoting, then `%%`. '' when there is none.
- */
-export function execProgram(value: string): string {
-	const v = value
-		.replace(/\\(.)/g, (_m, c: string) =>
-			c === 's' ? ' ' : c === 'n' ? '\n' : c === 't' ? '\t' : c === 'r' ? '\r' : c
-		)
-		.trimStart();
-	let prog = '';
-	if (v.startsWith('"')) {
-		let escaped = false;
-		for (const c of v.slice(1)) {
-			if (escaped) {
-				prog += c;
-				escaped = false;
-			} else if (c === '\\') escaped = true;
-			else if (c === '"') break;
-			else prog += c;
-		}
-	} else prog = v.split(/\s/)[0] ?? '';
-	return prog.replace(/%%/g, '%');
-}
-
-/** does this .desktop file's text start exactly `file` (not a file whose name only contains it)? */
-export const startsFile = (text: string, file: string): boolean =>
-	text.split(/\r?\n/).some((l) => l.startsWith('Exec=') && execProgram(l.slice(5)) === file);
 const idOf = (file: string): string =>
 	path
 		.basename(file)

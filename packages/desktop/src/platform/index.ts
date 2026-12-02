@@ -6,4 +6,4 @@ export * as aghelper from './aghelper.js';
 export * as linux from './linux.js';
 export { claim, clean, file, self } from '@agoldenhub/electron';
 export { stop } from './aghelper.js';
-export { parseRegQuery, runEntryExe } from './registry.js';
+export { parseRegQuery, runEntryExe } from '@agoldenhub/electron/base';

@@ -1,28 +1,20 @@
-/* The window and the tray icon of aGoldenHub: "Minimize to the system tray", "Close to the system tray" and "Ask
- * before quitting", all off until you turn them on (the switches are the page's: apps/app-store/svelte-app/src/lib/components/TrayRows.svelte,
- * which talks to this file through window.trayOpt, preload.cjs).
+/* An aGolden app's window and tray icon: "Minimize to the system tray", "Close to the system tray" and "Ask before
+ * quitting", all off until you turn them on (the switches are the page's, e.g. the hub's TrayRows.svelte, which talks
+ * to this file through window.trayOpt in the app's preload, IPC channel `tray-opt`).
  * On: the minimize button / the X hides the window next to the clock instead of the taskbar / instead of quitting.
  * Ask before quitting: the X (when it doesn't close to the tray) and Quit (from the tray icon) ask "Quit <app>?" first.
- * The choice is kept in tray.json beside the app's other data. The hub makes its own tray icon (tray-menu.ts) and passes
- * it in, so one is only made here as a last resort, when the window is about to be hidden with no icon to bring it back. */
+ * The choice is kept in tray.json beside the app's other data. An app with its own tray icon (the hub's tray-menu.ts)
+ * passes it in, so one is only made here as a last resort, when the window is about to be hidden with no icon to bring
+ * it back. */
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { trayIcon } from './tray-icon.js';
-import { app, dialog, ipcMain, Menu, screen, shell, Tray } from 'electron';
+import { app, dialog, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron';
 import type { BrowserWindow, WebContents } from 'electron';
-import {
-	asBoolean,
-	asString,
-	isRecord,
-	isTrustedSender,
-	readJson,
-	serial,
-	sys32,
-	UI_URL,
-	writeFileAtomic,
-	writeFileAtomicSync
-} from '../base/index.js';
-import { parseRegQuery, self } from '../platform/index.js';
+import { asBoolean, asString, isRecord } from '@agoldenhub/types';
+import { readJson, serial, sys32, writeFileAtomic, writeFileAtomicSync } from './files.js';
+import { parseRegQuery } from './registry.js';
+import { isTrustedSender } from './security.js';
+import * as self from './self.js';
 import { wire as wireDanger } from './danger.js';
 
 let ask = false,
@@ -32,7 +24,11 @@ let ask = false,
 	name = '';
 let own: Tray | null = null,
 	win: BrowserWindow | null = null,
-	appTray: () => Tray | null = () => null;
+	appTray: () => Tray | null = () => null,
+	/** the page the window shows: the only sender `tray-opt` answers */
+	pageUrl = '',
+	/** the app icon (png) for the last-resort tray icon */
+	iconFile = '';
 const file = (): string => path.join(app.getPath('userData'), 'tray.json');
 async function load(): Promise<void> {
 	let j: Record<string, unknown> = {};
@@ -91,7 +87,7 @@ function sync(lastResort?: boolean): void {
 	}
 	if (want && !theirs && !own && lastResort) {
 		try {
-			const mine = new Tray(trayIcon());
+			const mine = new Tray(nativeImage.createFromPath(iconFile).resize({ width: 16, height: 16 }));
 			own = mine;
 			mine.setToolTip(name);
 			mine.on('click', show);
@@ -296,15 +292,22 @@ function keepIconShown(): void {
 	);
 }
 
-/* attach(window, { name, tray: () => the hub's own tray icon or null }). The X is the caller's (close() and okToQuit()). */
+/* attach(window, { pageUrl, icon, name, tray: () => the app's own tray icon or null }). The X is the caller's (close()
+ * and okToQuit()). */
 interface AttachOptions {
+	/** the page's own URL: only it may use window.trayOpt */
+	pageUrl: string;
+	/** the app icon (png), for a tray icon made here */
+	icon: string;
 	name?: string;
 	tray?: () => Tray | null;
 }
-export function attach(w: BrowserWindow, o: AttachOptions = {}): void {
+export function attach(w: BrowserWindow, o: AttachOptions): void {
 	placement(w);
 	win = w;
 	name = o.name || app.getName();
+	pageUrl = o.pageUrl;
+	iconFile = o.icon;
 	appTray = o.tray || appTray;
 	if (!wired) {
 		wired = true;
@@ -318,7 +321,7 @@ export function attach(w: BrowserWindow, o: AttachOptions = {}): void {
 			}, ms)
 		); // once its icon exists
 		ipcMain.handle('tray-opt', async (_e, v: unknown) => {
-			if (!isTrustedSender(_e, UI_URL)) return null;
+			if (!isTrustedSender(_e, pageUrl)) return null;
 			await prepare(); // the saved switches are in before anything is answered or changed
 			if (isRecord(v) && v.__x) {
 				const key = asString(v.__x);

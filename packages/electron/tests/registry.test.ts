@@ -1,5 +1,5 @@
 import { assert, test } from 'vitest';
-import { parseRegQuery, runEntryExe } from '../../src/platform/registry.js';
+import { parseRegQuery, runEntryExe } from '../src/registry.js';
 
 test('reg query rows keep their key, names with spaces, and data', () => {
 	const out =

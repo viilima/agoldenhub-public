@@ -2,6 +2,7 @@
 // helpers. Imports nothing from this app.
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { LNX } from '@agoldenhub/electron/base';
 import type { SharedState } from './types.js';
 
 export type * from './types.js';
@@ -29,6 +30,7 @@ export {
 	isInternalNavigation,
 	isTrustedSender,
 	isWebUrl,
+	LNX,
 	mapLimit,
 	readJson,
 	readJsonSync,
@@ -82,8 +84,7 @@ export const state: SharedState = {
 
 // Small things more than one file needed.
 
-/** Linux (the AppImage side); everything else here is Windows */
-export const LNX = process.platform === 'linux';
+/** how messages name this system (LNX: the AppImage side, else Windows) */
 export const OSN = LNX ? 'Linux' : 'Windows';
 /** how messages call the machine the app runs on */
 export const THIS_MACHINE = LNX ? 'computer' : 'PC';

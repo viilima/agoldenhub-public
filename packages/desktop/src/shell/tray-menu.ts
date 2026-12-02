@@ -16,7 +16,7 @@ import type { MenuItemConstructorOptions, NativeImage } from 'electron';
 import { linux } from '../platform/index.js';
 import { iconPng } from '../actions/index.js';
 import { showWindow } from './window.js';
-import { okToQuit } from './tray.js';
+import { okToQuit } from '@agoldenhub/electron';
 import { tidyVersion } from '@agoldenhub/types';
 let trayIcons: Promise<Record<string, NativeImage>> | null = null;
 /** every app's icon at tray size, read once (all at once) */

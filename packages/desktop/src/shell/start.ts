@@ -2,7 +2,7 @@
 // and runs when the app's main.ts (apps/app-store/windows, apps/app-store/linux-appimage) calls start(). Importing any other file does nothing by itself.
 import path from 'node:path';
 import { app, dialog, Notification } from 'electron';
-import { noSpellcheck, textSizeKeys } from '@agoldenhub/electron';
+import { noSpellcheck, prepareTray, textSizeKeys, trayWritten } from '@agoldenhub/electron';
 import {
 	asString,
 	errorMessage,
@@ -37,7 +37,6 @@ import {
 } from '../core/index.js';
 import { createWindow, showWindow } from './window.js';
 import { createTray } from './tray-menu.js';
-import { prepare as prepareTray, trayWritten } from './tray.js';
 import { tidyVersion } from '@agoldenhub/types';
 
 async function loadToken(): Promise<void> {

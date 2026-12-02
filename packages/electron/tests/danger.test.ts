@@ -4,20 +4,30 @@ import path from 'node:path';
 import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { root } = await vi.hoisted(async () => {
-	const { tempDir } = await import('../support/fixtures.js');
-	return { root: tempDir() };
+	const [nodeFs, nodeOs, nodePath] = await Promise.all([
+		import('node:fs'),
+		import('node:os'),
+		import('node:path')
+	]);
+	return { root: nodeFs.mkdtempSync(nodePath.join(nodeOs.tmpdir(), 'agelectron-danger-')) };
 });
-vi.mock('electron', async () => {
-	const stub = (await import('../support/fixtures.js')).electronStub(root);
-	// an unzipped copy is only looked for in a built app
-	return { ...stub, app: { ...stub.app, isPackaged: true } };
-});
-vi.mock('../../src/base/index.js', async (load) => ({
-	...(await load<typeof import('../../src/base/index.js')>()),
+// an unzipped copy is only looked for in a built app
+vi.mock('electron', () => ({
+	app: {
+		isPackaged: true,
+		getPath: (name: string) => path.join(root, name),
+		getName: () => 'aGoldenX'
+	},
+	BrowserWindow: {},
+	dialog: {},
+	shell: {}
+}));
+vi.mock('../src/files.js', async (load) => ({
+	...(await load<typeof import('../src/files.js')>()),
 	LNX: false
 }));
 
-const { safeRel, unzipped } = await import('../../src/shell/danger.js');
+const { safeRel, unzipped } = await import('../src/danger.js');
 
 const dir = path.join(root, 'copy', 'aGoldenX');
 const exe = path.join(dir, 'aGoldenX.exe');

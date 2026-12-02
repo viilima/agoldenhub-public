@@ -15,20 +15,11 @@ import crypto from 'node:crypto';
 import type { Stats } from 'node:fs';
 import { app, BrowserWindow, dialog, shell } from 'electron';
 
-import {
-	asString,
-	cmdSafe,
-	fill as t,
-	isDir,
-	isFile,
-	isRecord,
-	LNX,
-	readJson,
-	spawnDetached,
-	sys32
-} from '../base/index.js';
+import { asString, isRecord } from '@agoldenhub/types';
+import { startsFile } from './desktop-entry.js';
+import { cmdSafe, fill as t, isDir, isFile, LNX, readJson, spawnDetached, sys32 } from './files.js';
+import * as self from './self.js'; // this app's own file, checked (never one inherited from the app that opened it)
 import type { Extension } from './tray.js'; // type only: tray.ts imports this file
-import { linux, self } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
 const exe = async (): Promise<string> =>
 	LNX ? self.appimage() : (await self.portable()) || (app.isPackaged ? process.execPath : '');
 const dataDirs = async (): Promise<string[]> => {
@@ -256,7 +247,7 @@ async function cleanupNow(file: string): Promise<void> {
 		await sweep(
 			[path.join(home, '.local/share/applications'), path.join(home, '.config/autostart')],
 			(n) => n.endsWith('.desktop'),
-			async (f) => linux.startsFile(await fs.readFile(f, 'utf8'), file)
+			async (f) => startsFile(await fs.readFile(f, 'utf8'), file)
 		);
 		await fs.unlink(file).catch(() => {});
 		return;

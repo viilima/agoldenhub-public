@@ -10,8 +10,12 @@ import {
 	UI_URL
 } from '../base/index.js';
 import { BrowserWindow } from 'electron';
-import { guardWindow } from '@agoldenhub/electron';
-import { attach as trayAttach, close as trayWantsClose, okToQuit } from './tray.js';
+import {
+	attachTray as trayAttach,
+	closeToTray as trayWantsClose,
+	guardWindow,
+	okToQuit
+} from '@agoldenhub/electron';
 function agShow(w: BrowserWindow): void {
 	const max = w.isMaximized();
 	if (!w.isVisible()) w.show();
@@ -48,6 +52,8 @@ function createWindow(): void {
 		ulog(`the page didn't load: ${errorMessage(e)}`);
 	});
 	trayAttach(win, {
+		pageUrl: UI_URL,
+		icon: ICON,
 		name: 'aGoldenHub',
 		tray: () => state.tray
 	}); // the window's placement, and what the tray switches in Settings do
