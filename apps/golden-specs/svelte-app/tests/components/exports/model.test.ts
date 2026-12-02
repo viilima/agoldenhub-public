@@ -10,6 +10,7 @@ import {
 	pictureLayout,
 	reportText,
 	sectionsAt,
+	summaryName,
 	shouldAutoSave,
 	summaryLayout,
 	summarySections,
@@ -171,6 +172,16 @@ describe('the full picture', () => {
 		expect(min).toHaveLength(1);
 		expect(min[0]?.title).toBe('Minimal');
 		expect(min[0]?.parts.map((p) => p.name)).toEqual(minimalLines(pc));
+	});
+	test('the Minimal picture has no maker line under its lines ("CPU: AMD …" is no part)', () => {
+		const rows = pictureLayout(pc, 0, measure).cards[0]?.rows ?? [];
+		expect(rows.some((r) => r.kind === 'vendor')).toBe(false);
+	});
+});
+
+describe('summaryName', () => {
+	test('the same at every level: no level in it', () => {
+		expect(summaryName(pc, new Date(2026, 0, 2))).toBe('DESK-2026-01-02-summary.jpg');
 	});
 });
 

@@ -8,7 +8,14 @@ import { hostInfo, store, stored } from '#lib/state/index.js';
 import { openFile, openFolder, type SavedFile, saveFile, shareFile } from './bridge.js';
 import { pictureJpeg, summaryJpeg } from './draw.js';
 import { exportsState } from './exports.svelte.js';
-import { base64Text, fileBase, folderOf, reportText, shouldAutoSave } from './model.js';
+import {
+	base64Text,
+	fileBase,
+	folderOf,
+	reportText,
+	shouldAutoSave,
+	summaryName
+} from './model.js';
 import {
 	AUTO_SAVE_KEY,
 	BOM,
@@ -68,9 +75,11 @@ export async function saveSummary(): Promise<void> {
 	s.note = { kind: 'saving' };
 	try {
 		const at = report.at ?? new Date();
-		const name = `${fileBase(r, at, report.level)}-summary.jpg`;
+		const name = summaryName(r, at);
 		const jpg = await saveFile(name, JPEG_MIME, summaryJpeg(r, words(at)));
 		s.picture = jpg;
+		// "Open the text" belonged to the report saved before: it goes with this note
+		s.text = null;
 		s.note = savedNote('summary', [jpg]);
 		if (hostInfo.canShare && jpg.uri) await shareFile(jpg, JPEG_MIME);
 	} catch (error) {

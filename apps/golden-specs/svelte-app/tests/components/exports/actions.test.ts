@@ -120,8 +120,8 @@ test('the quick summary: one picture; on Android the share sheet opens right aft
 	hostInfo.canShare = true;
 	await saveSummary();
 	expect(call.mock.calls.map((c) => [c[0], c[1].name ?? c[1].uri])).toEqual([
-		['saveFile', 'DESK-2026-01-02-general-summary.jpg'],
-		['shareFile', 'content://files/DESK-2026-01-02-general-summary.jpg']
+		['saveFile', 'DESK-2026-01-02-summary.jpg'],
+		['shareFile', 'content://files/DESK-2026-01-02-summary.jpg']
 	]);
 	expect(exportsState.note).toMatchObject({ kind: 'saved', what: 'summary' });
 });
@@ -192,4 +192,12 @@ test('after a scan: nothing in a plain browser, even with the switch on', async 
 	localStorage.setItem('agoldenspecs:autoSave', 'true');
 	expect(await afterScan(pc)).toBe(false);
 	expect(click).not.toHaveBeenCalled();
+});
+
+test('after a summary, Open the text no longer opens the report saved before', async () => {
+	host(false);
+	await saveReport();
+	expect(exportsState.text).not.toBeNull();
+	await saveSummary();
+	expect(exportsState.text).toBeNull();
 });

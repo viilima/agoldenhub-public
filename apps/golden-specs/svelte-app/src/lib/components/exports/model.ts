@@ -36,15 +36,25 @@ export function dayStamp(at: Date): string {
 	return `${String(at.getFullYear())}-${z(at.getMonth() + 1)}-${z(at.getDate())}`;
 }
 
-/** `<device>-<YYYY-MM-DD>-<level>`: the saved files' name without its ending */
-export function fileBase(r: Report, at: Date, level: Level): string {
+/** `<device>-<YYYY-MM-DD>`: the start of every saved file's name */
+function deviceDay(r: Report, at: Date): string {
 	const device =
 		r.device.name
 			.replace(/[^\p{L}\p{N}._-]+/gu, '-')
 			.slice(0, FILE_NAME_MAX)
 			.replace(/^[-.]+|-+$/g, '') || 'device';
-	return `${device}-${dayStamp(at)}-${LEVEL_FILE_NAMES[level]}`;
+	return `${device}-${dayStamp(at)}`;
 }
+
+/** the Minimal level's one section (its lines are no parts: no maker under them) */
+export const MINIMAL_SECTION = 'min';
+
+/** `<device>-<YYYY-MM-DD>-<level>`: the report's files' name without its ending */
+export const fileBase = (r: Report, at: Date, level: Level): string =>
+	`${deviceDay(r, at)}-${LEVEL_FILE_NAMES[level]}`;
+
+/** `<device>-<YYYY-MM-DD>-summary.jpg`: the quick summary is the same at every level, so its name has none */
+export const summaryName = (r: Report, at: Date): string => `${deviceDay(r, at)}-summary.jpg`;
 
 /** "Made with aGoldenSpecs 1.2.0" ('' version in a plain browser: no number) */
 export const madeWith = (version: string): string => [MADE_WITH, version].filter(Boolean).join(' ');
@@ -54,7 +64,7 @@ export function sectionsAt(r: Report, level: Level): Section[] {
 	if (level !== 0) return visibleSections(r, level);
 	return [
 		{
-			id: 'min',
+			id: MINIMAL_SECTION,
 			title: FILE_LEVEL_NAMES[0],
 			icon: 'system',
 			parts: minimalLines(r).map((name) => ({ name, vendor: '', detail: 1, fields: [] }))
@@ -187,8 +197,8 @@ function cardRows(
 		const name = wrap(part.name, width - P.inner, P.nameFont, measure);
 		rows.push({ kind: 'name', lines: name });
 		height += name.length * P.nameLine + P.nameAfter;
-		const maker = makerOf(part.vendor, part.name);
-		if (maker || part.vendor) {
+		const maker = section.id === MINIMAL_SECTION ? null : makerOf(part.vendor, part.name);
+		if (maker || (part.vendor && section.id !== MINIMAL_SECTION)) {
 			rows.push({ kind: 'vendor', text: maker ? maker.name : part.vendor });
 			height += P.vendorRow;
 		}
