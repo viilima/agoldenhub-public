@@ -70,8 +70,9 @@
 		gap: 8px;
 		margin-top: 10px;
 		padding: 8px 12px;
-		border: 1px solid var(--bad);
+		border: 1px solid var(--warn);
 		border-radius: 10px;
+		background: color-mix(in srgb, var(--warn) 8%, transparent);
 		font-size: 0.88rem;
 	}
 	.warn span {
