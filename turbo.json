@@ -52,6 +52,7 @@
 			"outputs": [],
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/i18n#build",
 				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
@@ -62,6 +63,7 @@
 			"outputs": ["coverage/**"],
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/i18n#build",
 				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
@@ -72,6 +74,7 @@
 			"cache": false,
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/i18n#build",
 				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",
@@ -84,6 +87,7 @@
 			"interactive": true,
 			"dependsOn": [
 				"@agoldenhub/types#build",
+				"@agoldenhub/i18n#build",
 				"@agoldenhub/desktop-kit#build",
 				"@agoldenhub/app-store-svelte-app#sync",
 				"@agoldenhub/golden-timer-svelte-app#sync",

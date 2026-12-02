@@ -1,0 +1,38 @@
+{
+	"name": "@agoldenhub/i18n",
+	"private": true,
+	"description": "The words of every aGolden page in every language (one inlang project compiled by Paraglide JS) and which language the page shows",
+	"type": "module",
+	"sideEffects": [
+		"./src/index.ts"
+	],
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		}
+	},
+	"scripts": {
+		"build": "node scripts/compile.mjs",
+		"typecheck": "svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint .",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@agoldenhub/page": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@inlang/paraglide-js": "*",
+		"@inlang/plugin-message-format": "*",
+		"@inlang/sdk": "*",
+		"@sveltejs/vite-plugin-svelte": "*",
+		"eslint": "*",
+		"jsdom": "*",
+		"svelte": "*",
+		"svelte-check": "*",
+		"typescript": "*",
+		"vitest": "*"
+	}
+}

@@ -17,6 +17,7 @@ bun.lockb
 /packages/desktop-kit/out/
 /apps/*/desktop/out/
 /packages/desktop/page/
+/packages/i18n/src/paraglide/
 /apps/*/windows/out/
 /apps/*/windows/dist/
 /apps/*/linux-appimage/out/
@@ -31,3 +32,7 @@ skills-lock.json
 
 # generator templates (Handlebars inside JSON, HTML…)
 /turbo/generators/templates/
+
+# inlang's own files next to settings.json (it writes and git-ignores them itself)
+/packages/i18n/project.inlang/*
+!/packages/i18n/project.inlang/settings.json
