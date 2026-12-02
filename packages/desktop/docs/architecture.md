@@ -65,7 +65,7 @@ The page is untrusted input. Its window ([shell/window.ts](../src/shell/window.t
 | `hub`      | [actions/calls.ts](../src/actions/calls.ts) `registerCalls()` | `HUBW.call(name, args)` → the `calls` table                                                                                   |
 | `tray-opt` | [shell/tray.ts](../src/shell/tray.ts)                         | `trayOpt(value)`: window/tray options, or `{ __x, v }` to an extension registered with `extend(key, fn)` (`danger`, `appdir`) |
 
-Main → page goes through `pageRun(js)` ([core/page.ts](../src/core/page.ts)), which runs one line in the page if the window exists and never throws (`hubRefresh`, `hubProgress`, the tray menu's `updateAll()` / `install(key)`).
+Main → page goes through `pageRun(js)` ([core/page.ts](../src/core/page.ts), the kit's `pageRun(win, js)` on the hub's window), which runs one line in the page if the window exists and never throws (`hubRefresh`, `hubProgress`, the tray menu's `updateAll()` / `install(key)`).
 
 Call names, arguments and answers: [host-bridge.md](../../../apps/app-store/svelte-app/docs/host-bridge.md). The `status` answer: [contract.md](../../../apps/app-store/svelte-app/docs/contract.md).
 

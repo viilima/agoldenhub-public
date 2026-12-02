@@ -12,6 +12,10 @@
 		"./platform": {
 			"types": "./out/platform/index.d.ts",
 			"default": "./out/platform/index.js"
+		},
+		"./core": {
+			"types": "./out/core/index.d.ts",
+			"default": "./out/core/index.js"
 		}
 	},
 	"scripts": {
