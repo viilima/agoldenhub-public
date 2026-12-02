@@ -44,3 +44,10 @@ test('disabled turns the range off', () => {
 	render(Slider, { ...base, disabled: true, oninput: vi.fn() });
 	expect(screen.getByRole('slider')).toBeDisabled();
 });
+
+test('when the owner keeps its value, the thumb goes back to it', async () => {
+	render(Slider, { ...base, oninput: vi.fn() });
+	const range = screen.getByRole('slider');
+	await fireEvent.input(range, { target: { value: '12' } });
+	expect(range).toHaveValue('3');
+});

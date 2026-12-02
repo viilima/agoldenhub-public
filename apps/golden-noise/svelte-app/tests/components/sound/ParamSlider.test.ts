@@ -126,6 +126,12 @@ describe('with speakers in use', () => {
 		expect(row('Bass')).toHaveAttribute('title', 'Safe for Desk: +3 dB at most (locked there).');
 	});
 
+	test('the thumb of a setting held at the safe line goes back to it', async () => {
+		await show(BASS, { ...desk({ bass: true }), p: { bass: 3 } });
+		await fireEvent.input(slider('Bass'), { target: { value: '12' } });
+		expect(slider('Bass')).toHaveValue('3');
+	});
+
 	test('a setting the speakers don’t limit has no safe line', async () => {
 		await show(SLIDERS.shape[3], desk());
 		expect(row('Middle')).not.toHaveAttribute('title');

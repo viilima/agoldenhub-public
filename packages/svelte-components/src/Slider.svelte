@@ -63,6 +63,8 @@
 		style:--fill="{fill}%"
 		oninput={(event) => {
 			oninput(+event.currentTarget.value);
+			// the owner may keep or correct the value: put the thumb where the value now is
+			event.currentTarget.value = String(value);
 		}}
 	/>
 	{#if mark}
