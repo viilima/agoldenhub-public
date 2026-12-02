@@ -198,7 +198,7 @@ describe('changes', () => {
 	test('what the page sends can only name a repo and two versions: nothing else gets into the URL', async () => {
 		await call('changes', { repo: 'timer-public/../../x?y#z', from: '1.2.0"/&', to: '1.3.0/../' });
 		expect(M.fetch.mock.calls[0]?.[0]).toBe(
-			'https://api.github.com/repos/SirGoldenTaco/timer-public....xyz/compare/v1.2.0...v1.3.0..'
+			'https://api.github.com/repos/viilima/timer-public....xyz/compare/v1.2.0...v1.3.0..'
 		);
 	});
 	test('gives each commit’s message without its trailers, and leaves merges out', async () => {

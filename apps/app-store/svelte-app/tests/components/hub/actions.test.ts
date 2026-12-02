@@ -408,7 +408,7 @@ describe('folders, GitHub, locate, install folder', () => {
 		await openGitHub('gif');
 		await openGitHub('nope');
 		expect(host.argsOf('link')).toEqual([
-			{ url: 'https://github.com/SirGoldenTaco/agoldengif-public' }
+			{ url: 'https://github.com/viilima/agoldengif-public' }
 		]);
 	});
 
