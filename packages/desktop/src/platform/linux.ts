@@ -76,6 +76,8 @@ export const names = async (): Promise<Set<string>> => {
 };
 const pidsOf = async (file: string): Promise<number[]> => {
 	const n = base(file);
+	// no name matches nothing (base('') would match every process that isn't an AppImage)
+	if (!n) return [];
 	return (await procs(true))
 		.filter((p) => base(p.exe) === n || base(p.img) === n)
 		.map((p) => p.pid);
