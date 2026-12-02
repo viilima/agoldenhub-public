@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest';
 import DangerZone from '../src/DangerZone.svelte';
 import { dangerTexts } from '../src/danger-texts.js';
 
-const texts = dangerTexts(false);
+const texts = dangerTexts();
 
 test('no host (a plain browser): nothing is drawn', () => {
 	const { container } = render(DangerZone, { props: { bridge: null, texts } });

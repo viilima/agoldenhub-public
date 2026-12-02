@@ -1,12 +1,22 @@
-<!-- the start setup's full screen (the page shows it while `walkthrough.isOpen`): the welcome, one group of settings
-     per step, then "All set" -->
+<!-- the start setup's full screen (the page shows it while `walkthrough.isOpen`): the language list (when the app asks
+     for it and has more than one language), the welcome, one group of settings per step, then "All set" -->
 <script lang="ts">
 	import { veil } from '@agoldenhub/page';
 	import Card from './Card.svelte';
+	import { languageTexts } from './language-texts.js';
+	import LanguagePicker from './LanguagePicker.svelte';
 	import type { SetupTexts } from './setup-texts.js';
 	import type { Walkthrough } from './walkthrough.svelte.js';
 
-	let { walkthrough, texts }: { walkthrough: Walkthrough; texts: SetupTexts } = $props();
+	interface Props {
+		walkthrough: Walkthrough;
+		texts: SetupTexts;
+		/** reloads the page after a language is picked (tests pass their own) */
+		reload?: () => void;
+	}
+
+	let { walkthrough, texts, reload }: Props = $props();
+	const languageWords = languageTexts();
 
 	const appName = document.title;
 
@@ -49,7 +59,18 @@
 
 	<div class="content" {@attach scrollToTop(walkthrough.index)}>
 		{#key walkthrough.index}
-			{#if walkthrough.isFirst}
+			{#if walkthrough.isLanguage}
+				<h2>{languageWords.heading}</h2>
+				<Card>
+					<LanguagePicker
+						texts={languageWords}
+						beforeReload={() => {
+							walkthrough.resumeAfterReload();
+						}}
+						{...reload ? { reload } : {}}
+					/>
+				</Card>
+			{:else if walkthrough.isWelcome}
 				<h2>{texts.welcome}{appName}</h2>
 				<p>{texts.hello}</p>
 				<p>{texts.updated}</p>
@@ -97,7 +118,7 @@
 				walkthrough.next();
 			}}
 		>
-			{walkthrough.isFirst ? texts.start : walkthrough.isLast ? texts.done : texts.next}
+			{walkthrough.isWelcome ? texts.start : walkthrough.isLast ? texts.done : texts.next}
 		</button>
 	</div>
 </div>

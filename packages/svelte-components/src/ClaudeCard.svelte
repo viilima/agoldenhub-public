@@ -15,7 +15,7 @@
 		children?: Snippet;
 	}
 
-	let { claudeKey, heading = true, texts = claudeTexts(false), children }: Props = $props();
+	let { claudeKey, heading = true, texts = claudeTexts(), children }: Props = $props();
 </script>
 
 <Card heading={heading ? texts.heading : undefined}>

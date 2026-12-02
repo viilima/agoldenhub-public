@@ -9,7 +9,7 @@
 		Button,
 		Card
 	} from '@agoldenhub/svelte-components';
-	import { isFrench, speakers } from '#lib/state/index.js';
+	import { speakers } from '#lib/state/index.js';
 	import { setAllHolds, setHold } from './actions.js';
 	import { claudeKey } from './key.js';
 	import { LIMITED_KEYS, MODELS } from './presets.js';
@@ -74,7 +74,7 @@
 	{/if}
 </Card>
 
-<ClaudeCard claudeKey={claudeKey()} {heading} texts={claudeTexts(isFrench)}>
+<ClaudeCard claudeKey={claudeKey()} {heading} texts={claudeTexts()}>
 	<SettingRow title={texts.model}>
 		<select
 			class="field"

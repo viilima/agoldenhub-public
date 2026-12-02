@@ -32,6 +32,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"@agoldenhub/i18n": "*",
 		"@agoldenhub/page": "*",
 		"@agoldenhub/svelte-components": "*",
 		"@agoldenhub/types": "*"

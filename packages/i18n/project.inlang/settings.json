@@ -1,0 +1,9 @@
+{
+	"$schema": "https://inlang.com/schema/project-settings",
+	"baseLocale": "en",
+	"locales": ["en", "fr"],
+	"modules": [],
+	"plugin.inlang.messageFormat": {
+		"pathPattern": ["./messages/components/{locale}.json", "./messages/golden-noise/{locale}.json"]
+	}
+}

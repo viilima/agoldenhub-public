@@ -1,22 +1,12 @@
-// The words of the page's frame (tabs, the line under the title), English and French. Data only.
-import { isFrench } from '@agoldenhub/page';
+// The words of the page's frame (tabs, the line under the title) (@agoldenhub/i18n messages `noise_app_*`), read once
+// when the page loads.
+import { m } from '@agoldenhub/i18n';
 
-const en = {
-	make: 'Make',
-	settings: 'Settings',
-	tabs: 'aGoldenNoise',
-	lead: 'Makes one long noise file that loops with no gap or click. Put it on a USB key and let your speakers play it on repeat.',
-	display: 'Display',
-	preview: 'Preview'
+export const texts = {
+	make: m.noise_app_make(),
+	settings: m.noise_app_settings(),
+	tabs: m.noise_app_tabs(),
+	lead: m.noise_app_lead(),
+	display: m.noise_app_display(),
+	preview: m.noise_app_preview()
 };
-
-const fr: typeof en = {
-	make: 'Créer',
-	settings: 'Réglages',
-	tabs: 'aGoldenNoise',
-	lead: 'Crée un long fichier de bruit qui boucle sans coupure ni clic. Mettez-le sur une clé USB et laissez vos enceintes le jouer en boucle.',
-	display: 'Affichage',
-	preview: 'Aperçu'
-};
-
-export const texts = isFrench ? fr : en;

@@ -25,10 +25,11 @@ test('closing the setup marks it done', () => {
 	expect(localStorage.getItem('ag-setup-done')).toBe('1');
 });
 
-test('the steps between the welcome and "All set" are Speakers, Display, Updates', () => {
+test('the language list first, then the steps between the welcome and "All set": Speakers, Display, Updates', () => {
 	walkthrough.start();
+	expect(walkthrough.isLanguage).toBe(true);
 	expect(walkthrough.steps.map((step) => step.title)).toEqual(['Speakers', 'Display', 'Updates']);
-	expect(walkthrough.count).toBe(5);
+	expect(walkthrough.count).toBe(6);
 });
 
 test('Next goes through every screen, and past the last one closes the setup', () => {
@@ -38,7 +39,7 @@ test('Next goes through every screen, and past the last one closes the setup', (
 		titles.push(walkthrough.step?.title);
 		walkthrough.next();
 	}
-	expect(titles).toEqual([undefined, 'Speakers', 'Display', 'Updates', undefined]);
+	expect(titles).toEqual([undefined, undefined, 'Speakers', 'Display', 'Updates', undefined]);
 	expect(localStorage.getItem('ag-setup-done')).toBe('1');
 });
 

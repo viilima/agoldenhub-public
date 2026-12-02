@@ -6,7 +6,6 @@ import { sound } from './sound.svelte.js';
 import { speakers } from './speakers.svelte.js';
 import { flush } from './stored.js';
 
-export { isFrench } from './language.js';
 export { hostInfo, type Platform } from './host.svelte.js';
 export { DEFAULT_VOLUME, prefs } from './prefs.svelte.js';
 export { sound } from './sound.svelte.js';

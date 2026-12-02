@@ -9,7 +9,7 @@
 		texts?: ClaudeTexts;
 	}
 
-	let { claudeKey, texts = claudeTexts(false) }: Props = $props();
+	let { claudeKey, texts = claudeTexts() }: Props = $props();
 
 	// set once, when the key is there (at once, or when its store answers): the field keeps what was typed, while the
 	// saved key is the trimmed text. With a sealed store (the desktop app keeps the key) the page never has it: the

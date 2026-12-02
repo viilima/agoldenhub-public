@@ -11,3 +11,9 @@ test('loading boot puts the saved theme on <html> before anything shows', async 
 	await import('#lib/boot.js');
 	expect(document.documentElement.getAttribute('data-agtheme')).toBe('amoled');
 });
+
+test('loading boot puts the language on screen on <html lang>', async () => {
+	localStorage.setItem('ag-lang', 'fr');
+	await import('#lib/boot.js');
+	expect(document.documentElement.lang).toBe('fr');
+});

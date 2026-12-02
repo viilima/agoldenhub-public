@@ -104,7 +104,7 @@ Take one feature from the list, finish it with its tests, run the narrow gate fr
 
 | File                               | Holds                                                                                                       | Tested by                                     |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `texts.ts`, `presets.ts`, `*.json` | data: words (English and French), presets, limits. Values with a type, no logic.                            | a shape test when the data has rules          |
+| `texts.ts`, `presets.ts`, `*.json` | data: words (@agoldenhub/i18n messages, every language), presets, limits. Values with a type, no logic.     | a shape test when the data has rules          |
 | `saved.ts`                         | what is stored on the device: its type and a parser from `unknown`                                          | fixtures of good, old and broken saved data   |
 | `model.ts`                         | pure functions: data and the current time go in, a result comes out. No DOM, no state, no clock of its own. | plain unit tests, every branch                |
 | `<name>.svelte.ts`                 | runes state: one class, one exported instance                                                               | state tests (reset modules between tests)     |

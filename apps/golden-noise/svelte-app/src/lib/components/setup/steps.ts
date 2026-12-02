@@ -2,7 +2,6 @@
 // same component as in Settings), in the order Settings shows them, Updates last.
 import { DisplayCard, type SetupStep, updatesTexts } from '@agoldenhub/svelte-components';
 import { hasHost } from '#lib/bridge.js';
-import { isFrench } from '#lib/state/index.js';
 import { speakerTexts } from '#lib/components/speakers/data.js';
 import { SpeakerSettings } from '#lib/components/speakers/index.js';
 import { UpdatesSettings } from '#lib/components/updates/index.js';
@@ -12,5 +11,5 @@ export const settingsSteps: SetupStep[] = [
 	{ title: speakerTexts.settingsHeading, component: SpeakerSettings },
 	{ title: texts.display, component: DisplayCard },
 	// a plain browser can't update anything
-	...(hasHost() ? [{ title: updatesTexts(isFrench).heading, component: UpdatesSettings }] : [])
+	...(hasHost() ? [{ title: updatesTexts().heading, component: UpdatesSettings }] : [])
 ];

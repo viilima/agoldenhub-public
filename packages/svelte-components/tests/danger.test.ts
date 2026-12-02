@@ -3,7 +3,7 @@ import type { DangerBridge, DangerInfo } from '@agoldenhub/page';
 import { DangerCard } from '../src/danger.svelte.js';
 import { dangerTexts } from '../src/danger-texts.js';
 
-const texts = dangerTexts(false);
+const texts = dangerTexts();
 const ALL: DangerInfo = { can: { reset: true, uninstall: true, uninstallAll: true } };
 
 function fakeBridge(info: DangerInfo | null = ALL) {

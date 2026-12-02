@@ -10,18 +10,18 @@ beforeEach(() => {
 describe('in localStorage (localKeyStore)', () => {
 	const load = () => new ClaudeKey(localKeyStore(STORAGE_KEY));
 
-	test('no saved key: empty, no message', () => {
+	test('no saved key: empty, nothing to say', () => {
 		const key = load();
 		expect(key.isLoaded).toBe(true);
 		expect(key.value).toBe('');
-		expect(key.message).toBe('');
+		expect(key.status).toBe('');
 	});
 
 	test('a saved key is there at start, with "Key saved."', () => {
 		localStorage.setItem(STORAGE_KEY, 'sk-1');
 		const key = load();
 		expect(key.value).toBe('sk-1');
-		expect(key.message).toBe('Key saved.');
+		expect(key.status).toBe('saved');
 	});
 
 	test('save trims and keeps it on the device', async () => {
@@ -29,7 +29,7 @@ describe('in localStorage (localKeyStore)', () => {
 		await key.save('  sk-2 \n');
 		expect(key.value).toBe('sk-2');
 		expect(localStorage.getItem(STORAGE_KEY)).toBe('sk-2');
-		expect(key.message).toBe('Key saved.');
+		expect(key.status).toBe('saved');
 	});
 
 	test('the line under the field is also a status the field can put in its own words', async () => {
@@ -47,7 +47,7 @@ describe('in localStorage (localKeyStore)', () => {
 		const key = load();
 		await key.save('   ');
 		expect(key.value).toBe('');
-		expect(key.message).toBe('Key removed.');
+		expect(key.status).toBe('removed');
 		expect(load().value).toBe('');
 	});
 });
@@ -66,7 +66,7 @@ describe('a store that has to ask first (the host)', () => {
 			expect(key.isLoaded).toBe(true);
 		});
 		expect(key.value).toBe('sk-host');
-		expect(key.message).toBe('Key saved.');
+		expect(key.status).toBe('saved');
 	});
 
 	test('a store that can’t answer: loaded, with no key', async () => {
@@ -95,9 +95,9 @@ describe('a store that has to ask first (the host)', () => {
 		};
 		const key = new ClaudeKey(failing);
 		void key.save('sk-1'); // not awaited: the line says "saved" until the store answers
-		expect(key.message).toBe('Key saved.');
+		expect(key.status).toBe('saved');
 		await vi.waitFor(() => {
-			expect(key.message).toBe("The key couldn't be saved.");
+			expect(key.status).toBe('saveFailed');
 		});
 		expect(key.status).toBe('saveFailed');
 	});

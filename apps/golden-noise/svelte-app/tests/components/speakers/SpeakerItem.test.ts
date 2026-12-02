@@ -46,7 +46,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	tl.cleanup();
-	document.documentElement.lang = '';
+	localStorage.removeItem('ag-lang');
 });
 
 test('shows what is known about the speakers', async () => {
@@ -68,7 +68,7 @@ test('shows what is known about the speakers', async () => {
 });
 
 test('in French, the units’ words are French too', async () => {
-	document.documentElement.lang = 'fr';
+	localStorage.setItem('ag-lang', 'fr');
 	await show(speaker('a', { rms_w: 40, rms_each: 20, woofer_in: 4, tweeter_in: 1 }));
 	expect(text()).toContain('40 W RMS (20 W chacune) · woofer de 4" · tweeter de 1"');
 });

@@ -1,0 +1,12 @@
+{
+	"extends": "@agoldenhub/tsconfig/base.json",
+	"compilerOptions": {
+		"target": "ES2023",
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"module": "esnext",
+		"moduleResolution": "bundler",
+		"noEmit": true,
+		"types": []
+	},
+	"include": ["src/**/*.ts", "tests/**/*.ts"]
+}

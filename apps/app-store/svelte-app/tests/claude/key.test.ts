@@ -11,14 +11,14 @@ beforeEach(() => {
 test('no saved key: empty, no message', async () => {
 	const key = await load();
 	expect(key.value).toBe('');
-	expect(key.message).toBe('');
+	expect(key.status).toBe('');
 });
 
 test('a saved key is there at start, with "Key saved."', async () => {
 	localStorage.setItem('agc.key', 'sk-1');
 	const key = await load();
 	expect(key.value).toBe('sk-1');
-	expect(key.message).toBe('Key saved.');
+	expect(key.status).toBe('saved');
 });
 
 test('save trims and keeps it on the device', async () => {
@@ -26,7 +26,7 @@ test('save trims and keeps it on the device', async () => {
 	void key.save('  sk-2 \n');
 	expect(key.value).toBe('sk-2');
 	expect(localStorage.getItem('agc.key')).toBe('sk-2');
-	expect(key.message).toBe('Key saved.');
+	expect(key.status).toBe('saved');
 });
 
 test('saving nothing removes the key', async () => {
@@ -34,7 +34,7 @@ test('saving nothing removes the key', async () => {
 	const key = await load();
 	void key.save('   ');
 	expect(key.value).toBe('');
-	expect(key.message).toBe('Key removed.');
+	expect(key.status).toBe('removed');
 	vi.resetModules();
 	expect((await load()).value).toBe('');
 });
@@ -56,7 +56,7 @@ describe('under the desktop app (it keeps the key)', () => {
 		expect(hostCall).toHaveBeenCalledWith('claudeKey', { key: 'sk-ant-secret' });
 		expect(key.value).toBe('');
 		expect(key.has).toBe(true);
-		expect(key.message).toBe('Key saved, encrypted by this computer.');
+		expect(key.status).toBe('sealed');
 		expect(localStorage.getItem('agc.key')).toBeNull();
 	});
 
@@ -88,7 +88,8 @@ describe('under the desktop app (it keeps the key)', () => {
 		await key.load();
 		expect(localStorage.getItem('agc.key')).toBe('sk-old');
 		expect(key.has).toBe(false);
-		expect(key.message).toMatch(/no keyring/);
+		expect(key.status).toBe('error');
+		expect(key.error).toMatch(/no keyring/);
 	});
 
 	test('removing: the app deletes it', async () => {
@@ -97,6 +98,6 @@ describe('under the desktop app (it keeps the key)', () => {
 		await key.save('');
 		expect(hostCall).toHaveBeenCalledWith('claudeKey', { key: '' });
 		expect(key.has).toBe(false);
-		expect(key.message).toBe('Key removed.');
+		expect(key.status).toBe('removed');
 	});
 });

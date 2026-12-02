@@ -56,7 +56,7 @@ test('a key from a store that answers later fills the field then', async () => {
 
 test('in French: its words, and the line under the field from the key’s status', async () => {
 	const claudeKey = new ClaudeKey(localKeyStore(STORAGE_KEY));
-	render(ClaudeCard, { props: { claudeKey, texts: claudeTexts(true) } });
+	render(ClaudeCard, { props: { claudeKey, texts: claudeTexts('fr') } });
 	const french = screen.getByPlaceholderText("Clé d'API Claude (sk-ant-…)");
 	await userEvent.type(french, 'sk-3');
 	french.blur();

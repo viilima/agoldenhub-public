@@ -37,16 +37,6 @@ export const localKeyStore = (storageKey: string): ClaudeKeyStore => ({
 export type ClaudeKeyStatus =
 	'saved' | 'sealed' | 'removed' | 'saving' | 'removing' | 'saveFailed' | 'error' | '';
 
-const ENGLISH: Record<Exclude<ClaudeKeyStatus, 'error'>, string> = {
-	saved: 'Key saved.',
-	sealed: 'Key saved, encrypted by this computer.',
-	removed: 'Key removed.',
-	saving: 'Saving…',
-	removing: 'Removing…',
-	saveFailed: "The key couldn't be saved.",
-	'': ''
-};
-
 const isSealed = (store: ClaudeKeyStore | SealedClaudeKeyStore): store is SealedClaudeKeyStore =>
 	'sealed' in store;
 
@@ -82,11 +72,6 @@ export class ClaudeKey {
 					this.#receive('');
 				}
 			);
-	}
-
-	/** the line under the key field in English */
-	get message(): string {
-		return this.status === 'error' ? this.error : ENGLISH[this.status];
 	}
 
 	/** A sealed store: asks the host whether it has a key (nothing to do for any other store). */

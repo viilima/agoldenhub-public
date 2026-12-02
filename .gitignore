@@ -7,3 +7,5 @@ dist/
 .envrc
 .claude/skills/create-agolden-app/evals
 coverage/
+# Paraglide JS output (packages/i18n `build`)
+packages/i18n/src/paraglide/
