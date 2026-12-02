@@ -3,6 +3,18 @@ import { on } from 'svelte/events';
 import { Timer } from '@agoldenhub/types';
 import { read, write } from './storage.js';
 
+declare global {
+	interface Window {
+		/** the desktop app takes Ctrl + / - / 0 before the page sees them and calls this instead (every aGolden page) */
+		agTextSize?: {
+			bigger(): void;
+			smaller(): void;
+			reset(): void;
+			key(key: string): boolean;
+		};
+	}
+}
+
 const STORAGE_KEY = 'agolden-textsize';
 const STEPS = [0.75, 0.85, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8];
 const TOAST_MS = 1200;
@@ -84,6 +96,27 @@ class TextSize {
 			stopKeys();
 			stopWheel();
 		};
+	}
+
+	/**
+	 * Once, before the first render: the saved size goes on the page, the keys and wheel are listened to, and the
+	 * desktop host can drive it (`window.agTextSize`). Returns what stops listening.
+	 */
+	start(): () => void {
+		window.agTextSize = {
+			bigger: () => {
+				this.bigger();
+			},
+			smaller: () => {
+				this.smaller();
+			},
+			reset: () => {
+				this.reset();
+			},
+			key: (key) => this.key(key)
+		};
+		this.apply();
+		return this.listen();
 	}
 
 	/** one step up (+1) or down (-1) from the step closest to the current size */

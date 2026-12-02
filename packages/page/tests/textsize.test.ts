@@ -177,3 +177,16 @@ describe('listen', () => {
 		expect(textSize.zoom).toBe(1);
 	});
 });
+
+test('start: the saved size goes on the page and the desktop host can drive it', async () => {
+	localStorage.setItem('agolden-textsize', '1.25');
+	const textSize = await load();
+	const stop = textSize.start();
+	expect(document.documentElement.style.getPropertyValue('--text-zoom')).toBe('1.25');
+	window.agTextSize?.bigger();
+	expect(textSize.zoom).toBe(1.4);
+	expect(window.agTextSize?.key('0')).toBe(true);
+	expect(textSize.zoom).toBe(1);
+	stop();
+	delete window.agTextSize;
+});

@@ -23,13 +23,6 @@ declare global {
 		hubRefresh?: () => void;
 		/** Android's Back key: false when nothing is left to go back from */
 		agBack?: () => boolean;
-		/** the desktop app takes Ctrl + / - / 0 before the page sees them */
-		agTextSize?: {
-			bigger(): void;
-			smaller(): void;
-			reset(): void;
-			key(key: string): boolean;
-		};
 		/** the tray menu's "Update all" */
 		updateAll?: () => Promise<void>;
 		/** the tray menu's per-app install */
