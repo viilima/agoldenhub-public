@@ -1,5 +1,10 @@
 # aGoldenHub
 
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/viilima/agoldenhub-public/badges/tests.json)](https://github.com/viilima/agoldenhub-public/actions/workflows/badges.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/viilima/agoldenhub-public/badges/coverage.json)](https://github.com/viilima/agoldenhub-public/actions/workflows/badges.yml)
+[![Benchmarks](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/viilima/agoldenhub-public/badges/benchmarks.json)](https://github.com/viilima/agoldenhub-public/blob/badges/benchmarks.md)
+[![CodeQL](https://github.com/viilima/agoldenhub-public/actions/workflows/codeql.yml/badge.svg)](https://github.com/viilima/agoldenhub-public/actions/workflows/codeql.yml)
+
 All the aGolden apps in one place, on Windows, Linux and Android: what's installed on this device, which version, the newest version, and one click to install, open, update or uninstall any of them.
 
 Free and open source. The downloads are built from the code in this repository by GitHub, and you can check that yourself (see [Checking it yourself](#checking-it-yourself)).

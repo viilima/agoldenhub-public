@@ -1,0 +1,40 @@
+name: CodeQL
+# static security analysis of every language in the repo; results in the Security tab, badge in the README.
+# No build needed: every language is scanned from source (build-mode none). docs/monorepo.md#readme-badges
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1' # weekly, Monday: new queries find old code too
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      security-events: write # upload the results
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android (java-kotlin), the Windows helper (csharp), the page and desktop (javascript-typescript), workflows (actions)
+        language: [actions, csharp, java-kotlin, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # the app generator's Handlebars templates aren't valid source until scaffolded
+          config: |
+            paths-ignore:
+              - turbo/generators/templates
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
