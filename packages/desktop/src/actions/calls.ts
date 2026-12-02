@@ -189,14 +189,18 @@ const calls: CallTable = {
 				const there = await Promise.all(dirs.map(isDir));
 				return dirs[there.indexOf(true)] ?? '';
 			};
-			const savedDir = async (n: string): Promise<string> => {
+			// the folder picked in the app's Settings (savedir.json { dir }): where apps keep their settings now
+			// (~/aGolden/<name>/Settings), else where earlier versions kept them (the system's app data folder)
+			const savedIn = async (file: string): Promise<string> => {
 				try {
-					const j = await readJson(path.join(app.getPath('appData'), n, 'savedir.json'));
-					return asString(prop(j, 'dir'));
+					return asString(prop(await readJson(file), 'dir'));
 				} catch {
 					return '';
 				}
 			};
+			const savedDir = async (n: string): Promise<string> =>
+				(await savedIn(path.join(os.homedir(), 'aGolden', n, 'Settings', 'savedir.json'))) ||
+				(await savedIn(path.join(app.getPath('appData'), n, 'savedir.json')));
 			const chosen = await firstDir(
 				await Promise.all(
 					[x.win.data, x.win.folder, x.name].filter((s): s is string => !!s).map(savedDir)

@@ -400,6 +400,20 @@ describe('folder', () => {
 		await call('folder', { key: 'timer', kind: 'files' });
 		expect(M.openPath).toHaveBeenLastCalledWith(chosen);
 	});
+	test('Files: a folder chosen in an app that keeps its settings in ~/aGolden/<name>/Settings is found, before an older savedir.json', async () => {
+		const chosen = path.join(root, 'picked-now');
+		const older = path.join(root, 'picked-before');
+		fs.mkdirSync(chosen, { recursive: true });
+		fs.mkdirSync(older, { recursive: true });
+		put(path.join(root, 'appData', 'aGoldenTimer', 'savedir.json'), JSON.stringify({ dir: older }));
+		put(
+			path.join(root, 'home', 'aGolden', 'aGoldenTimer', 'Settings', 'savedir.json'),
+			JSON.stringify({ dir: chosen })
+		);
+		await call('folder', { key: 'timer', kind: 'files' });
+		expect(M.openPath).toHaveBeenLastCalledWith(chosen);
+		fs.rmSync(path.join(root, 'home', 'aGolden', 'aGoldenTimer', 'Settings', 'savedir.json'));
+	});
 	test('Files: a savedir.json that is broken or names no folder is passed over', async () => {
 		put(path.join(root, 'appData', 'aGoldenTimer', 'savedir.json'), '{broken');
 		put(path.join(root, 'appData', 'aGoldenTimer', 'savedir.json'), JSON.stringify({ dir: 7 }));
