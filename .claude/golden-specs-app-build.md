@@ -21,8 +21,8 @@ Status: in progress · Working tree: clean
 
 ## Phases
 
-- [x] 1 Understand · [x] 2 Questions · [ ] 3 Scaffold + wiring (desktop workspace waits for its helper)
-- [ ] 4 Shared first (below) · [ ] 5 Page features · [ ] 6 Hosts · [ ] 7 Duplicates · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
+- [x] 1 Understand · [x] 2 Questions · [x] 3 Scaffold + wiring
+- [x] 4 Shared first (below) · [ ] 5 Page features · [x] 6 Hosts · [x] 7 Duplicates (debt below) · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
 
 ## Features (what it is — what it saves — host calls)
 
@@ -39,6 +39,7 @@ Status: in progress · Working tree: clean
 - [x] desktop-kit: httpPost, githubHeaders, updater moved from aGoldenNoise (c9d4f34)
 - [x] page: hostKeyStore + hostTransport moved from aGoldenNoise (9a03786)
 - [x] page-parts: SelfUpdates, UpdateLine, UpdatesSettings moved from aGoldenNoise (8418501)
+- Debt from this app (copies kept, both paths): desktop `shell/window.ts` + `shell/start.ts` ≈ aGoldenNoise's (window/tray/quit glue → a kit `startApp`); `core/savedir.ts` countFiles ≈ desktop-kit `shell/danger-home.ts` walk; page `state/host.svelte.ts` ≈ aGoldenNoise's; Android Danger/Updates/Vault/Net.java ≈ aGoldenNoise's (Gradle library module possible: toolchain exists, ask the user)
 - Debt (not this branch): `page-parts` vs `svelte-components` (DangerZone, Setup, TrayRows twice), `@agoldenhub/electron` vs `desktop-kit`, aGoldenNoise's own hub bar vs page-parts', Android classes copied per app (Danger, Vault, Updates)
 
 ## Open questions for the user
