@@ -7,7 +7,7 @@ Base: `app/golden-timer` (rebased onto `d0ef27f`; user chose to build on the tim
 Worktree: `/home/vii/repos/agoldenhub-public.v2-golden-noise`
 Source: `https://github.com/SirGoldenTaco/agoldennoise-public` (clone it again outside the repository; it is not kept)
 Status: in progress
-Working tree: the --warn theme colour is staged, waiting for helper tests to land (the hook runs every test)
+Working tree: clean
 
 ## Resume
 
@@ -27,11 +27,14 @@ Working tree: the --warn theme colour is staged, waiting for helper tests to lan
 
 - [x] 1–3 Understand, questions, scaffold with identity
 - [x] 4 Page moves (dialog, toast, setup, danger, Claude, Updates/Display cards, Back stack, language, update prefs)
-- [ ] 5 Page: every feature written and committed; behaviour tests (helpers) left; aGoldenHub card / bar (Settings → aGoldenHub, bar off at first) not built yet
-- [ ] 6 Desktop: extract hub main-process code to `@agoldenhub/desktop-kit` (2 moves done), then `apps/golden-noise/desktop` (calls in docs/host-bridge.md) — with helper; [x] Android built and started in the emulator
+- [ ] 5 Page: all features + tests done; left: Settings → aGoldenHub card / bar (pieces in packages), Settings rows for tray / Ask before quitting / Start at sign-in (host supports them; hub's TrayRows not shared yet)
+- [x] 6 Desktop: hub main-process code shared as `@agoldenhub/desktop-kit` (10 moves, hub unchanged); `apps/golden-noise/desktop` answers every call; AppImage built and probed (scratch HOME). Android built, started in emulator
 - [ ] 7 Duplicate sweep · [ ] 8 Gates · [ ] 9 Review · [ ] 10 Docs · [ ] 11 Hand-over
 
 ## Bugs found in the released app (fixed, for the report)
+
+- Desktop: 13 (save cancel/race/leftovers, unchecked update + bare cmd.exe, http-post redirects, no IPC checks, file:// navigation, autostart escaping, vault writes, % paths) — see commit 6369870
+- Hub (not changed): Windows Uninstall never removes its login item
 
 - "Lock all" (speaker holds) unlocked everything
 - Nudge's separate colour branch never ran (colour nudges like a slider, as released)
@@ -50,4 +53,4 @@ Working tree: the --warn theme colour is staged, waiting for helper tests to lan
 - No visual check yet: the only allowed browser tool (Browser DevTools MCP) isn't connected here
 - Android: built (debug APK, nix/android toolchain) and run on an Android 14 emulator: start setup, Make tab and History render; saving a file, Claude lookup, vault and updates not tried on the device
 
-Last gates: 2026-12-02, fdc1a7d, noise page lint/typecheck/test/build green, build/index.html 252 KB (+ lamejs.js 169 KB)
+Last gates: 2026-12-02, 4a1c577, lint/typecheck/test all green (1503 tests), noise AppImage built
