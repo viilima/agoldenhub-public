@@ -65,7 +65,7 @@ packages
 
 - [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.
 - [packages/desktop/docs/architecture.md](packages/desktop/docs/architecture.md): folders, layer rules, start-up, IPC and security, data on disk, the Windows helper protocol.
-- [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions and release branches (`release/v<version>`), the CI release workflow.
+- [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, releasing (push `release/v<version>`, merge its pull request) and the rules that guard it (rulesets, `.github/release.mjs`), the CI, Release and Release branch workflows.
 - [packages/desktop-kit/README.md](packages/desktop-kit/README.md): what `@agoldenhub/desktop-kit` holds (the main-process code every aGolden desktop app shares), its exports, what belongs in it, commands.
 - [packages/desktop-kit/docs/architecture.md](packages/desktop-kit/docs/architecture.md): its folders and layer rules, each module and what an app passes in.
 - [packages/page/README.md](packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
@@ -174,25 +174,24 @@ Agents never share a checkout: two sessions editing one folder mix their changes
 - **Each agent (session, subagent, workflow agent) works in its own git worktree on its own branch**, branched from the branch it is meant to land in. Worktrees sit in the repo's git-ignored `.worktrees/` folder, named after the branch with `/` turned into `-`: `.worktrees/<kind>-<topic>` on branch `<kind>/<topic>` (e.g. `app/golden-timer`, `test/e2e`). `wt switch -c <branch>` ([.config/wt.toml](.config/wt.toml)) puts them there and runs the setup below itself; by hand, from the repo root:
 
   ```sh
-  git worktree add -b test/e2e .worktrees/test-e2e release/v2.1.0   # from the release branch it lands in (packaging.md#versions)
+  git worktree add -b test/e2e .worktrees/test-e2e origin/main   # from the branch it lands in: main (packaging.md#releases)
   cd .worktrees/test-e2e && npm install                 # node_modules is per worktree
-  git config core.hooksPath .config/git-hooks                  # hooks too (see Pre-commit)
+  git config core.hooksPath .config/git-hooks            # hooks too (see Pre-commit)
   ```
 
   Subagents started with the Agent tool get `isolation: "worktree"`. Run every command from the worktree's own folder; never `cd` back into another checkout.
 
 - **Before you start, check that the folder is yours**: `git status` clean (or only your own changes) and `git worktree list` shows your branch there. Changes in it you didn't make mean another agent is working in it: stop, leave them alone, and move to a worktree of your own.
-- **When the work is done** (format, lint, typecheck and tests pass, committed on the worktree's branch), suggest merging it back to the user, don't do it unasked. Say which branch goes into which, and give the commands to run:
+- **When the work is done** (format, lint, typecheck and tests pass, committed on the worktree's branch), suggest a pull request to the user, don't push or open it unasked. `main` changes only through pull requests with a passing **CI ok** (the ruleset and the pre-push hook refuse a direct push), so give the commands:
 
   ```sh
-  # from the repo root (the main checkout, on the branch it came from)
-  git merge --no-ff test/e2e                # into the branch it came from
-  git worktree remove .worktrees/test-e2e   # after the merge: the folder…
-  git branch -d test/e2e                    # …and the branch
+  git push -u origin test/e2e                                   # the pre-push hook checks format, lint, types, tests
+  gh pr create --base main --head test/e2e --fill               # CI runs on it; merge once "CI ok" passes
+  git worktree remove .worktrees/test-e2e && git branch -d test/e2e   # after the merge
   ```
 
-  If the target branch moved on meanwhile, merge it into the worktree's branch first and rerun the checks there, so the merge back is conflict-free.
+  If `main` moved on meanwhile, merge it into the worktree's branch first and rerun the checks there, so the pull request is conflict-free. Releasing is separate: [packaging.md → Releases](packages/desktop/docs/packaging.md#releases).
 
 ## Pre-commit
 
-- **Always configure githooks if fresh clone**: use `git config core.hooksPath .config/git-hooks` to set the correct githooks
+- **Always configure githooks if fresh clone**: use `git config core.hooksPath .config/git-hooks` to set the correct githooks: [pre-commit](docs/monorepo.md#pre-commit-hook) formats and checks what you commit, [pre-push](docs/monorepo.md#pre-push-hook) refuses pushes to `main`, misnamed release branches and unformatted or failing code.

@@ -28,7 +28,7 @@ done
 $check || exit 0
 
 # the same checks CI's "check" job runs, narrowed to what changed since main (turbo restores the rest from cache)
-npx prettier --check --log-level=warn . || {
+npx prettier --check --cache --log-level=warn . || {
 	echo "pre-push: the files above aren't formatted: npm run format, commit, push again." >&2
 	exit 1
 }

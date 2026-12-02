@@ -128,7 +128,7 @@ That's the complete list of addresses in the code. There's no account, no ads, n
 ## Checking it yourself
 
 - **The code:** everything the app runs is in this repo (a Turborepo monorepo: `apps/app-store/svelte-app/` for the screen, built with SvelteKit and shared by all three; `packages/desktop/` for the Windows and Linux app's code, `apps/app-store/windows/` and `apps/app-store/linux-appimage/` to package it; `apps/app-store/android/` for Android).
-- **Built by GitHub:** every release is made by GitHub Actions from this code ([`.github/workflows/build.yml`](.github/workflows/build.yml)), on GitHub's own machines; nothing is uploaded by hand. Each release names the commit and links to the exact build.
+- **Built by GitHub:** every release is made by GitHub Actions from this code ([`.github/workflows/release.yml`](.github/workflows/release.yml)), on GitHub's own machines; nothing is uploaded by hand. Each release names the commit and links to the exact build.
 - **Signed attestations:** GitHub signs a record of which build made each file. With the [GitHub CLI](https://cli.github.com):
   ```
   gh attestation verify aGoldenHub.exe -R viilima/agoldenhub-public

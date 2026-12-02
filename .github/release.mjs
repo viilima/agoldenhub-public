@@ -24,10 +24,13 @@ const NOTES = '.github/RELEASE-NOTES.md';
 
 class RuleError extends Error {}
 
-/** @param {string} msg */
-const fail = (msg) => {
+/**
+ * @param {string} msg
+ * @returns {never}
+ */
+function fail(msg) {
 	throw new RuleError(msg);
-};
+}
 
 /**
  * The version a branch releases: X.Y.Z for release/vX.Y.Z, null for a branch that is no release branch.
@@ -67,8 +70,11 @@ export function compareVersions(a, b) {
 
 /** the v* tags on origin (RELEASE_TAGS, space-separated, replaces them in tests) */
 function tags() {
-	if (process.env.RELEASE_TAGS !== undefined) return process.env.RELEASE_TAGS.split(/\s+/).filter(Boolean);
-	const out = execFileSync('git', ['ls-remote', '--tags', '--refs', 'origin', 'v*'], { encoding: 'utf8' });
+	if (process.env.RELEASE_TAGS !== undefined)
+		return process.env.RELEASE_TAGS.split(/\s+/).filter(Boolean);
+	const out = execFileSync('git', ['ls-remote', '--tags', '--refs', 'origin', 'v*'], {
+		encoding: 'utf8'
+	});
 	return out
 		.split('\n')
 		.map((line) => line.split('refs/tags/')[1] ?? '')
@@ -77,7 +83,8 @@ function tags() {
 
 /** @param {string} version */
 export function assertNewer(version, known = tags()) {
-	if (known.includes(`v${version}`)) fail(`v${version} is already released: pick the next version.`);
+	if (known.includes(`v${version}`))
+		fail(`v${version} is already released: pick the next version.`);
 	const newest = [...known].sort(compareVersions).at(-1);
 	if (newest && compareVersions(version, newest) <= 0)
 		fail(`${version} is not above the newest release (${newest}): pick a higher version.`);
@@ -133,7 +140,8 @@ export function checkPullRequest(base, head) {
 		return `release ${release}: version, tag and CHANGELOG are in order`;
 	}
 	const before = versionAt('origin/main');
-	if (before === null) fail('could not read the version on origin/main (fetch it first: git fetch origin main)');
+	if (before === null)
+		fail('could not read the version on origin/main (fetch it first: git fetch origin main)');
 	if (version !== before)
 		fail(
 			`the version changes (${before} → ${version}) outside a release branch. Leave it at ${before} here; ` +
@@ -149,7 +157,9 @@ export function checkPullRequest(base, head) {
 export function addChangelogSection(text, version, notes) {
 	const section = `## ${heading(version)}\n\n${notes.trim()}\n\n`;
 	const at = text.search(/^## /m);
-	return at === -1 ? `${text.trimEnd()}\n\n${section}` : text.slice(0, at) + section + text.slice(at);
+	return at === -1
+		? `${text.trimEnd()}\n\n${section}`
+		: text.slice(0, at) + section + text.slice(at);
 }
 
 /** @param {string} version @param {string | undefined} notesFile */
@@ -173,9 +183,14 @@ function bump(version, notesFile) {
 }
 
 /** what a push to main means @param {string} mergedHead the head branch of the pull request it merged, or '' */
-export function planMain(mergedHead, version = currentVersion(), before = versionAt('HEAD^') ?? version) {
+export function planMain(
+	mergedHead,
+	version = currentVersion(),
+	before = versionAt('HEAD^') ?? version
+) {
 	const out = { version, release: false, correct: false, note: '' };
-	if (tags().includes(`v${version}`)) out.note = `v${version} is already released: nothing to build.`;
+	if (tags().includes(`v${version}`))
+		out.note = `v${version} is already released: nothing to build.`;
 	else if (mergedHead === `${RELEASE_PREFIX}v${version}`) {
 		out.release = true;
 		out.note = `releasing v${version} (merged from ${mergedHead})`;
@@ -184,7 +199,8 @@ export function planMain(mergedHead, version = currentVersion(), before = versio
 		out.note =
 			`the version changed (${before} → ${version}) without a release branch: ` +
 			`release/v${version} is created from main; merge its pull request to release.`;
-	} else out.note = `v${version} is not released yet; push release/v<version> from main and merge it to release.`;
+	} else
+		out.note = `v${version} is not released yet; push release/v<version> from main and merge it to release.`;
 	return out;
 }
 
@@ -224,7 +240,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		main(process.argv.slice(2));
 	} catch (e) {
 		if (!(e instanceof RuleError)) throw e;
-		console.error(process.env.GITHUB_ACTIONS ? `::error title=Release rules::${e.message}` : e.message);
+		console.error(
+			process.env.GITHUB_ACTIONS ? `::error title=Release rules::${e.message}` : e.message
+		);
 		process.exit(1);
 	}
 }

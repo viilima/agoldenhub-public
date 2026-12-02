@@ -8,7 +8,7 @@ The npm workspace depends on the svelte-app so turbo builds it first; [app/build
 
 ## Build
 
-Needs JDK 17, Gradle 8 on `PATH` and an Android SDK, as for [aGoldenHub's Android app](../../app-store/android/README.md#build).
+Needs JDK 17, Gradle 9 on `PATH` and an Android SDK, as for [aGoldenHub's Android app](../../app-store/android/README.md#build).
 
 | Command                                                       | What                                                 |
 | ------------------------------------------------------------- | ---------------------------------------------------- |

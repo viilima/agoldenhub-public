@@ -61,31 +61,63 @@ At run time the app uses `resources/native/aghelper.exe` when packaged, else `na
 
 ## Versions
 
-aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, set by hand in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../../package.json). It is what `app.getVersion()` answers. [.github/version.mjs](../../../.github/version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`; it lists the files to change.
+aGoldenHub has one version, [semver](https://semver.org) `MAJOR.MINOR.PATCH`, in every app's `package.json`: [windows](../../../apps/app-store/windows/package.json), [linux-appimage](../../../apps/app-store/linux-appimage/package.json), [android](../../../apps/app-store/android/package.json) (`app/build.gradle` reads it as `versionName`) and [packages/desktop](../../package.json). It is what `app.getVersion()` answers. [.github/version.mjs](../../../.github/version.mjs) prints it and fails unless all four are the same valid `MAJOR.MINOR.PATCH`. Nobody edits it by hand: the release branch sets it ([Releases](#releases)).
 
-Bump it in the change that should be released: PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.0.0`). A push to `main` whose version is already released builds nothing. Android's `versionCode` stays the CI run number, so every APK installs over the one before.
+PATCH for fixes, MINOR for new features that keep everything working, MAJOR when something a user or another app relies on changes (settings, folders, the `status` contract). The release tag is `v<version>` (`v2.1.0`). Android's `versionCode` is the CI run number, so every APK installs over the one before.
 
-A planned release is gathered on a release branch named `release/v<version>` (`release/v2.1.0`), branched from `main`: the work for that version is merged into it, it is kept up to date with `main`, and one pull request takes it into `main`, whose push builds the release.
+## Releases
+
+Work lands in `main` through pull requests. Releasing is two steps:
+
+```sh
+git fetch origin && git push origin origin/main:refs/heads/release/v2.2.0   # 1. a release branch from main
+# 2. merge the pull request "Release 2.2.0" that appears (after reading its CHANGELOG and release notes)
+```
+
+1. **Push `release/v<MAJOR>.<MINOR>.<PATCH>`.** [release-branch.yml](../../../.github/workflows/release-branch.yml) (**Release branch**) checks the name and that the version is above every `v*` tag, merges `main` in, sets the version in the four files and `package-lock.json`, and, when [CHANGELOG.md](../../../CHANGELOG.md) has no section for it yet, writes one and [.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md) (the text at the top of the release) from the titles of the pull requests merged since the last release. It commits that, opens the pull request into `main` and starts CI on the branch (its own pushes start no workflow, so it starts ci.yml by hand). Edit the notes on the branch; each push runs it again and changes nothing already done. CHANGELOG uses `## 2.2` for `2.2.0` and `## 2.2.1` for a patch.
+2. **Merge the pull request.** [release.yml](../../../.github/workflows/release.yml) (**Release**) runs CI on `main` again and, because the push merged `release/v<version>` (a branch of this repo) and tag `v<version>` is new, builds and publishes the release ([CI](#ci)).
+
+The rules live in [.github/release.mjs](../../../.github/release.mjs) (tests: `node --test .github/tests`), and are enforced in four places:
+
+| Mistake                                                        | Caught by                                                                                                                                                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pushing to `main`                                              | the `main` ruleset (pull request and a passing **CI ok** required, no force push or deletion) and the [pre-push hook](../../../docs/monorepo.md#pre-push-hook); a push that gets through anyway is flagged by release.yml       |
+| a branch under `release/` with another name, or an old version | release-branch.yml fails, the pre-push hook refuses it, and the pull request's `rules` job fails                                                                                                                                |
+| changing the version outside a release branch                  | the pull request's `rules` job fails (`release.mjs pr`). If it reaches `main` anyway, release.yml corrects it: it creates `release/v<version>` from `main` and starts release-branch.yml, which opens the pull request to merge |
+| merging untested code                                          | **CI ok** is required, and every push to a pull request runs CI; release.yml runs it again on `main` before building                                                                                                            |
+| pushing a `v*` tag                                             | the pre-push hook and the tags ruleset; only release.yml creates (and prunes) tags                                                                                                                                              |
+
+The rulesets are in [.github/rulesets/](../../../.github/rulesets/) as JSON (`15368` is the GitHub Actions app: the check's source, and the only one that may touch `v*` tags). Applied once by a repository admin, with the two settings that go with them:
+
+```sh
+R=viilima/agoldenhub-public
+gh api -X POST "repos/$R/rulesets" --input .github/rulesets/main.json   # main: pull request + "CI ok", no force push
+gh api -X POST "repos/$R/rulesets" --input .github/rulesets/tags.json   # v* tags: only the Release workflow
+# the release pull request is opened by GITHUB_TOKEN; merged branches are deleted
+gh api -X PUT "repos/$R/actions/permissions/workflow" -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+gh api -X PATCH "repos/$R" -F delete_branch_on_merge=true
+```
+
+To change one later: `gh api "repos/$R/rulesets"` lists their ids, `gh api -X PUT "repos/$R/rulesets/<id>" --input …` replaces one.
 
 ## CI
 
-Two workflows: one checks, the other releases.
+Three workflows, all using [.github/actions/setup](../../../.github/actions/setup/action.yml): Node 26, turbo's remote cache on Vercel signed in by OIDC ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), and `node_modules` restored from the Actions cache by OS and `package-lock.json` hash (so an unchanged lock skips `npm clean-install`; off on Windows, where workspace links are junctions).
 
-[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every pull request, on manual dispatch, and as the first step of the release workflow. Set up as in [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions). **Job `check`** (ubuntu-latest, 30 min timeout): checkout with `fetch-depth: 2`, `node .github/version.mjs` (fails on a bad version), turbo's remote cache on Vercel signed in by OIDC ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), Node 26 with npm's download cache via `setup-node`, `npm clean-install`, then `npm run lint`, `check-format`, `typecheck`, `test:workspaces` and `e2e`. A new push to a pull request cancels its older run.
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every push to a pull request into `main` or `release/**`, by hand, from release-branch.yml, and as the first job of release.yml. A new push cancels the pull request's older run. Its jobs run side by side:
 
-[.github/workflows/build.yml](../../../.github/workflows/build.yml) (**Build apps**) runs on push to `main` (changes to `*.md` only don't trigger it) and on manual dispatch.
+- **rules** (not on `main`): `node --test .github/tests`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
+- **check**: `npm run check-format` first (seconds), `tsc -p tsconfig.json` for the root scripts, then `turbo run lint typecheck test` as one turbo run, so the three share their `^build` tasks and run in parallel, each restored from the remote cache when unchanged.
+- **e2e**: `npm run e2e`, the built page in the runner's Chrome and Firefox.
+- **android (app-store / golden-timer / golden-noise)** (not on `main`): each app's page, then a debug APK through `nix/android/apk.mjs`, with Java 17 and Gradle `GRADLE_VERSION` (9.6 or newer: the Android Gradle plugin 9 needs it). The apps share this toolchain, so a plugin or Gradle update that breaks any of them fails on its pull request, not at release.
+- **CI ok**: fails when any of them failed or was cancelled. It is the one check the `main` ruleset requires.
 
-**Job `ci`**: calls `ci.yml`. **Job `version`** (ubuntu-latest): `node .github/version.mjs`; `build` and `linux` run only when tag `v<version>` doesn't exist yet and `ci` passed.
+[.github/workflows/release.yml](../../../.github/workflows/release.yml) (**Release**) runs on every push to `main` and by hand:
 
-**Job `build`** (windows-latest):
+1. **ci** (ci.yml) and **plan**: `release.mjs main <merged branch>` with the head branch of the pull request the commit merged (GitHub's API) decides: release when it is `release/v<version>` and the tag is new; correct when the version changed without one; otherwise nothing. A commit that reached `main` without a pull request gets a warning.
+2. After both, side by side: **apk** (ubuntu: Java 17, Gradle, the signing key from `PUBLIC_KEYSTORE_*` secrets or a one-off key with a warning, `npm run apk`), **exe** (windows: `update-config.json`, the helper, `npm run dist`) and **appimage** (ubuntu: `npm run dist:linux`). Each uploads its file as an artifact.
+3. **publish**: build provenance attestation for the three files, VirusTotal (with `VIRUSTOTAL_API_KEY`), release notes ([.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md), files changed since the previous release, SHA-256 sums, `gh attestation verify` commands), `gh release create v<version>` with all three, then deletes all but the 3 newest releases.
 
-1. Node 26, `npm clean-install`, `npx turbo run build`.
-2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), or a one-off key with a warning (such an APK can't update an earlier install).
-3. `npm run apk` → `aGoldenHub.apk`.
-4. Writes `apps/app-store/windows/update-config.json`, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
-5. Release notes: [.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md), the files changed since the previous release, SHA-256 sums, VirusTotal links (with `VIRUSTOTAL_API_KEY`), and `gh attestation verify` commands.
-6. Build provenance attestation, `gh release create v<version>` with the APK and EXE, then deletes all but the 3 newest releases.
-
-**Job `linux`** (ubuntu-latest, after `build`): the same steps for `apps/app-store/linux-appimage` with `npm run dist:linux`, attests the AppImage, uploads it to the same release and appends a Linux section to its notes.
+[.github/workflows/badges.yml](../../../.github/workflows/badges.yml): the README badges, on every push to `main` ([monorepo.md → README badges](../../../docs/monorepo.md#readme-badges)).
 
 User-facing release text goes in [.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md) (this release) and [CHANGELOG.md](../../../CHANGELOG.md) (history).

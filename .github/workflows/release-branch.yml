@@ -1,0 +1,108 @@
+name: Release branch
+# Releasing is: push a branch release/v<MAJOR>.<MINOR>.<PATCH> from main, then merge the pull request this opens.
+# On each push to such a branch this checks its name and that the version is new, brings main in, sets the version
+# everywhere, writes a CHANGELOG section and the release notes from the pull requests merged since the last release
+# (when CHANGELOG has none yet: edit them on the branch), opens the pull request into main and starts CI on it.
+# Its own pushes start no workflow (GITHUB_TOKEN), hence the explicit CI start. packaging.md#releases
+on:
+  push:
+    branches: ['release/**']
+  workflow_dispatch: # release.yml starts it on a branch it created
+permissions:
+  contents: write # push the version commit
+  pull-requests: write # open the pull request
+  actions: write # start ci.yml on the branch
+  id-token: write # turbo's remote cache (setup action)
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: release-branch-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      # all history and tags: the merge with main and the pull requests since the last release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Branch name and version
+        id: v
+        run: |
+          V=$(node .github/release.mjs branch "$BRANCH")
+          node .github/release.mjs newer "$V"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Bring main in
+        id: sync
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git merge-base --is-ancestor origin/main HEAD; then echo "merged=false" >> "$GITHUB_OUTPUT"
+          elif git merge --no-edit origin/main; then echo "merged=true" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "::error title=Merge conflict::main doesn't merge into $BRANCH by itself: merge it by hand (git merge origin/main), push, and this runs again."
+            exit 1
+          fi
+      # the titles of the pull requests merged into main since the newest release tag (release PRs left out)
+      - name: What changed
+        run: |
+          LAST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          SINCE=$([ -n "$LAST" ] && git log -1 --format=%cI "$LAST" || echo 1970-01-01T00:00:00Z)
+          gh pr list -R "$GITHUB_REPOSITORY" --base main --state merged --limit 200 --search "merged:>$SINCE" \
+            --json number,title -q '.[] | select(.title | test("^Release ") | not) | "- \(.title) (#\(.number))"' \
+            > "$RUNNER_TEMP/notes.md" || true
+          cat "$RUNNER_TEMP/notes.md"
+      - name: Set the version, CHANGELOG and release notes
+        id: bump
+        run: node .github/release.mjs bump "${{ steps.v.outputs.version }}" "$RUNNER_TEMP/notes.md" | tee -a "$GITHUB_OUTPUT"
+      # package-lock.json carries the workspaces' versions; Prettier formats the generated Markdown
+      - uses: ./.github/actions/setup
+        if: steps.bump.outputs.changed == 'true'
+      - name: Lock file and formatting
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npx prettier --write CHANGELOG.md .github/RELEASE-NOTES.md
+      - name: Commit and push
+        id: push
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then git commit --quiet -m "Release $V: version, CHANGELOG and release notes"
+          # a pull request needs at least one commit main doesn't have
+          elif [ "$(git rev-list --count origin/main..HEAD)" = 0 ]; then git commit --quiet --allow-empty -m "Release $V"; fi
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            git push --quiet origin "HEAD:refs/heads/$BRANCH"
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
+          else echo "pushed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Pull request into main
+        id: pr
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          if [ -n "$(gh pr list -R "$GITHUB_REPOSITORY" --head "$BRANCH" --base main --state open --json number -q '.[0].number')" ]; then
+            echo "opened=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          BODY="Merging this releases aGoldenHub $V: the Release workflow builds the APK, the .exe and the AppImage and publishes them as v$V.
+
+          Before merging, check \`CHANGELOG.md\` and \`.github/RELEASE-NOTES.md\` (the text at the top of the release); edit them on this branch.
+
+          🤖 Opened by the Release branch workflow"
+          if gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --title "Release $V" --body "$BODY"; then
+            echo "opened=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=No pull request::Couldn't open it (Settings → Actions → General → Allow GitHub Actions to create pull requests). Open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$BRANCH"
+            echo "opened=false" >> "$GITHUB_OUTPUT"
+          fi
+      # its own push and pull request start no CI (GITHUB_TOKEN); a dispatched run does, and its "CI ok" counts
+      - name: Start CI on the branch
+        if: steps.push.outputs.pushed == 'true' || steps.pr.outputs.opened == 'true'
+        run: gh workflow run ci.yml -R "$GITHUB_REPOSITORY" --ref "$BRANCH"

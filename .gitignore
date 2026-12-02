@@ -7,6 +7,7 @@ dist/
 .envrc
 .claude/skills/create-agolden-app/evals
 coverage/
+/bench/
 
 # git worktrees (one per agent, see CLAUDE.md)
 .worktrees/

@@ -21,7 +21,9 @@ export const fromRoot = (file) => new URL(`../${file}`, import.meta.url);
 /** each file's version, as written */
 export function readVersions() {
 	return FILES.map((f) => {
-		const pkg = /** @type {{ version?: unknown }} */ (JSON.parse(fs.readFileSync(fromRoot(f), 'utf8')));
+		const pkg = /** @type {{ version?: unknown }} */ (
+			JSON.parse(fs.readFileSync(fromRoot(f), 'utf8'))
+		);
 		return { f, v: String(pkg.version) };
 	});
 }
