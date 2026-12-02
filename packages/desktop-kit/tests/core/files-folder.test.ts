@@ -94,6 +94,15 @@ describe('moving', () => {
 			failed: ['(the new folder is inside the old one)']
 		});
 	});
+	test('a new folder that cannot be made: nothing moves, and it says why', () => {
+		put(path.join(root, 'old', 'a.jpg'));
+		put(path.join(root, 'blocker'));
+		expect(moveAll(path.join(root, 'old'), path.join(root, 'blocker', 'new'))).toEqual({
+			moved: 0,
+			failed: ["(the new folder can't be made)"]
+		});
+		expect(fs.existsSync(path.join(root, 'old', 'a.jpg'))).toBe(true);
+	});
 	test('the same folder: nothing to do', () => {
 		expect(moveAll(root, root)).toEqual({ moved: 0, failed: [] });
 	});
@@ -113,13 +122,10 @@ describe('which folder', () => {
 			isOwnFolder(path.join(root, 'Pictures'), p)
 		]).toEqual([true, true, true, false]);
 	});
-	test('at start: the choice when it is there, the default when it went away', () => {
+	test('at start: the choice, also while it is missing (a USB key taken out)', () => {
 		const p = places();
-		fs.mkdirSync(path.join(root, 'Pictures'));
-		writeChoice(root, path.join(root, 'Pictures'));
-		expect(startFolder(root, p)).toBe(path.join(root, 'Pictures'));
 		writeChoice(root, path.join(root, 'Gone'));
-		expect(startFolder(root, p)).toBe(p.own);
+		expect(startFolder(root, p)).toBe(path.join(root, 'Gone'));
 	});
 	test('an earlier default that still has files stays in use and becomes the choice', () => {
 		const p = places();

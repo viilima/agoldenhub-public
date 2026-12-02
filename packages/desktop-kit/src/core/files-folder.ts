@@ -88,13 +88,18 @@ function moveOne(from: string, to: string): void {
 	} catch (e) {
 		if (!isRecord(e) || e.code !== 'EXDEV') throw e;
 	}
-	// another drive: copy, then remove
-	fs.cpSync(from, to, {
-		recursive: true,
-		errorOnExist: true,
-		force: false,
-		preserveTimestamps: true
-	});
+	// another drive: copy, then remove; a copy that fails halfway is taken back, so nothing shows twice
+	try {
+		fs.cpSync(from, to, {
+			recursive: true,
+			errorOnExist: true,
+			force: false,
+			preserveTimestamps: true
+		});
+	} catch (e) {
+		fs.rmSync(to, { recursive: true, force: true });
+		throw e;
+	}
 	fs.rmSync(from, { recursive: true, force: true });
 }
 
@@ -115,7 +120,11 @@ export function moveAll(from: string, to: string): Moved {
 	} catch {
 		return out;
 	}
-	fs.mkdirSync(to, { recursive: true });
+	try {
+		fs.mkdirSync(to, { recursive: true });
+	} catch {
+		return { moved: 0, failed: ["(the new folder can't be made)"] };
+	}
 	for (const name of list) {
 		try {
 			moveOne(path.join(from, name), freePath(path.join(to, name)));
@@ -142,13 +151,14 @@ export const isOwnFolder = (d: string, places: FolderPlaces): boolean =>
 	within(d, places.own) || places.older.some((o) => sameDir(o, d));
 
 /**
- * The folder in use at start: the user's choice when it is there; otherwise an earlier default that still has files
+ * The folder in use at start: the user's choice (also while it is missing); otherwise an earlier default that still has files
  * (it becomes the choice, so it stays in use); otherwise the app's own Files folder. Empty earlier defaults are
  * removed.
  */
 export function startFolder(userData: string, places: FolderPlaces): string {
+	// a chosen folder that is missing now (a USB key taken out) stays the choice: dir() falls back meanwhile
 	const chosen = readChoice(userData);
-	if (chosen) return usable(chosen) ? chosen : places.own;
+	if (chosen) return chosen;
 	for (const old of places.older) {
 		if (sameDir(old, places.own) || !usable(old)) continue;
 		if (count(old).n) {

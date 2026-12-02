@@ -3,11 +3,11 @@
  * (attach), "This app's folder" (appdir), the X (to the tray, or Quit after "Ask before quitting"), and a --hidden start
  * (Start with Windows / at sign-in) tucked away at once. Moved from aGoldenNoise's main process. */
 import { mkdir } from 'node:fs/promises';
-import { app, shell, type BrowserWindow, type WebPreferences } from 'electron';
+import { app, shell, type BrowserWindow } from 'electron';
 import { errorMessage, PRELOAD, START_HIDDEN } from '../base/index.js';
 import { homeDir, startAtSignIn, startsAtSignIn } from '../platform/index.js';
 import { attach, close as wantsTray, extend, okToQuit, tuck } from './tray.js';
-import { secureWindow } from './window.js';
+import { secureWindow, type SecureWindowOptions } from './window.js';
 
 export interface AppWindowOptions {
 	/** the app's name: window title, questions, Start at sign-in */
@@ -22,7 +22,8 @@ export interface AppWindowOptions {
 	/** what several files of the app share: the window, and whether it is quitting */
 	state: { win: BrowserWindow | null; quitting: boolean };
 	size: { width: number; height: number; minWidth: number; minHeight: number };
-	webPreferences?: WebPreferences;
+	/** what the app adds (secureWindow keeps the page's guards: no Node, isolated, sandboxed, the kit's preload) */
+	webPreferences?: SecureWindowOptions['webPreferences'];
 	/** Reset / Uninstall exit without 'will-quit': what must be tidied first */
 	beforeExit?: () => void;
 	/** the window has closed */
