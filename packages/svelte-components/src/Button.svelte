@@ -4,8 +4,8 @@
 
 	interface Props extends HTMLButtonAttributes {
 		variant?: 'plain' | 'gold' | 'danger' | 'stop' | 'mini';
-		/** small: the plain button at a smaller text size (Settings cards) */
-		size?: 'small';
+		/** small: the plain button at a smaller text size (Settings cards); large: a card's one big action, full width */
+		size?: 'small' | 'large';
 		children: Snippet;
 	}
 
@@ -32,6 +32,11 @@
 	}
 	.small {
 		font-size: 13.5px;
+	}
+	.large {
+		width: 100%;
+		padding: 12px;
+		font-size: 1.05rem;
 	}
 	/* the small buttons of the update log and the Settings rows */
 	.mini {
