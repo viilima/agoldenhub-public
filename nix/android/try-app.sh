@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds an aGolden Android app, starts it in an emulator (or on the device adb sees) and checks that it runs.
-# Run inside the dev shell, from the repo root:
-#   nix develop ./nix/android -c nix/android/try-app.sh golden-timer      # or app-store
-#   nix/android/try-app.sh --stop                                         # shut the emulator down
+# The dev shell puts it on PATH as `try-app` (docs/android-testing.md); run it anywhere inside the repo:
+#   try-app                  # a menu: pick an app (any folder with apps/<app>/android), or stop the emulator
+#   try-app golden-timer     # that app, no menu
+#   try-app --stop           # shut the emulator down
 # What it leaves in apps/<app>/android/app/build/try/: screen.png, logcat.txt (the app's process), console.txt (the
 # page's console messages from the WebView). Exits 1 when the APK doesn't build, install or keep running.
 # The page itself is checked by the page's own tests; this proves the shell loads it on a real Android.
@@ -10,15 +11,28 @@ set -euo pipefail
 
 AVD=agolden-34
 IMAGE="system-images;android-34;google_apis;x86_64"
+STOP="stop the emulator"
 
-if [[ "${1:-}" == "--stop" ]]; then
+: "${ANDROID_HOME:?run this inside: nix develop ./nix/android}"
+# every path below is from the repo root (or the worktree's)
+cd "$(git rev-parse --show-toplevel)"
+
+app="${1:-}"
+if [[ -z "$app" ]]; then
+	[[ -t 0 && -t 1 ]] || { echo "usage: try-app [<app folder under apps/, e.g. golden-timer> | --stop]" >&2; exit 2; }
+	mapfile -t apps < <(find apps -mindepth 2 -maxdepth 2 -type d -name android | cut -d/ -f2 | sort)
+	((${#apps[@]})) || { echo "no apps/*/android here" >&2; exit 2; }
+	# Esc or Ctrl-C: gum exits non-zero with nothing chosen, so nothing runs
+	app="$(gum choose --header "Try which app on Android?" "${apps[@]}" "$STOP")" || exit 0
+	[[ "$app" == "$STOP" ]] && app=--stop
+fi
+
+if [[ "$app" == "--stop" ]]; then
 	adb emu kill 2>/dev/null || true
 	exit 0
 fi
-app="${1:?usage: try-app.sh <app folder under apps/, e.g. golden-timer> | --stop}"
 android="apps/$app/android"
 [[ -d "$android" ]] || { echo "no $android" >&2; exit 2; }
-: "${ANDROID_HOME:?run this inside: nix develop ./nix/android}"
 out="$android/app/build/try"
 mkdir -p "$out"
 
