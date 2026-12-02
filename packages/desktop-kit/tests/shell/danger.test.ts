@@ -15,7 +15,11 @@ const M = vi.hoisted(() => ({
 	/** the titles of the command windows started after the quit */
 	windows: [] as string[],
 	/** Linux (true) or Windows */
-	lnx: true
+	lnx: true,
+	/** the "Also delete my saved files" box of each question ('' without one) */
+	boxes: [] as string[],
+	/** the button pressed: 0 is Yes */
+	answer: 0
 }));
 vi.mock('../../src/base/index.js', async (original) => {
 	const base = await original<typeof import('../../src/base/index.js')>();
@@ -39,18 +43,17 @@ vi.mock('electron', async () => {
 		},
 		BrowserWindow: { getFocusedWindow: () => null, getAllWindows: () => [] },
 		// the page asking (the danger zone doesn't look at it)
-		webContents: { fromId: () => ({}) },
-		// the native "are you sure?" answered Yes
-		dialog: {
-			showMessageBox: (options: { detail?: string }) => {
-				M.asked.push(options.detail ?? '');
-				return Promise.resolve({ response: 0, checkboxChecked: false });
-			}
-		}
+		webContents: { fromId: () => ({}) }
 	};
 });
 // this app's file, and nothing really removed
 vi.mock('../../src/platform/index.js', () => ({
+	// the app's own "are you sure?" pop-up, answered Yes
+	box: (_parent: unknown, options: { detail?: string; checkboxLabel?: string }) => {
+		M.asked.push(options.detail ?? '');
+		M.boxes.push(options.checkboxLabel ?? '');
+		return Promise.resolve({ response: M.answer, checkboxChecked: false });
+	},
 	self: {
 		appimage: () => Promise.resolve('/apps/aGoldenX.AppImage'),
 		portable: () => Promise.resolve('/apps/aGoldenX.exe')
@@ -78,6 +81,8 @@ beforeEach(() => {
 	M.steps = [];
 	M.asked = [];
 	M.windows = [];
+	M.boxes = [];
+	M.answer = 0;
 	M.lnx = true;
 	vi.resetModules();
 	vi.useFakeTimers();
@@ -182,4 +187,21 @@ describe('the command window that finishes after the quit', () => {
 			expect(M.asked[0]).not.toContain('command window');
 		}
 	);
+});
+
+describe('the question', () => {
+	test('No (or closing the pop-up) changes nothing', async () => {
+		M.answer = 1;
+		expect(await ask(await wired(), 'reset')).toEqual({ ok: false, cancelled: true });
+		await vi.runAllTimersAsync();
+		expect(M.steps).toEqual([]);
+		expect(M.windows).toEqual([]);
+	});
+	test('Uninstall of an app with its own folder offers to delete the saved files too', async () => {
+		const home = folder('aGolden', 'aGoldenY');
+		fs.mkdirSync(path.join(home, 'Files'), { recursive: true });
+		fs.writeFileSync(path.join(home, 'Files', 'rain.mp3'), 'x'.repeat(2048));
+		await ask(await wired({ home: () => home }), 'uninstall');
+		expect(M.boxes[0]).toMatch(/^Also delete my saved files \(1 files, .+\)$/);
+	});
 });

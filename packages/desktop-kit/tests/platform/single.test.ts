@@ -18,21 +18,19 @@ const M = vi.hoisted(() => ({
 	relaunch: vi.fn(),
 	/** the answers to the dialogs, in order (0 = the first button); later ones answer 0 */
 	answers: [] as number[],
-	asked: [] as { message?: string }[]
+	asked: [] as { message?: string }[],
+	/** the window each question belonged to */
+	parents: [] as unknown[]
 }));
-vi.mock('electron', async () => {
-	const stub = (await import('../support/fixtures.js')).electronStub(root);
-	return {
-		...stub,
-		dialog: {
-			showMessageBox: (...args: unknown[]) => {
-				const options = args.at(-1) as { message?: string };
-				M.asked.push(options);
-				return Promise.resolve({ response: M.answers.shift() ?? 0 });
-			}
-		}
-	};
-});
+vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
+// the app's own pop-up (popup.ts, tested on its own): what it was asked, and the answers in order
+vi.mock('../../src/platform/popup.js', () => ({
+	box: (parent: unknown, options: { message?: string }) => {
+		M.parents.push(parent);
+		M.asked.push(options);
+		return Promise.resolve({ response: M.answers.shift() ?? 0, checkboxChecked: false });
+	}
+}));
 
 const { claim } = await import('../../src/platform/single.js');
 
@@ -91,6 +89,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	M.on.clear();
 	M.asked.length = 0;
+	M.parents.length = 0;
 	M.locks = [true];
 	fs.rmSync(path.join(root, 'userData'), { recursive: true, force: true });
 });
@@ -180,6 +179,15 @@ describe('a second copy', () => {
 			expect(M.relaunch).not.toHaveBeenCalled();
 		}
 	);
+	test('asks in the app’s own pop-up, which belongs to no window (nothing of this copy is open)', async () => {
+		await secondCopy(2);
+		expect(M.asked[0]).toMatchObject({
+			buttons: ['Show the open one', 'Force close it and open this one', 'Cancel'],
+			defaultId: 0,
+			cancelId: 2
+		});
+		expect(M.parents).toEqual([null]);
+	});
 	test('Cancel leaves, even when the other copy has gone meanwhile', async () => {
 		await secondCopy(2);
 		expect(M.asked).toHaveLength(1);

@@ -8,7 +8,7 @@ import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { BrowserWindow, dialog, type App } from 'electron';
+import type { App } from 'electron';
 import {
 	errorCode,
 	fill as tt,
@@ -20,6 +20,7 @@ import {
 	sys32,
 	writeFileAtomic
 } from '../base/index.js';
+import { box } from './popup.js';
 import { file as ownFile } from './self.js';
 
 /** the argument a copy started again by claim() carries, so it is started again at most once */
@@ -154,7 +155,7 @@ async function forceClose(app: App, name: string, pid: number): Promise<void> {
 	for (let i = 0; i < 50 && alive(pid); i++) await new Promise<void>((res) => setTimeout(res, 100));
 	if (!killed || alive(pid)) {
 		// refused (the open copy runs as administrator): leave its pid file alone
-		await dialog.showMessageBox({
+		await box(null, {
 			type: 'warning',
 			title: name,
 			message: tt("The open copy couldn't be closed."),
@@ -179,16 +180,9 @@ export function claim(app: App, name: string): boolean {
 		app.exit(0);
 		return false;
 	}
-	app.on('window-all-closed', () => {}); // closing the hidden owner window must not quit before the choice is carried out
+	app.on('window-all-closed', () => {}); // closing the question's window must not quit before the choice is carried out
 	void app.whenReady().then(async () => {
-		const owner = new BrowserWindow({
-			show: false,
-			alwaysOnTop: true,
-			skipTaskbar: true,
-			width: 1,
-			height: 1
-		});
-		const r = await dialog.showMessageBox(owner, {
+		const r = await box(null, {
 			type: 'info',
 			title: name,
 			noLink: true,
@@ -200,9 +194,6 @@ export function claim(app: App, name: string): boolean {
 			),
 			buttons: [tt('Show the open one'), tt('Force close it and open this one'), tt('Cancel')]
 		});
-		try {
-			owner.destroy();
-		} catch {}
 		const other = r.response === 2 ? null : liveOther(app);
 		if (r.response !== 2 && !other && !process.argv.includes(AGAIN)) {
 			// gone while the question was showing: open this one (from the file you opened; once only)
@@ -213,7 +204,7 @@ export function claim(app: App, name: string): boolean {
 		} else if (r.response === 1) {
 			if (other) await forceClose(app, name, other.pid);
 			else
-				await dialog.showMessageBox({
+				await box(null, {
 					type: 'warning',
 					title: name,
 					message: tt("The other copy couldn't be found."),
