@@ -126,7 +126,7 @@ Lint enforces this: `turbo/no-undeclared-env-vars` ([eslint-config](../packages/
 
 The cache is local (`.turbo/` in each workspace and the root, git-ignored). A task re-runs when its workspace's files, its dependencies' outputs, or its hashed `env` change. If a build output looks stale, `npx turbo run build --force` ignores the cache.
 
-On GitHub Actions every job that runs turbo (`ci.yml`'s `check`, `build.yml`'s `build` and `linux`) starts [`rharkor/caching-for-turbo`](https://github.com/marketplace/actions/caching-for-turborepo) right after `setup-node`: a local turbo remote-cache server backed by the GitHub Actions cache, so a cached task (`build`, `lint`, `typecheck`, `test`) is restored from an earlier run instead of re-run. No Vercel account or token. `dist` and `apk` are `cache: false`, so release files are always built fresh.
+On GitHub Actions a cached task (`build`, `lint`, `typecheck`, `test`) is restored from an earlier run instead of re-run, with no Vercel account or token. `ci.yml`'s `check` keeps the `.turbo` folder with `actions/cache` (key `<os>-turbo-<sha>`, falling back to the newest), as [Turborepo's GitHub Actions guide](https://turborepo.dev/docs/guides/ci-vendors/github-actions) does; `build.yml`'s `build` and `linux` start [`rharkor/caching-for-turbo`](https://github.com/marketplace/actions/caching-for-turborepo) right after `setup-node`: a local turbo remote-cache server backed by the GitHub Actions cache. `dist` and `apk` are `cache: false`, so release files are always built fresh.
 
 The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files and `apps/app-store/svelte-app/vite.config.mjs`.
 
