@@ -22,11 +22,14 @@ export const keyStore: ClaudeKeyStore = {
 	async load() {
 		const plain = asString(stored()[PLAIN_FIELD]).trim();
 		if (!hasHost()) return plain;
-		const kept = await vaultGet();
-		if (plain) {
-			if (!kept) await vaultSet(plain);
-			store({ [PLAIN_FIELD]: undefined });
-		}
+		const kept = await vaultGet().catch(() => '');
+		if (plain && !kept) {
+			// handed to the host once; if it can't take it now, it stays in agn.s and is tried again next time
+			try {
+				await vaultSet(plain);
+				store({ [PLAIN_FIELD]: undefined });
+			} catch {}
+		} else if (plain) store({ [PLAIN_FIELD]: undefined });
 		return kept || plain;
 	},
 	async save(key) {

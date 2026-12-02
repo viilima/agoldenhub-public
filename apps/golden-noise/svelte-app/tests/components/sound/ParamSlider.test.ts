@@ -131,3 +131,12 @@ describe('with speakers in use', () => {
 		expect(row('Middle')).not.toHaveAttribute('title');
 	});
 });
+
+test('a slider is off while the file is being made', async () => {
+	await show(BASS);
+	const { making } = await import('#lib/components/file/making.svelte.js');
+	making.busy = true;
+	const { tick } = await import('svelte');
+	await tick();
+	expect(slider('Bass')).toBeDisabled();
+});

@@ -1,6 +1,7 @@
 <script lang="ts">
 	// My speakers (on the Make tab): the list, the warning when the sound is outside what's safe, and adding some.
 	import { Button, Card } from '@agoldenhub/svelte-components';
+	import { making } from '#lib/components/file/making.svelte.js';
 	import { makeSafe } from '#lib/components/sound/actions.js';
 	import { sound, speakers } from '#lib/state/index.js';
 	import { addByHand, lookUp } from './actions.js';
@@ -30,7 +31,7 @@
 			<span>
 				{texts.outside(speakers.inUse.name, risky.map((k) => texts.limitNames[k]).join(', '))}
 			</span>
-			<Button size="small" onclick={makeSafe}>{texts.makeSafe}</Button>
+			<Button size="small" disabled={making.busy} onclick={makeSafe}>{texts.makeSafe}</Button>
 		</div>
 	{/if}
 	<div class="row">

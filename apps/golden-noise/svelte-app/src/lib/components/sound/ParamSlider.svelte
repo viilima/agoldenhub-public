@@ -5,6 +5,7 @@
 	import { outside } from '#lib/components/speakers/model.js';
 	import { LIMITED_KEYS } from '#lib/components/speakers/presets.js';
 	import { texts as speakerTexts } from '#lib/components/speakers/texts.js';
+	import { making } from '#lib/components/file/making.svelte.js';
 	import { sound, speakers } from '#lib/state/index.js';
 	import { change, toggleLock } from './actions.js';
 	import { formatValue } from './format.js';
@@ -44,6 +45,7 @@
 	step={def.log ? 1 : def.step}
 	text={formatValue(def.key, value)}
 	{hint}
+	disabled={making.busy}
 	tone={sound.isLocked(def.key) ? 'locked' : isOutside ? 'warn' : 'plain'}
 	mark={limit === null
 		? null

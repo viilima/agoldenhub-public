@@ -1,6 +1,11 @@
 import { goBack } from '@agoldenhub/page';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { SETUP_DONE_KEY, texts, walkthrough } from '#lib/components/setup/index.js';
+
+// inside the app (a desktop host): its start setup ends with Updates
+vi.hoisted(() => {
+	window.HUBW = { call: () => Promise.resolve({}) };
+});
 
 beforeEach(() => {
 	localStorage.clear();

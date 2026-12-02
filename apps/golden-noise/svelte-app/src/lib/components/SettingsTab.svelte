@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Settings tab: speakers and Claude, display, the Danger zone and updates, the start setup.
 	import { findDangerBridge } from '@agoldenhub/page';
+	import { hasHost } from '#lib/bridge.js';
 	import {
 		DangerZone,
 		DisplayCard,
@@ -24,7 +25,9 @@
 	<Card>
 		<DangerZone bridge={dangerBridge} texts={dangerWords} />
 	</Card>
-	<UpdatesSettings />
+	{#if hasHost()}
+		<UpdatesSettings />
+	{/if}
 	<SetupCard {walkthrough} texts={setupTexts} />
 </div>
 

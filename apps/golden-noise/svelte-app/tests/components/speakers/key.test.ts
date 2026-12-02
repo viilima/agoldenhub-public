@@ -117,3 +117,15 @@ test('typing a key in saves it through the vault', async () => {
 		expect(vaultSets(host)).toEqual([['vaultSet', { key: 'agn.spkKey', value: 'sk-typed' }]]);
 	});
 });
+
+test('a plain-text key the host can’t take now stays usable, and stays in agn.s for next time', async () => {
+	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain' }));
+	window.HUBW = {
+		call: (name) =>
+			name === 'vaultSet' ? Promise.reject(new Error('write')) : Promise.resolve({ value: '' })
+	};
+	const { keyStore, flush } = await load();
+	expect(await keyStore.load()).toBe('sk-plain');
+	flush();
+	expect(saved().spkKey).toBe('sk-plain');
+});

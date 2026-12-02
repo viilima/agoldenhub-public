@@ -20,7 +20,9 @@ class Making {
 		readonly pct?: number;
 	} | null>(null);
 	outcome = $state<Outcome>({ kind: 'none' });
-	/** Cancel was pressed */
+	/** the host is finishing the file: too late to cancel */
+	ending = $state(false);
+	/** Cancel was pressed (and the host told) */
 	stopAsked = false;
 }
 

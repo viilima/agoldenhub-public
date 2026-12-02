@@ -3,6 +3,7 @@ import { Timer } from '@agoldenhub/types';
 import { change } from '#lib/components/sound/actions.js';
 import { soundName } from '#lib/components/sound/model.js';
 import { texts as soundTexts } from '#lib/components/sound/texts.js';
+import { making } from '#lib/components/file/making.svelte.js';
 import { sound, toast } from '#lib/state/index.js';
 import { history } from './history.svelte.js';
 import { SETTLE_MS } from './presets.js';
@@ -25,7 +26,7 @@ export function soundChanged(now: () => number = Date.now): void {
 /** loads an entry's sound exactly (locks don't apply); the loudness in the file stays as it is (entries don't keep it) */
 export function load(id: string): void {
 	const entry = history.list.find((e) => e.id === id);
-	if (!entry) return;
+	if (!entry || making.busy) return;
 	change(entry.p);
 	history.loaded(sound.params);
 }

@@ -64,7 +64,7 @@ export async function lookUp(
 		}
 		const speaker: Speaker = { ...reading.found, id: into?.id ?? newId(now()) };
 		speakers.put(speaker, !into);
-		lookup.name = '';
+		if (!into) lookup.name = '';
 		lookup.message = texts.found(speaker.name);
 		holdToSpeakers();
 	} catch (error) {

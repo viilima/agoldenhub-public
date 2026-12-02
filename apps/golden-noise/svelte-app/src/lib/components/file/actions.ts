@@ -80,6 +80,7 @@ export async function make(): Promise<void> {
 		}
 		await saveAppend(made.block);
 		await saveFlush(made.loops);
+		making.ending = true;
 		const path = await saveEnd();
 		opened = false;
 		making.progress = 1;
@@ -90,19 +91,21 @@ export async function make(): Promise<void> {
 			bytes: (made.head ? WAV_HEADER_BYTES : 0) + made.block.length * made.loops
 		};
 	} catch (error) {
-		if (opened) await saveCancel();
+		// Cancel has told the host already; otherwise the half-written file is deleted here
+		if (opened && !stopRequested()) await saveCancel();
 		const stopped =
 			error instanceof Stopped || making.stopAsked || errorMessage(error) === 'stopped';
 		making.outcome = stopped ? { kind: 'stopped' } : { kind: 'failed', code: errorMessage(error) };
 	} finally {
 		making.busy = false;
+		making.ending = false;
 		making.phase = null;
 		making.progress = 0;
 	}
 }
 
 export function cancel(): void {
-	if (!making.busy) return;
+	if (!making.busy || making.ending || making.stopAsked) return;
 	making.stopAsked = true;
 	void saveCancel();
 }

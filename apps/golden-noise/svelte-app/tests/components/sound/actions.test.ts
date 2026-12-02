@@ -315,3 +315,10 @@ describe('holdToSpeakers', () => {
 		expect(sound.params).toEqual(before);
 	});
 });
+
+test('Make it safe does nothing, and says nothing, while the file is being made', async () => {
+	const { sound, makeSafe, making, toast } = await withDesk(false);
+	making.busy = true;
+	makeSafe();
+	expect([sound.params.low, toast.message]).toEqual([DEFAULTS.low, '']);
+});

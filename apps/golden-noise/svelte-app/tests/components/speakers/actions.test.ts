@@ -334,3 +334,13 @@ test('Unlock all switches every hold off', async () => {
 	expect(LIMITED_KEYS.some((key) => speakers.holds[key])).toBe(false);
 	expect(toast.message).toBe('All unlocked');
 });
+
+test('"Look up again" leaves what is typed in the name field alone', async () => {
+	const old = speaker('b', { name: 'MEVOSTO DS19' });
+	storeSpeakers([old], 'b');
+	desktop(found({ name: 'MEVOSTO DS19' }));
+	const { lookUp, lookup } = await loadWithKey();
+	lookup.name = 'Another pair';
+	await lookUp(old.name, old);
+	expect(lookup.name).toBe('Another pair');
+});

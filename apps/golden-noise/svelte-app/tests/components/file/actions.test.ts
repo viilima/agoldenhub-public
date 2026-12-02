@@ -53,6 +53,7 @@ const SAVED = { saveBegin: () => ({ path: '/music/chosen.wav' }) };
 beforeEach(() => {
 	making.busy = false;
 	making.stopAsked = false;
+	making.ending = false;
 	making.progress = 0;
 	making.phase = null;
 	making.outcome = { kind: 'none' };
@@ -233,6 +234,29 @@ test('Cancel while the file is written stops it, even when the host answers "sto
 	});
 	await make();
 	expect([making.outcome, host.names().includes('saveEnd')]).toEqual([{ kind: 'stopped' }, false]);
+});
+
+test('Cancel tells the host once, not twice', async () => {
+	const host = desktop({
+		saveBegin: () => {
+			setTimeout(cancel, 0);
+			return { path: '/music/a.wav' };
+		}
+	});
+	await make();
+	expect(host.names().filter((name) => name === 'saveCancel')).toHaveLength(1);
+});
+
+test('Cancel once the host is finishing the file is too late: the file is done, not deleted', async () => {
+	const host = desktop({
+		...SAVED,
+		saveEnd: () => {
+			cancel();
+			return { path: '/music/chosen.wav' };
+		}
+	});
+	await make();
+	expect([making.outcome.kind, host.names().includes('saveCancel')]).toEqual(['done', false]);
 });
 
 test('a "stopped" answer from the host counts as stopped, not failed', async () => {

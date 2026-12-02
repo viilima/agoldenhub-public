@@ -57,7 +57,7 @@ export function toggleLock(key: ParamKey, label: string): void {
 
 /** "Make it safe": everything outside the speakers' safe range brought inside */
 export function makeSafe(): void {
-	if (!speakers.limits) return;
+	if (!speakers.limits || making.busy) return;
 	change(outside(sound.params, speakers.limits));
 	toast.show(texts.madeSafe);
 }

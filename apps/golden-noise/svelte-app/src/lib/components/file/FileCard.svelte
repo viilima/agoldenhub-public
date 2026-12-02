@@ -114,7 +114,7 @@
 		<ProgressBar width="{(making.progress * 100).toFixed(1)}%" size="large" />
 		<div class="row">
 			<span class="gap" role="status">{status}</span>
-			<Button onclick={cancel}>{texts.cancel}</Button>
+			<Button disabled={making.ending} onclick={cancel}>{texts.cancel}</Button>
 		</div>
 	{/if}
 	{#if bassCut}

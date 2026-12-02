@@ -131,3 +131,16 @@ test('clearOthers with nothing to remove says nothing', async () => {
 	clearOthers();
 	expect(toast.shown).toBe(false);
 });
+
+test('while the file is being made an entry can’t be loaded, and the sound stays one to keep', async () => {
+	storeHistory([entry('a', { tilt: 3 })]);
+	const { load: loadEntry, soundChanged, history, sound } = await load();
+	const { making } = await import('#lib/components/file/making.svelte.js');
+	making.busy = true;
+	loadEntry('a');
+	making.busy = false;
+	expect(sound.params.tilt).toBe(DEFAULTS.tilt);
+	soundChanged();
+	vi.advanceTimersByTime(2500);
+	expect(history.list.map((e) => e.p.tilt)).toEqual([DEFAULTS.tilt, 3]);
+});
