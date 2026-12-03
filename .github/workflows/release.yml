@@ -117,7 +117,7 @@ jobs:
         env:
           UPDATE_TOKEN: ''
         run: |
-          node -e "require('fs').writeFileSync('apps/app-store/windows/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
+          node .github/scripts/update-config.mjs apps/app-store/windows
           # the helper program, built here from its source with the C# compiler that comes with Windows
           if [ -f apps/app-store/windows/helper/AgHelper.cs ]; then npm run helper -w @agoldenhub/app-store-windows; fi
           npm run dist
@@ -142,7 +142,7 @@ jobs:
         env:
           UPDATE_TOKEN: ''
         run: |
-          node -e "require('fs').writeFileSync('apps/app-store/linux-appimage/update-config.json', JSON.stringify({token: process.env.UPDATE_TOKEN || ''}))"
+          node .github/scripts/update-config.mjs apps/app-store/linux-appimage
           npm run dist:linux
           cp apps/app-store/linux-appimage/dist/aGoldenHub.AppImage aGoldenHub.AppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

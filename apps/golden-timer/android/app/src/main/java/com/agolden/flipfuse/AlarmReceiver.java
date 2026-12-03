@@ -18,6 +18,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.UserManager;
 
+import com.agolden.shared.Notify;
+
 /** Rings the timers and alarms through Android, so they ring when the app is in the background, closed or the screen is off
  *  (the page sends them with the `alarms` call). Also the alarm notification (Dismiss) and the full-screen flash. */
 public class AlarmReceiver extends BroadcastReceiver {
@@ -135,43 +137,33 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (unlocked(c)) for (NotificationChannel old : nm.getNotificationChannels()) {
             if (old.getId().startsWith(CHANNEL + "_c") && !old.getId().equals(custom)) nm.deleteNotificationChannel(old.getId());
         }
-        if (!custom.equals(CHANNEL) && nm.getNotificationChannel(custom) == null) {
-            NotificationChannel ch = new NotificationChannel(custom, "Timer alarm (your sound)", NotificationManager.IMPORTANCE_HIGH);
+        if (!custom.equals(CHANNEL)) Notify.channel(c, custom, "Timer alarm (your sound)", NotificationManager.IMPORTANCE_HIGH, ch -> {
             ch.setDescription("Rings with the alarm sound you picked in aGoldenTimer.");
-            ch.setSound(SoundProvider.uri(c, customTag(c)), new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build());
-            ch.enableVibration(true);
-            ch.setVibrationPattern(new long[]{0, 500, 300, 500, 300, 800});
-            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            nm.createNotificationChannel(ch);
-        }
-        if (nm.getNotificationChannel(CHANNEL) != null && nm.getNotificationChannel(CHANNEL_VIBE) != null) return;
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Timer alarm", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("Rings when the random timer goes off.");
-        ch.setSound(alarmSound(), new AudioAttributes.Builder()
+            ring(ch, SoundProvider.uri(c, customTag(c)));
+        });
+        Notify.channel(c, CHANNEL, "Timer alarm", NotificationManager.IMPORTANCE_HIGH, ch -> {
+            ch.setDescription("Rings when the random timer goes off.");
+            ring(ch, alarmSound());
+        });
+        // Vibrate-only version: no sound, a long buzzing pattern (about 30 s).
+        Notify.channel(c, CHANNEL_VIBE, "Timer alarm (vibrate only)", NotificationManager.IMPORTANCE_HIGH, v -> {
+            v.setDescription("Buzzes without sound when the random timer goes off.");
+            v.setSound(null, null);
+            v.enableVibration(true);
+            v.setVibrationPattern(vibePattern());
+            v.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        });
+    }
+
+    /** An alarm channel: rings `sound` as an alarm, vibrates, shows on the lock screen. */
+    private static void ring(NotificationChannel ch, Uri sound) {
+        ch.setSound(sound, new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build());
         ch.enableVibration(true);
         ch.setVibrationPattern(new long[]{0, 500, 300, 500, 300, 800});
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(ch);
-        }
-
-        // Vibrate-only version: no sound, a long buzzing pattern (about 30 s).
-        if (nm.getNotificationChannel(CHANNEL_VIBE) == null) {
-            NotificationChannel v = new NotificationChannel(CHANNEL_VIBE, "Timer alarm (vibrate only)",
-                    NotificationManager.IMPORTANCE_HIGH);
-            v.setDescription("Buzzes without sound when the random timer goes off.");
-            v.setSound(null, null);
-            v.enableVibration(true);
-            v.setVibrationPattern(vibePattern());
-            v.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            nm.createNotificationChannel(v);
-        }
     }
 
     private static long[] vibePattern() {

@@ -21,7 +21,7 @@ android {
     buildTypes {
         release { minifyEnabled false; signingConfig signingConfigs.release }
     }
-    // the APK's assets are the svelte-app build itself (index.html at file:///android_asset/index.html)
-    sourceSets { main { assets.srcDirs = ['../../svelte-app/build'] } }
+    // assets: the svelte-app build itself (index.html at file:///android_asset/index.html); java: also the Java every aGolden Android app shares (com.agolden.shared)
+    sourceSets { main { assets.srcDirs = ['../../svelte-app/build']; java.srcDirs += '../../../../packages/android-shared/src/main/java' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

@@ -109,7 +109,7 @@ Whatever the app's own main-process code is, write it once: the Windows and Linu
 
 ## Android
 
-Java cannot import the TypeScript packages, and each Android app keeps its own copy of the few rules it needs. Between two Android apps, though, whole classes repeat (a `Danger.java`, the update check). Sharing them means a Gradle library module, which is only worth doing where it can be built and tested: check for Gradle and the Android SDK. With the toolchain, propose the shared module to the user; without it, keep the class in the app, write its origin in its header comment, and record the pair of paths under "Shared work" in the progress file as known debt. Don't refactor Android code you cannot compile.
+Java cannot import the TypeScript packages, and each Android app keeps its own copy of the few rules it needs. Between Android apps, though, whole classes repeat: those live in [@agoldenhub/android-shared](../../../../packages/android-shared/README.md) (the `HUBA` bridge and page queue, `agAndroid`, Back, `AGDanger`, GitHub downloads, APK installs, version compare, notification channels), a Java source folder every app's `app/build.gradle` compiles with its own. Use it instead of copying; move a class there (with any difference between apps as a parameter) when a second app needs it. Build every Android app after changing it (`npm run apk -w <app>-android`, [docs/android-testing.md](../../../../docs/android-testing.md)); don't change Android code you cannot compile.
 
 ## When a new package is right
 

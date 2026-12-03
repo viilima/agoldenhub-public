@@ -2,7 +2,6 @@ package com.agolden.flipfuse;
 
 import android.animation.ValueAnimator;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -28,6 +27,8 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+
+import com.agolden.shared.Notify;
 
 /** Floating coin bubble that shows the time left while the app is in the background. */
 public class BubbleService extends Service {
@@ -190,13 +191,10 @@ public class BubbleService extends Service {
     }
 
     private void startAsForeground() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Floating bubble", NotificationManager.IMPORTANCE_LOW);
+        Notify.channel(this, CHANNEL, "Floating bubble", NotificationManager.IMPORTANCE_LOW, ch -> {
             ch.setDescription("Shown while the floating timer bubble is on screen.");
             ch.setShowBadge(false);
-            nm.createNotificationChannel(ch);
-        }
+        });
         Intent open = new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 3, open,

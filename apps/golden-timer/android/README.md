@@ -4,7 +4,7 @@ aGoldenTimer for Android: one Activity with a WebView that shows the [svelte-app
 
 It replaces the earlier aGoldenTimer app in place, so its identity is the released app's and must not change: application id `com.agolden.flipfuse.public`, Java package and Gradle `namespace` `com.agolden.flipfuse` (launchers keep home-screen widgets and Android keeps alarms by class name), the `ff` SharedPreferences and their keys, the notification channels, and the page address `file:///android_asset/index.html` (which holds the page's `localStorage`). What each of these is: [docs/architecture.md](docs/architecture.md).
 
-The npm workspace depends on the svelte-app so turbo builds it first; [app/build.gradle](app/build.gradle) reads `../../svelte-app/build` as the APK's assets.
+The npm workspace depends on the svelte-app so turbo builds it first; [app/build.gradle](app/build.gradle) reads `../../svelte-app/build` as the APK's assets and compiles [@agoldenhub/android-shared](../../../packages/android-shared/README.md) (the `HUBA` bridge, `agAndroid`, Back, `AGDanger`, notification channels) with the app's own Java.
 
 ## Build
 
@@ -28,14 +28,13 @@ All in [app/src/main/java/com/agolden/flipfuse/](app/src/main/java/com/agolden/f
 
 | File                                                                             | What                                                                                                             |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| [MainActivity.java](app/src/main/java/com/agolden/flipfuse/MainActivity.java)   | the WebView, the `HUBA` call handler, Back key, bar colours, sound file picker, showing over the lock screen      |
+| [MainActivity.java](app/src/main/java/com/agolden/flipfuse/MainActivity.java)   | the WebView, the `HUBA` call handler, sound file picker, showing over the lock screen (bridge, bars, Back: `Page`) |
 | [AlarmReceiver.java](app/src/main/java/com/agolden/flipfuse/AlarmReceiver.java) | system alarms for every timer and alarm, the "Time!" notification with Dismiss, notification channels, the flash |
 | [BootReceiver.java](app/src/main/java/com/agolden/flipfuse/BootReceiver.java)   | after a restart or an update: sets the alarms again, restarts the watchdog                                       |
 | [BubbleService.java](app/src/main/java/com/agolden/flipfuse/BubbleService.java) | the floating bubble showing the time left (tap: stop, hold: open, drag to ✕: close)                               |
 | [KeepService.java](app/src/main/java/com/agolden/flipfuse/KeepService.java)     | the watchdog: reopens the app if it's closed while a timer runs                                                  |
 | [TimerWidget.java](app/src/main/java/com/agolden/flipfuse/TimerWidget.java)     | the home-screen widget: the next timer counting down, how many more run                                          |
 | [SoundProvider.java](app/src/main/java/com/agolden/flipfuse/SoundProvider.java) | hands the picked alarm sound to Android's notification system                                                    |
-| [Danger.java](app/src/main/java/com/agolden/flipfuse/Danger.java)               | `AGDanger`: Settings → Danger zone (reset / uninstall)                                                           |
 | [AndroidManifest.xml](app/src/main/AndroidManifest.xml)                          | permissions, receivers, services, the provider                                                                   |
 | [res/](app/src/main/res/)                                                        | launcher icon, window theme, the widget's layout, background and description                                     |
 

@@ -54,7 +54,7 @@ The page saves the last parsed answer in `localStorage` (`hub.last`) and shows i
 The host decides; the page never compares versions. It only reads `app.updatable` (for the "Update available" status, the update count and "Update all").
 
 - Desktop: `needsUpdate(entry)` in [core/updatable.ts](../../../../packages/desktop/src/core/updatable.ts) (with `compareVersions` from [@agoldenhub/types](../../../../packages/types/README.md)): `here && installed && !selfUpdates && latest && version && compareVersions(latest, version) > 0`.
-- Android: `installed && latest !== '' && Hub.cmp(latest, version) > 0` (Android apps never update themselves and are always `here`).
+- Android: `installed && latest !== '' && Versions.cmp(latest, version) > 0` (Android apps never update themselves and are always `here`).
 
 Both compare the same way: a leading `v` is ignored, parts are compared as numbers, missing parts count as `0` (`1.2` equals `1.2.0`).
 

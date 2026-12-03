@@ -2,7 +2,7 @@
 
 The Android app: one Activity with a WebView that shows the page from [apps/app-store/svelte-app](../svelte-app/README.md), plus the Java side of its buttons (installed versions, GitHub releases, APK installs, root installs, update notifications). Plain Java, no AndroidX, no Gradle wrapper. Package `com.agolden.hub.public`, min SDK 29, target SDK 34.
 
-The npm workspace exists so turbo builds `@agoldenhub/app-store-svelte-app` before the APK (it is a `devDependency`); Gradle reads `../../svelte-app/build` (from `app/`) as the APK's assets.
+The npm workspace exists so turbo builds `@agoldenhub/app-store-svelte-app` before the APK (it is a `devDependency`); Gradle reads `../../svelte-app/build` (from `app/`) as the APK's assets, and compiles the Java every aGolden Android app shares, [@agoldenhub/android-shared](../../../packages/android-shared/README.md), with its own.
 
 ## Build
 
@@ -27,13 +27,14 @@ Turbo passes these through (see [docs/monorepo.md](../../../docs/monorepo.md)). 
 
 | File                                                                       | What                                                                                    |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [MainActivity.java](app/src/main/java/com/agolden/hub/MainActivity.java)   | the WebView, the `HUBA` call handler, APK installs, Back key, system bar colours        |
+| [MainActivity.java](app/src/main/java/com/agolden/hub/MainActivity.java)   | the WebView, the `HUBA` call handler, APK installs (bridge, bars, Back: shared `Page`) |
 | [Hub.java](app/src/main/java/com/agolden/hub/Hub.java)                     | app list from `catalog.json`, installed versions, GitHub, `status`, root helpers, usage |
-| [Danger.java](app/src/main/java/com/agolden/hub/Danger.java)               | `AGDanger`: Settings → Danger zone (reset / uninstall the hub)                          |
 | [CheckReceiver.java](app/src/main/java/com/agolden/hub/CheckReceiver.java) | alarm every 3 h: background check and notifications                                     |
 | [UpdateJob.java](app/src/main/java/com/agolden/hub/UpdateJob.java)         | root + "update automatically": installs updates in the background                       |
-| [app/build.gradle](app/build.gradle)                                       | SDK levels, signing, version, assets source and filter                                  |
+| [app/build.gradle](app/build.gradle)                                       | SDK levels, signing, version, assets source and filter, the shared Java folder          |
 | [AndroidManifest.xml](app/src/main/AndroidManifest.xml)                    | permissions, `<queries>` package list, receiver and job                                 |
+
+`AGDanger` (`Danger.androidDialog`), the `HUBA` bridge, the downloads and installs and the version compare use classes from [@agoldenhub/android-shared](../../../packages/android-shared/README.md).
 
 ## Docs
 

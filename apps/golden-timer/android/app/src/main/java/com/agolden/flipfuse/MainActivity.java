@@ -11,14 +11,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.WindowManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Toast;
+
+import com.agolden.shared.Danger;
+import com.agolden.shared.Page;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -26,14 +25,14 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
  * The screen (assets/index.html, the same page as the Windows and Linux apps) plus the Android side of its settings:
  * the HUBA calls (apps/golden-timer/svelte-app/docs/host-bridge.md), the Back key, the phone's bar colours, the sound
- * file picker, and showing over the lock screen while an alarm rings.
+ * file picker, and showing over the lock screen while an alarm rings. The HUBA bridge, the queue into the page, the bars'
+ * colours and Back come from packages/android-shared (Page), as in every aGolden Android app.
  */
 public class MainActivity extends Activity {
     private static final int PICK_SOUND = 42;
@@ -50,9 +49,7 @@ public class MainActivity extends Activity {
     private static WeakReference<MainActivity> instance;
 
     private WebView web;
-    private volatile String pageUrl = "";
-    private boolean ready;
-    private final ArrayList<String> waiting = new ArrayList<>();
+    private Page page;
     // one thread: the page's calls (timerState, alarms…) must be handled in the order it sent them
     private final ExecutorService bg = Executors.newSingleThreadExecutor();
     private ValueCallback<Uri[]> pending;
@@ -65,31 +62,18 @@ public class MainActivity extends Activity {
         overLockScreen(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
+        page = new Page(this, web, true);      // packages/android-shared; nothing reaches the page once it's destroyed
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);      // the page rings without a tap
         web.addJavascriptInterface(new Danger(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
-        web.addJavascriptInterface(new Bridge(), "HUBA");
+        // window.HUBA: the app's own page (assets/index.html) only; links elsewhere open in the browser, so nothing
+        // else should be here, and anything else is refused. Calls are handled in the order the page sent them.
+        web.addJavascriptInterface(page.huba(bg, Page.Callers.ASSETS_ELSE_REFUSE, (n, a) -> handle(n == null ? "" : n, a)), "HUBA");
         // the page says which theme is on (Dark, Light, AMOLED) and its background colour: the phone's bars match it
-        web.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void theme(String t) { runOnUiThread(() -> agBars(t)); }
-        }, "agAndroid");
-        web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if ("file".equals(r.getUrl().getScheme())) return false;
-                openLink(r.getUrl().toString());
-                return true;
-            }
-            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
-                pageUrl = url == null ? "" : url;
-            }
-            @Override public void onPageFinished(WebView v, String url) {
-                ready = true;
-                for (String c : waiting) web.evaluateJavascript(c, null);
-                waiting.clear();
-            }
-        });
+        web.addJavascriptInterface(page.themeBridge(), "agAndroid");
+        web.setWebViewClient(page.client(Page.FILES, page::openLink));
         // the page's "Choose sound" buttons (<input type="file" accept="audio/*">) open the phone's file picker
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -182,24 +166,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // Back, the same in every aGolden app: close the inner screen that's open, otherwise go to the first tab,
-        // otherwise leave the app (it keeps running in the background, like Home, so a running timer isn't lost)
-        if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("(function(){try{return !!(window.agBack&&window.agBack());}catch(e){return false;}})()", v -> {
-            if (!"true".equals(v)) { try { moveTaskToBack(true); } catch (Exception e) { finish(); } }
-        });
+        // Back, the same in every aGolden app (packages/android-shared Page.back): leaving keeps the app running in the
+        // background, like Home, so a running timer isn't lost
+        if (page == null) { super.onBackPressed(); return; }
+        page.back();
     }
 
     /* ------------------------------------------------------------ calling the page */
 
-    /** Runs code in the page on the UI thread; until the page has loaded it waits (an answer to a call never does). */
-    private void js(String code) {
-        runOnUiThread(() -> {
-            if (web == null || isDestroyed()) return;
-            if (ready || code.startsWith("window.hubDone(")) web.evaluateJavascript(code, null);
-            else waiting.add(code);
-        });
-    }
+    /** Runs code in the page (Page.js). */
+    private void js(String code) { page.js(code); }
 
     /** The open screen, or null when the app's page isn't running. */
     private static MainActivity alive() {
@@ -225,33 +201,6 @@ public class MainActivity extends Activity {
     }
 
     /* ------------------------------------------------------------ the page's calls (HUBA) */
-
-    private class Bridge {
-        @JavascriptInterface
-        public void call(String name, String args, int id) {
-            // read now, on the bridge thread: the page that made the call, not one loaded later
-            final boolean own = ownPage();
-            if (bg.isShutdown()) return;          // the screen is closing: nobody is waiting for the answer
-            bg.execute(() -> {
-                boolean ok = true;
-                String out;
-                try {
-                    if (!own) throw new Exception("Only the app's own page can do this.");
-                    JSONObject r = handle(name == null ? "" : name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
-                    out = r == null ? "{}" : r.toString();
-                } catch (Exception e) {
-                    ok = false;
-                    out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
-                }
-                js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
-            });
-        }
-    }
-
-    /** The app's own page (assets/index.html): links elsewhere open in the browser, so nothing else should be here. */
-    private boolean ownPage() {
-        return pageUrl.isEmpty() || pageUrl.startsWith("file:///android_asset/");
-    }
 
     private JSONObject handle(String name, JSONObject a) throws Exception {
         switch (name) {
@@ -428,11 +377,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) { toast("Android's notification settings didn't open."); }
     }
 
-    private void toast(String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
-
-    private void openLink(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { toast("Nothing on this phone can open that link."); }
-    }
+    private void toast(String m) { page.toast(m); }
 
     /* ------------------------------------------------------------ over the lock screen while an alarm rings */
 
@@ -458,24 +403,5 @@ public class MainActivity extends Activity {
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
-    }
-
-    /** The phone's status and navigation bars take the page's background ("dark|rgb(20, 22, 26)"), with dark icons in Light. */
-    @SuppressWarnings("deprecation")
-    private void agBars(String s) {
-        try {
-            String t = s == null ? "" : s.split("\\|")[0];
-            int c = 0xFF000000;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)").matcher(s == null ? "" : s);
-            if (m.find()) c = 0xFF000000 | (Integer.parseInt(m.group(1)) << 16) | (Integer.parseInt(m.group(2)) << 8) | Integer.parseInt(m.group(3));
-            else if ("light".equals(t)) c = 0xFFF3F4F6;
-            android.view.Window w = getWindow();
-            w.setStatusBarColor(c);
-            w.setNavigationBarColor(c);
-            if (web != null) web.setBackgroundColor(c);
-            android.view.View d = w.getDecorView();
-            int f = d.getSystemUiVisibility(), lightBits = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            d.setSystemUiVisibility("light".equals(t) ? (f | lightBits) : (f & ~lightBits));
-        } catch (Exception ignored) {}
     }
 }

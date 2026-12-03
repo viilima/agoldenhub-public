@@ -2,13 +2,14 @@ package com.agolden.hub;
 
 import android.app.AlarmManager;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+
+import com.agolden.shared.Notify;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -49,12 +50,13 @@ public class CheckReceiver extends BroadcastReceiver {
         }, "check").start();
     }
 
+    private static void channel(Context c) { Notify.channel(c, CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT, null); }
+
     /** "These were updated for you" after a quiet automatic update. */
     static void updated(Context c, List<String> did) {
         if (did.isEmpty()) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm.getNotificationChannel(CHANNEL) == null)
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT));
+        channel(c);
         String text = String.join(", ", did);
         try {
             nm.notify(2, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat)
@@ -79,8 +81,7 @@ public class CheckReceiver extends BroadcastReceiver {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (ups.isEmpty()) { nm.cancel(1); return; }
         if (fresh.isEmpty()) return;
-        if (nm.getNotificationChannel(CHANNEL) == null)
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT));
+        channel(c);
         PendingIntent open = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         String text = String.join(", ", fresh);
         try {

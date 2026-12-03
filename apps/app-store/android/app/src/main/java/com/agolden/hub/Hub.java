@@ -4,10 +4,13 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 
+import com.agolden.shared.Apk;
+import com.agolden.shared.Http;
+import com.agolden.shared.Versions;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -37,7 +40,7 @@ final class Hub {
         if (apps != null) return apps;
         List<String[]> out = new ArrayList<>();
         JSONArray all;
-        try { all = new JSONArray(readAll(c.getAssets().open("catalog.json"))); }
+        try { all = new JSONArray(Http.readAll(c.getAssets().open("catalog.json"))); }
         catch (Exception e) { log("catalog.json couldn't be read: " + e); return new String[0][]; }   // not kept: the next call tries again
         // one bad row is skipped on its own, so it can't take the apps after it with it
         for (int i = 0; i < all.length(); i++) {
@@ -59,29 +62,12 @@ final class Hub {
     static String[] find(Context c, String key) { for (String[] a : apps(c)) if (a[0].equals(key)) return a; return null; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE); }
 
-    static int cmp(String a, String b) {
-        String[] x = a.replaceFirst("^v", "").split("\\."), y = b.replaceFirst("^v", "").split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
-            if (p != q) return p > q ? 1 : -1;
-        }
-        return 0;
-    }
-    private static int num(String s) { try { return Integer.parseInt(s.replaceAll("\\D.*$", "")); } catch (Exception e) { return 0; } }
 
     static String installedVersion(Context c, String pkg) {
         try { PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); return pi.versionName == null ? "?" : pi.versionName; }
         catch (Exception e) { return null; }
     }
 
-    static String readAll(InputStream in) throws Exception {
-        ByteArrayOutputStream b = new ByteArrayOutputStream();
-        byte[] buf = new byte[16384];
-        int n;
-        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
-        in.close();
-        return b.toString("UTF-8");
-    }
 
     // ------------------------------------------------------------------ root: installs without any prompt
     /** Runs a command as root and returns what it printed ("" without root, or when it didn't finish in 20 s: a root
@@ -93,7 +79,7 @@ final class Hub {
             p.getOutputStream().close();
             final Process fp = p;
             final StringBuilder sb = new StringBuilder();
-            Thread rd = new Thread(() -> { try { String o = readAll(fp.getInputStream()); synchronized (sb) { sb.append(o); } } catch (Exception ignored) { } });
+            Thread rd = new Thread(() -> { try { String o = Http.readAll(fp.getInputStream()); synchronized (sb) { sb.append(o); } } catch (Exception ignored) { } });
             rd.start();
             if (!p.waitFor(20, TimeUnit.SECONDS)) { log("su: \"" + cmd + "\" didn't finish in 20 s and was stopped"); return ""; }
             rd.join(2000);
@@ -114,11 +100,9 @@ final class Hub {
         return out;
     }
 
-    interface Progress { void at(int pct); }
-
     /** Downloads the newest APK of an app into a file. It is used only when it is exactly the file GitHub lists for that
      *  release: same size and same SHA-256 (it may then be installed as root, so nothing unchecked gets that far). */
-    static java.io.File download(Context c, String key, Progress pr) throws Exception {
+    static java.io.File download(Context c, String key, java.util.function.IntConsumer pr) throws Exception {
         String[] app = find(c, key);
         JSONObject l = latestCache(c).optJSONObject(key);
         String url = l == null ? "" : l.optString("url"), sha = l == null ? "" : l.optString("sha");
@@ -126,45 +110,26 @@ final class Hub {
         if (app == null || url.isEmpty()) throw new Exception("Couldn't find the Android file in the newest release. Check for updates and try again.");
         if (!SHA.matcher(sha).matches() || size <= 0) throw new Exception("GitHub didn't give this file's SHA-256, so it isn't installed. Check for updates and try again.");
         if (!url.startsWith("https://api.github.com/")) throw new Exception("The newest release points somewhere other than GitHub, so it isn't downloaded.");
-        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
-        h.setInstanceFollowRedirects(false);
-        h.setConnectTimeout(15000); h.setReadTimeout(30000);
-        if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
-        h.setRequestProperty("Accept", "application/octet-stream");
+        // GitHub sends the file from another host (https only), which must not get the token
+        HttpURLConnection h = Http.follow(Http.get(url, "application/octet-stream", BuildConfig.UPDATE_TOKEN));
         int code = h.getResponseCode();
-        if (code >= 300 && code < 400) {       // GitHub sends the file from another host, which must not get the token
-            String loc = h.getHeaderField("Location");
-            h.disconnect();
-            if (loc == null || !loc.startsWith("https://")) throw new Exception("GitHub sent the download somewhere that isn't https, so it wasn't followed.");
-            h = (HttpURLConnection) new URL(loc).openConnection();
-            h.setInstanceFollowRedirects(false);
-            h.setConnectTimeout(15000); h.setReadTimeout(30000);
-            code = h.getResponseCode();
-        }
         if (code != 200) throw new Exception("The download failed (" + code + ").");
-        long total = h.getContentLengthLong(), done = 0;
+        long total = h.getContentLengthLong(), done;
         java.io.File f = new java.io.File(c.getCacheDir(), key + ".apk");
         java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
         try (InputStream in = h.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(f)) {
-            byte[] buf = new byte[65536];
-            int n, last = -1;
-            while ((n = in.read(buf)) > 0) {
-                if (done + n > size) throw new Exception("The download is bigger than GitHub says the file is, so it wasn't used.");
-                out.write(buf, 0, n);
-                md.update(buf, 0, n);
-                done += n;
-                int pct = (int) (done * 100 / size);
-                if (pct != last && pr != null) { last = pct; pr.at(pct); }
-            }
+            done = Apk.copy(in, out, size, size, md, pr);
+        } catch (Apk.TooBig e) {
+            f.delete();
+            throw new Exception("The download is bigger than GitHub says the file is, so it wasn't used.");
         } catch (Exception e) { f.delete(); throw e; }
         String why = done != size || (total > 0 && total != done) ? "The download stopped early (" + done + " of " + size + " bytes). Try again."
-                : !hex(md.digest()).equals(sha) ? "The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again." : "";
+                : !Apk.hex(md.digest()).equals(sha) ? "The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again." : "";
         if (!why.isEmpty()) { f.delete(); throw new Exception(why); }
         return f;
     }
     /** A SHA-256 as GitHub lists it once "sha256:" is taken off: 64 lower-case hex digits. */
     static final java.util.regex.Pattern SHA = java.util.regex.Pattern.compile("[0-9a-f]{64}");
-    static String hex(byte[] b) { StringBuilder s = new StringBuilder(); for (byte x : b) s.append(String.format("%02x", x)); return s.toString(); }
 
     /** When Android last replaced this app (0 = not installed). Changes exactly when an install really went through. */
     static long updatedAt(Context c, String pkg) {
@@ -186,7 +151,7 @@ final class Hub {
             p.getOutputStream().close();
             final Process fp = p;
             final StringBuilder sb = new StringBuilder();
-            Thread rd = new Thread(() -> { try { String o = readAll(fp.getInputStream()); synchronized (sb) { sb.append(o); } } catch (Exception ignored) { } });
+            Thread rd = new Thread(() -> { try { String o = Http.readAll(fp.getInputStream()); synchronized (sb) { sb.append(o); } } catch (Exception ignored) { } });
             rd.start();
             if (!p.waitFor(120, TimeUnit.SECONDS)) { timedOut = true; p.destroy(); su("pkill -f 'pm install -r -S " + apk.length() + "'"); }
             rd.join(3000);
@@ -202,7 +167,7 @@ final class Hub {
         if (changed || out.contains("Success")) return "";
         if (timedOut) return "the install didn't answer for 2 minutes and was stopped";
         if (out.isEmpty()) return "root access was refused (allow aGoldenHub in APatch)";
-        return out.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE") || out.contains("signatures") ? "the installed copy was signed with a different key. Uninstall it, then install again from here" : out.replace("Failure ", "");
+        return Apk.wrongKey(out) ? "the installed copy was signed with a different key. Uninstall it, then install again from here" : out.replace("Failure ", "");
     }
 
     /** Updates everything that has a new version, quietly (root). aGoldenHub itself goes last: replacing it ends this run. */
@@ -277,7 +242,7 @@ final class Hub {
             return code < 500 && code != 429;
         }
         try {
-            JSONObject rel = new JSONObject(readAll(h.getInputStream()));
+            JSONObject rel = new JSONObject(Http.readAll(h.getInputStream()));
             String url = "", sha = "";
             long size = 0;
             JSONArray assets = rel.getJSONArray("assets");
@@ -380,7 +345,7 @@ final class Hub {
             apps.put(new JSONObject().put("key", a[0]).put("name", a[1]).put("icon", a[2]).put("desc", a[3]).put("repo", a[4])
                     .put("platforms", a[7]).put("here", true).put("installed", v != null).put("version", v == null ? "" : v)
                     .put("latest", newest).put("latestError", l == null ? "" : l.optString("error"))
-                    .put("selfUpdates", false).put("updatable", v != null && !newest.isEmpty() && cmp(newest, v) > 0)
+                    .put("selfUpdates", false).put("updatable", v != null && !newest.isEmpty() && Versions.cmp(newest, v) > 0)
                     .put("installUrl", "").put("installHint", "")
                     .put("use", use.containsKey(a[5]) ? use.get(a[5]) : 0).put("running", run.contains(a[0])));
         }
@@ -396,7 +361,7 @@ final class Hub {
             String v = installedVersion(c, a[5]);
             JSONObject l = latest.optJSONObject(a[0]);
             if (v == null || l == null || l.optString("version").isEmpty()) continue;
-            if (cmp(l.optString("version"), v) > 0) out.add(new String[]{a[0], a[1], l.optString("version")});
+            if (Versions.cmp(l.optString("version"), v) > 0) out.add(new String[]{a[0], a[1], l.optString("version")});
         }
         return out;
     }

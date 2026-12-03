@@ -67,6 +67,7 @@ Each topic is documented in exactly one file, listed here; every other file link
 - [packages/page/README.md](../../packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
 - [packages/electron/README.md](../../packages/electron/README.md): what `@agoldenhub/electron` holds (the main-process code every desktop app shares: trust checks, file helpers, one copy, the app's own file, window hardening, the data folder, serving the page), what belongs in it.
 - [packages/page-parts/README.md](../../packages/page-parts/README.md): what `@agoldenhub/page-parts` holds (screen parts every page shows that talk to the host: the danger zone, the tray switches, the start setup), what belongs in it.
+- [packages/android-shared/README.md](../../packages/android-shared/README.md): the Java every aGolden Android app shares (`com.agolden.shared`: the WebView bridge, Danger zone, GitHub downloads, APK installs, version compare, notification channels), how each app compiles it, what belongs in it.
 - [packages/types/README.md](../../packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
 - [packages/svelte-components/README.md](../../packages/svelte-components/README.md): using the component library, what belongs in it, commands.
 - [packages/svelte-components/docs/components.md](../../packages/svelte-components/docs/components.md): each component's props and snippets, the theme CSS variables.

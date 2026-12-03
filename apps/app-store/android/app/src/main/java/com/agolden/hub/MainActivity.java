@@ -2,45 +2,35 @@ package com.agolden.hub;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.webkit.JavascriptInterface;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
-import android.widget.Toast;
+
+import com.agolden.shared.Apk;
+import com.agolden.shared.Danger;
+import com.agolden.shared.Http;
+import com.agolden.shared.Page;
 
 import org.json.JSONObject;
 
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** The screen (assets/index.html, shared with the Windows app) plus the Android side of its buttons. */
 public class MainActivity extends Activity {
     private WebView web;
-    private boolean ready;
-    private final ArrayList<String> waiting = new ArrayList<>();
+    private Page page;
     private final ExecutorService bg = Executors.newFixedThreadPool(3);
     private BroadcastReceiver installReceiver;
     private String installAction;
-    /** where the app's own page lives: only a page from there may use HUBA */
-    private static final String OWN = "file:///android_asset/";
-    /** the page shown now (set when it starts loading, before any of its scripts run) */
-    private volatile String pageUrl = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -51,27 +41,15 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);       // the app's own assets still load (file:///android_asset/)
         web.getSettings().setAllowContentAccess(false);
-        web.addJavascriptInterface(new Danger(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
-        web.addJavascriptInterface(new Bridge(), "HUBA");
+        page = new Page(this, web);           // packages/android-shared: the HUBA bridge, the queue into the page, the bars, Back
+        page.logTo(Hub::log);
+        web.addJavascriptInterface(Danger.androidDialog(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
+        // window.HUBA: only the app's own page (file:///android_asset/, Danger.isOwnUrl); any other page's calls are
+        // dropped and logged: nothing else may install or uninstall
+        web.addJavascriptInterface(page.huba(bg, Page.Callers.OWN_ASSETS_ELSE_DROP, (n, a) -> handle(n == null ? "" : n, a)), "HUBA");
         // the page says which theme is on (Dark, Light, AMOLED) and its background colour: the phone's bars match it
-        web.addJavascriptInterface(new Object() {
-            @android.webkit.JavascriptInterface public void theme(String s) { runOnUiThread(() -> agBars(s)); }
-        }, "agAndroid");
-        web.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if (Danger.isOwnUrl(r.getUrl().toString()) && r.getUrl().toString().startsWith(OWN)) return false;
-                openLink(r.getUrl().toString());
-                return true;
-            }
-            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
-                pageUrl = url == null ? "" : url;
-            }
-            @Override public void onPageFinished(WebView v, String url) {
-                ready = true;
-                for (String c : waiting) web.evaluateJavascript(c, null);
-                waiting.clear();
-            }
-        });
+        web.addJavascriptInterface(page.themeBridge(), "agAndroid");
+        web.setWebViewClient(page.client(Page.OWN_ASSETS_PARSED, page::openLink));
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
         registerInstallReceiver();
@@ -91,38 +69,8 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void js(String code) {
-        runOnUiThread(() -> {
-            if (ready || code.startsWith("window.hubDone(")) web.evaluateJavascript(code, null);
-            else waiting.add(code);
-        });
-    }
-    private void toast(String m) { runOnUiThread(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show()); }
-    private void openLink(String url) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception e) { toast("Nothing on this phone can open that link."); }
-    }
-
-    private class Bridge {
-        @JavascriptInterface
-        public void call(String name, String args, int id) {
-            // only the app's own page (a link it opens goes to the browser anyway): nothing else may install or uninstall
-            if (!(Danger.isOwnUrl(pageUrl) && pageUrl.startsWith(OWN))) { Hub.log("HUBA call from another page refused: " + pageUrl); return; }
-            bg.execute(() -> {
-                boolean ok = true;
-                String out;
-                try {
-                    JSONObject r = handle(name == null ? "" : name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
-                    out = r == null ? "{}" : r.toString();
-                } catch (Throwable e) {          // an Error too: the page's call must always be answered
-                    ok = false;
-                    String m = e instanceof Exception ? e.getMessage() : null;
-                    if (!(e instanceof Exception)) Hub.log("call " + name + " failed: " + e);
-                    out = "{\"error\":" + JSONObject.quote(m == null ? "Something went wrong." : m) + "}";
-                }
-                js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
-            });
-        }
-    }
+    private void js(String code) { page.js(code); }
+    private void toast(String m) { page.toast(m); }
 
     private JSONObject handle(String name, JSONObject a) throws Exception {
         switch (name) {
@@ -154,7 +102,7 @@ public class MainActivity extends Activity {
             case "link": {                         // web links only (http / https), parsed, not by prefix
                 final String u = a.optString("url");
                 String sc = Uri.parse(u).getScheme();
-                if (("https".equalsIgnoreCase(sc) || "http".equalsIgnoreCase(sc)) && Uri.parse(u).getHost() != null) runOnUiThread(() -> openLink(u));
+                if (("https".equalsIgnoreCase(sc) || "http".equalsIgnoreCase(sc)) && Uri.parse(u).getHost() != null) runOnUiThread(() -> page.openLink(u));
                 else throw new Exception("That isn't a web link.");
                 return new JSONObject();
             }
@@ -209,7 +157,7 @@ public class MainActivity extends Activity {
                 if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN); h.setRequestProperty("Accept", "application/vnd.github+json");
                 h.setConnectTimeout(15000); h.setReadTimeout(20000);
                 if (h.getResponseCode() != 200) throw new Exception(Hub.failMessage(h, h.getResponseCode()));
-                org.json.JSONArray cs = new JSONObject(Hub.readAll(h.getInputStream())).optJSONArray("commits"), out = new org.json.JSONArray();
+                org.json.JSONArray cs = new JSONObject(Http.readAll(h.getInputStream())).optJSONArray("commits"), out = new org.json.JSONArray();
                 for (int i = 0; cs != null && i < cs.length(); i++) {
                     String m = cs.getJSONObject(i).getJSONObject("commit").optString("message");
                     int c = m.indexOf("\n\nCo-Authored-By"); if (c > 0) m = m.substring(0, c);
@@ -279,48 +227,21 @@ public class MainActivity extends Activity {
         JSONObject l = Hub.latestCache(this).optJSONObject(key);
         String url = l == null ? "" : l.optString("url");
         if (url.isEmpty()) throw new Exception("Couldn't find the Android file in the newest release. Check for updates and try again.");
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(15000); c.setReadTimeout(30000);     // a stalled download fails instead of hanging forever
-        if (!BuildConfig.UPDATE_TOKEN.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
-        c.setRequestProperty("Accept", "application/octet-stream");
+        // a stalled download fails instead of hanging forever; GitHub's file host doesn't get the token
+        HttpURLConnection c = Http.follow(Http.get(url, "application/octet-stream", BuildConfig.UPDATE_TOKEN));
         int code = c.getResponseCode();
-        if (code >= 300 && code < 400) {       // GitHub sends the file from another host, which must not get the token
-            String loc = c.getHeaderField("Location");
-            c.disconnect();
-            c = (HttpURLConnection) new URL(loc).openConnection();
-            c.setConnectTimeout(15000); c.setReadTimeout(30000);
-            code = c.getResponseCode();
-        }
         if (code != 200) throw new Exception("The download failed (" + code + ").");
         long total = c.getContentLengthLong();
         PackageInstaller pi = getPackageManager().getPackageInstaller();
-        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-        params.setAppPackageName(app[5]);
-        if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
         final long before = Hub.updatedAt(this, app[5]);
-        int id = pi.createSession(params);
+        int id = Apk.session(pi, app[5]);
         PackageInstaller.Session session = pi.openSession(id);
         try {
-            try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("base.apk", 0, -1)) {
-                byte[] buf = new byte[65536];
-                long done = 0;
-                int n, last = -1;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    done += n;
-                    int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                    if (pct != last) { last = pct; js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + "," + pct + ",\"Downloading… " + pct + "%\")"); }
-                }
-                session.fsync(out);
-            }
+            Apk.write(session, c.getInputStream(), -1, total, pct -> js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + "," + pct + ",\"Downloading… " + pct + "%\")"));
             // aGoldenHub itself restarts when it's replaced, so there's nothing to wait for
             boolean wait = !"hub".equals(app[0]);
             if (wait) results.put(id, new java.util.concurrent.ArrayBlockingQueue<>(1));
-            PendingIntent sender = PendingIntent.getBroadcast(this, id, new Intent(installAction).setPackage(getPackageName()).putExtra("name", app[1]).putExtra("sid", id),
-                    PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
-            session.commit(sender.getIntentSender());
-            session.close();
+            Apk.commit(this, session, id, new Intent(installAction).setPackage(getPackageName()).putExtra("name", app[1]).putExtra("sid", id));
         } catch (Exception e) {
             try { session.abandon(); } catch (Exception ignored) { }
             throw e;
@@ -363,7 +284,7 @@ public class MainActivity extends Activity {
                     else { toast(i.getStringExtra("name") + " is installed."); js("window.hubRefresh&&window.hubRefresh()"); }
                 } else {
                     String why = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-                    String msg = why.contains("signatures") || why.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+                    String msg = Apk.wrongKey(why)
                             ? "the installed copy was signed with a different key. Uninstall it, then install again from here"
                             : st == PackageInstaller.STATUS_FAILURE_ABORTED ? "the install was cancelled" : "it didn't install: " + why;
                     if (q != null) q.offer(new String[]{"fail", msg});
@@ -371,36 +292,12 @@ public class MainActivity extends Activity {
                 }
             }
         };
-        IntentFilter f = new IntentFilter(installAction);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(installReceiver, f);
+        Apk.listen(this, installReceiver, installAction);
     }
 
     @Override
     public void onBackPressed() {
-        // Back, the same in every aGolden app: close the inner screen that's open, otherwise go to the first tab,
-        // otherwise leave the app (it keeps running in the background, like Home)
-        if (web == null) { super.onBackPressed(); return; }
-        web.evaluateJavascript("(function(){try{return !!(window.agBack&&window.agBack());}catch(e){return false;}})()", v -> {
-            if (!"true".equals(v)) { try { moveTaskToBack(true); } catch (Exception e) { finish(); } }
-        });
-    }
-
-    /** The phone's status and navigation bars take the page's background ("dark|rgb(20, 22, 26)"), with dark icons in Light. */
-    private void agBars(String s) {
-        try {
-            String t = s == null ? "" : s.split("\\|")[0];
-            int c = 0xFF000000;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)\\D+(\\d+)\\D+(\\d+)").matcher(s == null ? "" : s);
-            if (m.find()) c = 0xFF000000 | (Integer.parseInt(m.group(1)) << 16) | (Integer.parseInt(m.group(2)) << 8) | Integer.parseInt(m.group(3));
-            else if ("light".equals(t)) c = 0xFFF3F4F6;
-            android.view.Window w = getWindow();
-            w.setStatusBarColor(c);
-            w.setNavigationBarColor(c);
-            if (web != null) web.setBackgroundColor(c);
-            android.view.View d = w.getDecorView();
-            int f = d.getSystemUiVisibility(), lightBits = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            d.setSystemUiVisibility("light".equals(t) ? (f | lightBits) : (f & ~lightBits));
-        } catch (Exception ignored) {}
+        if (page == null) { super.onBackPressed(); return; }
+        page.back();          // Back, the same in every aGolden app (packages/android-shared Page.back)
     }
 }

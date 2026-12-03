@@ -1,7 +1,6 @@
 package com.agolden.flipfuse;
 
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -13,6 +12,8 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
+
+import com.agolden.shared.Notify;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -56,12 +57,7 @@ public class KeepService extends Service {
     }
 
     private Notification note() {
-        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= 26 && nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-            NotificationChannel ch = new NotificationChannel(CHANNEL, "Timer running", NotificationManager.IMPORTANCE_LOW);
-            ch.setShowBadge(false);
-            nm.createNotificationChannel(ch);
-        }
+        Notify.channel(this, CHANNEL, "Timer running", NotificationManager.IMPORTANCE_LOW, ch -> ch.setShowBadge(false));
         long[] n = next(this);
         PendingIntent open = PendingIntent.getActivity(this, 5, new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -109,8 +105,7 @@ public class KeepService extends Service {
             if (ok) return;
             try {
                 NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("keepask") == null)
-                    nm.createNotificationChannel(new NotificationChannel("keepask", "Timer closed", NotificationManager.IMPORTANCE_HIGH));
+                Notify.channel(this, "keepask", "Timer closed", NotificationManager.IMPORTANCE_HIGH, null);
                 Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "keepask") : new Notification.Builder(this);
                 nm.notify(42, b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("A timer is still running").setContentText("Tap to open aGoldenTimer again")
                         .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(this, 6, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());

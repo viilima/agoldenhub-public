@@ -29,7 +29,7 @@ With Settings → root on (`root` preference; turning it on runs `su id` and fai
 - With `notify` on (and not auto-updating): ask GitHub, then `tell()` posts one notification listing apps with a newer version. Each version is announced once (`told_<key>`); the notification is cleared once nothing has an update. `status` calls `tell()` too.
 - With root and `auto` on: schedule [UpdateJob](../app/src/main/java/com/agolden/hub/UpdateJob.java) (any network, within 15 minutes). It asks GitHub, installs every update with root (`Hub.autoUpdate`, aGoldenHub last because replacing it ends the run), posts "N apps were updated", and announces whatever is still out of date.
 
-The comparison that decides "has an update" is `Hub.cmp`, which must match the desktop's ([contract.md](../../svelte-app/docs/contract.md#updatable)).
+The comparison that decides "has an update" is `Versions.cmp` ([@agoldenhub/android-shared](../../../../packages/android-shared/README.md)), which must match the desktop's ([contract.md](../../svelte-app/docs/contract.md#updatable)).
 
 ## Permissions
 

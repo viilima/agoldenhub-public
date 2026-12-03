@@ -47,7 +47,7 @@ Last gates: 2026-12-02, check-format / lint / typecheck / test (2275) green; bui
 
 - Hub download: only the first redirect checked for https (moved unchanged); SHA-256 still protects the file
 - Hub, Windows: Uninstall never removes its login item (hub behaviour, not changed)
-- Android twins (Danger, MainActivity bridge, update install) duplicated per app: no shared Gradle module yet
+- Android twins (Danger, MainActivity bridge, update install): now shared in packages/android-shared (refactor/android-shared)
 - code/actions.ts imports sound/actions.ts directly (barrel would cycle) · hub/apps.ts reads the hub's catalog.json on purpose
 - texts.ts files: one parity test, tests/components/texts.test.ts · data.ts barrels, listen/updates state, state/language.ts: field holders or re-exports, nothing to test
 - lame.test.ts writes HTML from its own fixed string
