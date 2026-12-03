@@ -4,7 +4,7 @@ aGoldenNoise for Android: one Activity with a WebView that shows the [svelte-app
 
 The npm workspace depends on the svelte-app so turbo builds it first; [app/build.gradle](app/build.gradle) reads `../../svelte-app/build` as the APK's assets and the WebView loads `file:///android_asset/index.html`.
 
-**Not built yet.** It was written on a machine without Gradle or the Android SDK: the Java was only type-checked with `javac` against the API 34 `android.jar`; no APK was made, nothing ran on a phone.
+Builds in the pinned toolchain ([docs/android-testing.md](../../../docs/android-testing.md)); not yet tried on a phone.
 
 ## Build
 
@@ -23,16 +23,15 @@ npx turbo run apk --filter=@agoldenhub/golden-noise-android   # repo root: build
 
 ## Source
 
-Every call's arguments and answer: [host-bridge.md](../svelte-app/docs/host-bridge.md). Classes that repeat one in aGoldenHub's Android app name their twin in their header comment; they are kept in step by hand (no shared Gradle module while nothing here can be built).
+Every call's arguments and answer: [host-bridge.md](../svelte-app/docs/host-bridge.md). What every aGolden Android app has (the `HUBA` bridge and the queue into the page, `agAndroid`, Back, `AGDanger`, the GitHub download and PackageInstaller session, the version compare) comes from [@agoldenhub/android-shared](../../../packages/android-shared/README.md), which [app/build.gradle](app/build.gradle) adds to the Java sources.
 
 | File (in `app/src/main/java/com/agolden/goldennoise/`) | What                                                                                                                                                                                                       |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [MainActivity.java](app/src/main/java/com/agolden/goldennoise/MainActivity.java) | the WebView (JavaScript and DOM storage on, file access off but for the app's assets), `HUBA` (`call` runs on a background thread, answers through `window.hubDone`; only for the app's own page), the call table, `agAndroid.theme`, Back → `window.agBack()` |
+| [MainActivity.java](app/src/main/java/com/agolden/goldennoise/MainActivity.java) | the WebView (JavaScript and DOM storage on, file access off but for the app's assets), `HUBA` (shared `Page.huba` with `Callers.ASSETS_ELSE_IGNORE`: only the app's own page, others get no answer), the call table, only http(s) links open outside |
 | [SaveFile.java](app/src/main/java/com/agolden/goldennoise/SaveFile.java)         | `saveBegin` … `saveEnd`, `saveCancel`: Android's "create document" picker, the pieces, writing the block `times` times (`window.saveProgress`), error codes `full` / `toobig` / `write` / `open` / `picker` |
 | [Net.java](app/src/main/java/com/agolden/goldennoise/Net.java)                   | `httpPost`: only `https://api.anthropic.com/`, no redirects                                                                                                                                                 |
 | [Vault.java](app/src/main/java/com/agolden/goldennoise/Vault.java)               | `vaultGet` / `vaultSet`: AES-GCM with a key in the Android Keystore, in the `agvault` SharedPreferences (the released app's format)                                                                       |
 | [Updates.java](app/src/main/java/com/agolden/goldennoise/Updates.java)           | `updateCheck` / `updateInstall`: the newest release of `SirGoldenTaco/agoldennoise-public`, its `aGoldenNoise.apk` into a PackageInstaller session (`window.updateProgress`)                             |
-| [Danger.java](app/src/main/java/com/agolden/goldennoise/Danger.java)             | `AGDanger`: Settings → Danger zone (reset / uninstall), asked once more in the app's own pop-up                                                                                                             |
 | [AndroidManifest.xml](app/src/main/AndroidManifest.xml)                          | permissions: `INTERNET`, `REQUEST_INSTALL_PACKAGES` (updates), `REQUEST_DELETE_PACKAGES` (Danger zone uninstall); backups off                                                                             |
 | `app/src/main/res/`                                                              | the launcher icon (the released app's) and the black theme shown before the page paints                                                                                                                    |
 

@@ -9,7 +9,7 @@ The page runs inside a host: the Electron app ([packages/desktop](../../../../pa
 | `window.HUBW`      | desktop | [preload.cjs](../../../../packages/desktop-kit/preload.cjs) (`contextBridge`)                                     | `call(name, args) → Promise<answer>`, over IPC channel `hub`                                  |
 | `window.trayOpt`   | desktop | [preload.cjs](../../../../packages/desktop-kit/preload.cjs)                                                       | `(value?) → Promise<answer>`, over IPC channel `tray-opt`: window/tray options and extensions |
 | `window.HUBA`      | Android | [MainActivity.java](../../android/app/src/main/java/com/agolden/hub/MainActivity.java) (`addJavascriptInterface`) | `call(name, argsJson, id)`: returns nothing; the answer comes later through `window.hubDone`  |
-| `window.AGDanger`  | Android | [Danger.java](../../android/app/src/main/java/com/agolden/hub/Danger.java)                                        | `info()` / `run(action)`: synchronous, return JSON strings                                    |
+| `window.AGDanger`  | Android | [Danger.java](../../../../packages/android-shared/src/main/java/com/agolden/shared/Danger.java)                   | `info()` / `run(action)`: synchronous, return JSON strings                                    |
 | `window.agAndroid` | Android | [MainActivity.java](../../android/app/src/main/java/com/agolden/hub/MainActivity.java)                            | `theme("name\|css colour")`: the phone's bars take the page's background                      |
 
 A plain browser has none of them; the page then shows "Open this inside the aGoldenHub app."

@@ -1,7 +1,8 @@
-package com.agolden.goldennoise;
+package com.agolden.shared;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -11,21 +12,26 @@ import android.webkit.WebView;
 import org.json.JSONObject;
 
 /* Settings → Danger zone: "Reset the app" and "Uninstall" (window.AGDanger; what the page expects:
- * packages/page/src/danger.ts). The page asks for 3 presses; this file then asks once more in a pop-up it draws itself
- * (the app's colours, outside the page), so nothing on a page can do it by itself. Uninstall keeps the files you saved
- * (Documents/aGoldenApps/<App>) unless its unticked box is ticked. Only the app's own pages can ask (a web page shown
- * inside the app can't).
- * Copied unchanged (but this package line) from the released aGoldenNoise
- * (github.com/SirGoldenTaco/agoldennoise-public, android/…/Danger.java), the aGolden kit's shared Danger.java.
- * Twin: apps/app-store/android/app/src/main/java/com/agolden/hub/Danger.java (aGoldenHub), an older copy of the same
- * file: the same info()/run() answers, Android's own dialog and no "saved files" box. Keep them in step by hand.
- *   web.addJavascriptInterface(new Danger(activity, web), "AGDanger"); */
+ * packages/page/src/danger.ts). The page asks for 3 presses; this file then asks once more in a pop-up, so nothing on a
+ * page can do it by itself. Only the app's own pages can ask (a web page shown inside the app can't).
+ * Two looks, as released:
+ *   new Danger(activity, web)          the aGolden kit's: a pop-up drawn by the app (black and gold); Uninstall keeps the
+ *                                      files you saved (Documents/aGoldenApps/<App>) unless its unticked box is ticked
+ *                                      (aGoldenNoise, aGoldenTimer)
+ *   Danger.androidDialog(activity, web) Android's own dialog, no "saved files" box (aGoldenHub)
+ *   web.addJavascriptInterface(danger, "AGDanger"); */
 public final class Danger {
     private final Activity a;
     private final WebView web;
+    private final boolean ownDialog;
     private volatile String url = "";
 
-    public Danger(Activity a, WebView web) { this.a = a; this.web = web; }
+    public Danger(Activity a, WebView web) { this(a, web, true); }
+
+    /** aGoldenHub's: Android's own dialog and no "saved files" box. */
+    public static Danger androidDialog(Activity a, WebView web) { return new Danger(a, web, false); }
+
+    private Danger(Activity a, WebView web, boolean ownDialog) { this.a = a; this.web = web; this.ownDialog = ownDialog; }
 
     /** The app's own page: its files, its local address, or (for apps showing a site) the page script it adds there. */
     private boolean ownPage() {
@@ -49,6 +55,7 @@ public final class Danger {
         if (!ownPage()) return "{\"ok\":false,\"note\":\"Only the app's own Settings can do this.\"}";
         final String name = a.getApplicationInfo().loadLabel(a.getPackageManager()).toString();
         final boolean reset = "reset".equals(what);
+        if (!ownDialog) { a.runOnUiThread(() -> askAndroid(name, reset)); return "{\"ok\":true}"; }
         final long[] saved = reset ? new long[]{0, 0} : savedFiles(name);          // how many files, how many bytes
         a.runOnUiThread(() -> {
             String q = reset ? "Reset " + name + "?" : "Uninstall " + name + "?";
@@ -57,22 +64,43 @@ public final class Danger {
                 : "Android asks once more, then removes " + name + " and what it keeps (settings, sign-ins, lists). Files you saved stay on the phone, in " + HOME + folder(name) + " or the folder you picked, unless you tick the box.";
             String box = !reset && saved[0] > 0 ? "Also delete my saved files (" + saved[0] + (saved[0] == 1 ? " file, " : " files, ") + size(saved[1]) + "). Your saved files are deleted now, even if you then cancel Android's uninstall." : null;
             ask(q, d, box, reset ? "Yes, reset it" : "Yes, uninstall it", (alsoFiles) -> {
-                if (reset) {
-                    try { ((ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE)).clearApplicationUserData(); } catch (Exception ignored) { }
-                } else {
+                if (reset) clear();
+                else {
                     if (alsoFiles) deleteSaved(name);
-                    try {
-                        Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.getPackageName()));
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        a.startActivity(i);
-                    } catch (Exception e) {
-                        try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); } catch (Exception ignored) { }
-                    }
+                    uninstall();
                 }
             });
         });
         return "{\"ok\":true}";
     }
+
+    /** aGoldenHub's question: Android's own dialog, No picked first. */
+    private void askAndroid(String name, boolean reset) {
+        String q = reset ? "Reset " + name + "?" : "Uninstall " + name + "?";
+        String d = reset
+            ? "Every setting goes back to how it was on the first start, and what " + name + " keeps (sign-ins, lists, history) is deleted. Files you saved (in Documents or the folder you picked) stay.\n\n" + name + " closes; open it again to start fresh."
+            : "Android asks once more, then removes " + name + " and what it keeps. Files you saved (in Documents or the folder you picked) stay.";
+        new AlertDialog.Builder(a)
+            .setTitle(q).setMessage(d)
+            .setNegativeButton("No", null)
+            .setPositiveButton(reset ? "Yes, reset it" : "Yes, uninstall it", (dlg, w) -> { if (reset) clear(); else uninstall(); })
+            .show().getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();      // No is the one picked first (TV remote, keyboard)
+    }
+
+    private void clear() {
+        try { ((ActivityManager) a.getSystemService(Context.ACTIVITY_SERVICE)).clearApplicationUserData(); } catch (Exception ignored) { }
+    }
+
+    private void uninstall() {
+        try {
+            Intent i = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(i);
+        } catch (Exception e) {
+            try { a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); } catch (Exception ignored) { }
+        }
+    }
+
     /* ---------------------------------------------------------------- the files the app saved (Documents/aGoldenApps/<App>) */
     static final String HOME = "Documents/aGoldenApps/";
     /** The app's folder name: its plain name, the same for your own copy and any other copy. */

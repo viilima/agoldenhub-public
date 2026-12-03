@@ -6,13 +6,13 @@ The transport is the hub's ([hub host-bridge.md](../../../app-store/svelte-app/d
 
 ## Host → page objects
 
-| Name               | Host    | Set up in                                      | Shape                                                                                                                 |
-| ------------------ | ------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `window.HUBW`      | desktop | the desktop preload (`contextBridge`)          | `call(name, args) → Promise<answer>`, over IPC channel `timer`                                                        |
-| `window.trayOpt`   | desktop | the desktop preload                            | window/tray options and the danger zone: the same values as the hub's (`{ min, close, ask }`, `{ __x: 'danger', v }`) |
-| `window.HUBA`      | Android | `MainActivity.java` (`addJavascriptInterface`) | `call(name, argsJson, id)`: the answer comes later through `window.hubDone(id, ok, json)`                             |
-| `window.AGDanger`  | Android | `Danger.java`                                  | `info()` / `run(action)`, as the hub's                                                                                |
-| `window.agAndroid` | Android | `MainActivity.java`                            | `theme("name\|css colour")`: the phone's bars take the page's background                                              |
+| Name               | Host    | Set up in                                                                         | Shape                                                                                                                 |
+| ------------------ | ------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `window.HUBW`      | desktop | the desktop preload (`contextBridge`)                                             | `call(name, args) → Promise<answer>`, over IPC channel `timer`                                                        |
+| `window.trayOpt`   | desktop | the desktop preload                                                               | window/tray options and the danger zone: the same values as the hub's (`{ min, close, ask }`, `{ __x: 'danger', v }`) |
+| `window.HUBA`      | Android | `MainActivity.java` (`addJavascriptInterface`)                                    | `call(name, argsJson, id)`: the answer comes later through `window.hubDone(id, ok, json)`                             |
+| `window.AGDanger`  | Android | shared `Danger` ([android-shared](../../../../packages/android-shared/README.md)) | `info()` / `run(action)`, as the hub's                                                                                |
+| `window.agAndroid` | Android | `MainActivity.java`                                                               | `theme("name\|css colour")`: the phone's bars take the page's background                                              |
 
 ## Calls: `call(name, args)`
 

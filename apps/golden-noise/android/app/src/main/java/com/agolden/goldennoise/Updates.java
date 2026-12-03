@@ -1,32 +1,29 @@
 package com.agolden.goldennoise;
 
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageInstaller;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
+
+import com.agolden.shared.Apk;
+import com.agolden.shared.Http;
+import com.agolden.shared.Versions;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.function.Consumer;
 
 /* updateCheck / updateInstall (host-bridge.md): the newest GitHub release of aGoldenNoise and its APK.
  * Ported from the released aGoldenNoise's MainActivity (checkUpdate / installUpdate): the same release, asset name and
- * token handling. Changed: the APK goes to Android's PackageInstaller in a session, as aGoldenHub installs apps (twin:
- * apps/app-store/android/app/src/main/java/com/agolden/hub/MainActivity.java → install), instead of a cached file
- * opened through androidx's FileProvider, so this app needs no AndroidX library and no provider. */
+ * token handling. Changed: the APK goes to Android's PackageInstaller in a session, as aGoldenHub installs apps (both
+ * through packages/android-shared: Http, Apk), instead of a cached file opened through androidx's FileProvider, so this app needs no AndroidX library and no provider. */
 final class Updates {
     private static final String RELEASES = "https://api.github.com/repos/SirGoldenTaco/agoldennoise-public/releases/latest";
     private static final String APK_NAME = "aGoldenNoise.apk";
@@ -54,7 +51,7 @@ final class Updates {
             c = github(RELEASES, "application/vnd.github+json");
             int code = c.getResponseCode();
             if (code != 200) throw new Exception("http-" + code);
-            JSONObject rel = new JSONObject(Net.readAll(c.getInputStream()));
+            JSONObject rel = new JSONObject(Http.readAll(c.getInputStream()));
             String latest = rel.optString("tag_name", "").replaceFirst("^v", "");
             JSONArray assets = rel.optJSONArray("assets");
             String url = null;
@@ -63,7 +60,7 @@ final class Updates {
                 if (APK_NAME.equals(asset.optString("name"))) url = asset.optString("url");
             }
             apkUrl = url;          // kept even when it's this version: Force update reinstalls it
-            JSONObject out = new JSONObject().put("available", url != null && cmp(latest, current) > 0).put("current", current);
+            JSONObject out = new JSONObject().put("available", url != null && Versions.cmp(latest, current) > 0).put("current", current);
             if (!latest.isEmpty()) out.put("latest", latest);
             return out;
         } catch (IOException | JSONException e) {
@@ -90,39 +87,14 @@ final class Updates {
         PackageInstaller.Session session = null;
         try {
             // GitHub answers the asset request with a redirect to its file host, which must not get the token
-            c = github(url, "application/octet-stream");
+            c = Http.follow(github(url, "application/octet-stream"));
             int code = c.getResponseCode();
-            if (code >= 300 && code < 400) {
-                String loc = c.getHeaderField("Location");
-                c.disconnect();
-                c = (HttpURLConnection) new URL(loc).openConnection();
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                code = c.getResponseCode();
-            }
             if (code != 200) throw new Exception("http-" + code);
             long total = c.getContentLengthLong();
-            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            params.setAppPackageName(a.getPackageName());
-            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-            int id = pi.createSession(params);
+            int id = Apk.session(pi, a.getPackageName());
             session = pi.openSession(id);
-            try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("base.apk", 0, total > 0 ? total : -1)) {
-                byte[] buf = new byte[65536];
-                long done = 0;
-                int n, last = -1;
-                while ((n = in.read(buf)) != -1) {
-                    out.write(buf, 0, n);
-                    done += n;
-                    int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                    if (pct != last) { last = pct; js.accept("window.updateProgress&&window.updateProgress(" + pct + ")"); }
-                }
-                session.fsync(out);
-            }
-            PendingIntent sender = PendingIntent.getBroadcast(a, id, new Intent(action).setPackage(a.getPackageName()),
-                PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0));
-            session.commit(sender.getIntentSender());
-            session.close();
+            Apk.write(session, c.getInputStream(), total > 0 ? total : -1, total, pct -> js.accept("window.updateProgress&&window.updateProgress(" + pct + ")"));
+            Apk.commit(a, session, id, new Intent(action).setPackage(a.getPackageName()));
             return new JSONObject();
         } catch (IOException e) {
             if (session != null) { try { session.abandon(); } catch (Exception ignored) { } }
@@ -149,53 +121,22 @@ final class Updates {
                     }
                 } else if (st != PackageInstaller.STATUS_SUCCESS && st != PackageInstaller.STATUS_FAILURE_ABORTED) {
                     String why = String.valueOf(i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
-                    toast.accept(why.contains("signatures") || why.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")
+                    toast.accept(Apk.wrongKey(why)
                         ? "The update is signed with a different key than this copy. Uninstall aGoldenNoise, then install the new version."
                         : "The update didn't install: " + why);
                 }
             }
         };
-        IntentFilter f = new IntentFilter(action);
-        if (Build.VERSION.SDK_INT >= 33) a.registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
-        else a.registerReceiver(receiver, f);
+        Apk.listen(a, receiver, action);
     }
     void unregister() {
         if (receiver != null) { try { a.unregisterReceiver(receiver); } catch (Exception ignored) { } receiver = null; }
     }
 
     private static HttpURLConnection github(String url, String accept) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(30000);
-        c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept", accept);
+        HttpURLConnection c = Http.get(url, accept, BuildConfig.UPDATE_TOKEN);
         c.setRequestProperty("User-Agent", "aGoldenNoise-Android");
         c.setRequestProperty("X-GitHub-Api-Version", "2022-11-28");
-        if (!BuildConfig.UPDATE_TOKEN.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
         return c;
-    }
-
-    /** -1, 0, 1 as version a is older, the same, newer than b. Twin: Hub.cmp in aGoldenHub's Android app, itself the
-     *  twin of compareVersions in packages/types/src/versions.ts. */
-    static int cmp(String a, String b) {
-        String[] x = a.replaceFirst("^v", "").split("\\."), y = b.replaceFirst("^v", "").split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
-            if (p != q) return p > q ? 1 : -1;
-        }
-        return 0;
-    }
-
-    /** Parses the leading numeric portion of a version component without a regular expression. */
-    private static int num(String s) {
-        int value = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c < '0' || c > '9') break;
-            int digit = c - '0';
-            if (value > (Integer.MAX_VALUE - digit) / 10) return 0;
-            value = value * 10 + digit;
-        }
-        return value;
     }
 }

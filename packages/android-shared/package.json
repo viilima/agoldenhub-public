@@ -1,0 +1,5 @@
+{
+	"name": "@agoldenhub/android-shared",
+	"private": true,
+	"description": "The Java every aGolden Android app shares (com.agolden.shared): each app's app/build.gradle adds src/main/java to its own sources. No build of its own."
+}

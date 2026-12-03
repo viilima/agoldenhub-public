@@ -8,6 +8,7 @@
 		"deps": "gradle :app:dependencies --no-daemon --quiet"
 	},
 	"devDependencies": {
+		"@agoldenhub/android-shared": "*",
 		"@agoldenhub/app-store-svelte-app": "*"
 	}
 }

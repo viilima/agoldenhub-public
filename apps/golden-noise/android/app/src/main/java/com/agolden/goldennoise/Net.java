@@ -2,7 +2,8 @@ package com.agolden.goldennoise;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
+import com.agolden.shared.Http;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -37,22 +38,11 @@ final class Net {
             try (OutputStream o = c.getOutputStream()) { o.write(data); }
             int status = c.getResponseCode();
             InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
-            return new JSONObject().put("status", status).put("body", in == null ? "" : readAll(in));
+            return new JSONObject().put("status", status).put("body", in == null ? "" : Http.readAll(in));
         } catch (IOException e) {
             throw new Exception("network");
         } finally {
             if (c != null) c.disconnect();
-        }
-    }
-
-    /** All of a stream as UTF-8 text; closes it. */
-    static String readAll(InputStream in) throws IOException {
-        try (InputStream i = in) {
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = i.read(buf)) != -1) b.write(buf, 0, n);
-            return new String(b.toByteArray(), StandardCharsets.UTF_8);
         }
     }
 }

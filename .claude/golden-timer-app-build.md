@@ -34,7 +34,7 @@ Status: done (keep this note until the branch is merged) · Working tree: clean;
 ## Left as debt (say so in the report)
 
 - Timer form fields (AlarmsCard, NewTimerCard, RandomPanel) keep their own compact input style; `TextInput` takes strings only. Moving them = widen `TextInput` to numbers + a look change
-- Android Java copies between hub and timer (`Danger.java`, parts of `MainActivity.java`): no shared Java module exists
+- Android Java copies between hub and timer (`Danger.java`, parts of `MainActivity.java`): now shared in packages/android-shared (refactor/android-shared)
 - `copy-page.mjs` in both timer shells: alike by design
 - check-app LOOK AT: words/presets files without a shape test; `CoinFace.svelte` has 7 fixed colours (the coin's metal); `@testing-library/user-event` is a dev dependency only (tests), not inlined
 
