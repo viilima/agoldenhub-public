@@ -1,6 +1,6 @@
 # Trying the Android apps
 
-[nix/android/flake.nix](../nix/android/flake.nix) pins what the Android apps need: JDK 17, Gradle 9 (the Android Gradle plugin 9 needs 9.6 or newer), the Android SDK (platform 34, build-tools 36.0.0, platform-tools), the emulator and an x86_64 Android 14 image. [nix/android/try-app.sh](../nix/android/try-app.sh) builds an app's page and a debug APK, starts it on a device and checks that it keeps running.
+[nix/android/flake.nix](../nix/android/flake.nix) pins what the Android apps need, as two shells. `nix/android#build` is what an APK build needs: JDK 17, Gradle 9 (the Android Gradle plugin 9 needs 9.6 or newer), Node and the Android SDK (platform 34, build-tools 36.0.0, platform-tools); `npm run apk` and CI use it, and CI keeps it in a Cachix cache ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)). The default shell, `nix/android`, adds the emulator and an x86_64 Android 14 image for trying apps. [nix/android/try-app.sh](../nix/android/try-app.sh) builds an app's page and a debug APK, starts it on a device and checks that it keeps running.
 
 ```sh
 # from the repo root; the first run downloads a few GB into the Nix store

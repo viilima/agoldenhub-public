@@ -1,11 +1,12 @@
 {
-  # Everything needed to build the aGolden Android apps and try them in an emulator, pinned:
-  # JDK 17, Gradle 9, the Android SDK (platform 34, build-tools 36.0.0, platform-tools), the emulator and an
-  # x86_64 Android 14 system image. Use: `nix develop ./nix/android` from the repo root (docs/android-testing.md).
+  # The aGolden Android toolchain, pinned (docs/android-testing.md). Two shells, from the repo root:
+  # - `nix develop ./nix/android#build`: what an APK build needs and nothing else: JDK 17, Gradle 9, Node and the
+  #   Android SDK (platform 34, build-tools 36.0.0, platform-tools). nix/android/apk.mjs and CI use it; CI keeps it
+  #   in the Cachix cache (packages/desktop/docs/packaging.md#ci).
+  # - `nix develop ./nix/android` (default): the same plus the emulator and an x86_64 Android 14 system image, for
+  #   nix/android/try-app.sh.
   description = "aGolden Android toolchain and emulator";
-
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-
   outputs =
     { nixpkgs, ... }:
     let
@@ -18,33 +19,45 @@
           allowUnfree = true;
         };
       };
-      android = pkgs.androidenv.composeAndroidPackages {
-        platformVersions = [ "34" ];
-        buildToolsVersions = [ "36.0.0" ];
-        includeEmulator = true;
-        includeSystemImages = true;
-        systemImageTypes = [ "google_apis" ];
-        abiVersions = [ "x86_64" ];
-      };
-      sdk = "${android.androidsdk}/libexec/android-sdk";
+      buildTools = "36.0.0";
+      sdkWith =
+        withEmulator:
+        (pkgs.androidenv.composeAndroidPackages {
+          platformVersions = [ "34" ];
+          buildToolsVersions = [ buildTools ];
+          includeEmulator = withEmulator;
+          includeSystemImages = withEmulator;
+          systemImageTypes = [ "google_apis" ];
+          abiVersions = [ "x86_64" ];
+        }).androidsdk;
+      shellWith =
+        withEmulator:
+        let
+          androidsdk = sdkWith withEmulator;
+          sdk = "${androidsdk}/libexec/android-sdk";
+        in
+        pkgs.mkShell {
+          packages = [
+            pkgs.jdk17
+            pkgs.gradle_9
+            androidsdk
+            pkgs.nodejs_26
+          ];
+          ANDROID_HOME = sdk;
+          ANDROID_SDK_ROOT = sdk;
+          JAVA_HOME = pkgs.jdk17.home;
+          # AGP would otherwise fetch its own aapt2 build, which needs a normal Linux loader
+          GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/${buildTools}/aapt2";
+          shellHook = ''
+            export PATH="${pkgs.lib.optionalString withEmulator "${sdk}/emulator:"}${sdk}/platform-tools:${sdk}/cmdline-tools/latest/bin:$PATH"
+            echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME"
+          '';
+        };
     in
     {
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          pkgs.jdk17
-          pkgs.gradle_9
-          android.androidsdk
-          pkgs.nodejs_26
-        ];
-        ANDROID_HOME = sdk;
-        ANDROID_SDK_ROOT = sdk;
-        JAVA_HOME = pkgs.jdk17.home;
-        # AGP would otherwise fetch its own aapt2 build, which needs a normal Linux loader
-        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/36.0.0/aapt2";
-        shellHook = ''
-          export PATH="${sdk}/emulator:${sdk}/platform-tools:${sdk}/cmdline-tools/latest/bin:$PATH"
-          echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME"
-        '';
+      devShells.${system} = {
+        build = shellWith false;
+        default = shellWith true;
       };
     };
 }
