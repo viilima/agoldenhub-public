@@ -8,9 +8,9 @@ The main process in [src/](../src/), compiled to `out/`. Its layers and rules ar
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [src/base/](../src/base/)         | the app's names (`APP_NAME`, `APP_ID`, `REPO`, `ASSET`, `HTTP_ALLOWED`, `ICON`), `state` (the window, quitting), the kit's helpers and trust checks                                             |
 | [src/platform/](../src/platform/) | the kit's platform layer (one copy, own file, own folder, start at sign-in), `ownFile()` (the .exe / AppImage started at sign-in) and `portableFile()` (the downloaded file an update replaces) |
-| [src/core/](../src/core/)         | `save` (the sound file), `http` (the Claude request), `github` (headers, the CI token), `page` (where the page is, `tellPage` for progress), the kit's vault                                    |
-| [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `update` (its own updates)                                                                                                                       |
-| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's secure window, tray options, the X, a `--hidden` start)                                                                                        |
+| [src/core/](../src/core/)         | `save` (the sound file), `http` (the Claude request), `page` (where the page is, `tellPage` for progress), the kit's vault                                                                      |
+| [src/actions/](../src/actions/)   | `calls` (the call table on the `hub` channel), `update` (its own updates: the kit's `appUpdate` with this app's names)                                                                          |
+| [src/shell/](../src/shell/)       | `start` (start-up and quit), `window` (the kit's `appWindow` with this app's size: the secure window, tray options, the X, a `--hidden` start)                                                  |
 
 ## Start-up
 
@@ -53,4 +53,4 @@ The page is loaded with `loadFile()`, as the released app did: its origin is `fi
 
 ## Tests
 
-`apps/golden-noise/desktop/tests/`, mirroring `src/`, in Node without Electron: the sound file (real files in a temporary folder), the Claude request's address check, the update's answers and error codes, and the call table (Electron mocked). The kit's parts are tested in [packages/desktop-kit](../../../../packages/desktop-kit/docs/architecture.md#tests).
+`apps/golden-noise/desktop/tests/`, mirroring `src/`, in Node without Electron: the sound file (real files in a temporary folder), the Claude request's address check and the call table (Electron mocked). The kit's parts are tested in [packages/desktop-kit](../../../../packages/desktop-kit/docs/architecture.md#tests).

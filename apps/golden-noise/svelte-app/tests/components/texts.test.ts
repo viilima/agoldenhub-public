@@ -9,8 +9,7 @@ const MODULES = {
 	code: () => import('#lib/components/code/texts.js'),
 	file: () => import('#lib/components/file/texts.js'),
 	history: () => import('#lib/components/history/texts.js'),
-	speakers: () => import('#lib/components/speakers/texts.js'),
-	updates: () => import('#lib/components/updates/texts.js')
+	speakers: () => import('#lib/components/speakers/texts.js')
 } as const;
 type Name = keyof typeof MODULES;
 const NAMES = Object.keys(MODULES) as Name[];
@@ -21,8 +20,7 @@ const emptyTexts: Record<Name, unknown> = {
 	code: null,
 	file: null,
 	history: null,
-	speakers: null,
-	updates: null
+	speakers: null
 };
 
 async function textsIn(lang: string): Promise<Record<Name, unknown>> {

@@ -57,6 +57,17 @@ Each topic is documented in exactly one file, listed here; every other file link
 - [apps/golden-noise/windows/README.md](../../apps/golden-noise/windows/README.md) and [apps/golden-noise/linux-appimage/README.md](../../apps/golden-noise/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-noise-windows`, `@agoldenhub/golden-noise-linux-appimage`).
 - [apps/golden-noise/android/README.md](../../apps/golden-noise/android/README.md): the Android shell (`@agoldenhub/golden-noise-android`).
 
+## apps/golden-finder: aGoldenFinder, its page, the desktop main process and three platforms (the same layout as apps/golden-noise)
+
+- [apps/golden-finder/README.md](../../apps/golden-finder/README.md): the five workspaces side by side.
+- [apps/golden-finder/svelte-app/README.md](../../apps/golden-finder/svelte-app/README.md): the finder page (`@agoldenhub/golden-finder-svelte-app`).
+- [apps/golden-finder/svelte-app/docs/state.md](../../apps/golden-finder/svelte-app/docs/state.md): its state modules and the released app's saved keys (`agoldenfinder:opt`, `agoldenfinder:hist`).
+- [apps/golden-finder/svelte-app/docs/host-bridge.md](../../apps/golden-finder/svelte-app/docs/host-bridge.md): every call between the finder page and the desktop app.
+- [apps/golden-finder/desktop/README.md](../../apps/golden-finder/desktop/README.md): the finder's main process both desktop shells run (`@agoldenhub/golden-finder-desktop`), commands.
+- [apps/golden-finder/desktop/docs/architecture.md](../../apps/golden-finder/desktop/docs/architecture.md): its folders, start-up, every call and where it is handled (fetching, the engine windows, saving), data on disk matching the released app.
+- [apps/golden-finder/windows/README.md](../../apps/golden-finder/windows/README.md) and [apps/golden-finder/linux-appimage/README.md](../../apps/golden-finder/linux-appimage/README.md): the desktop shells (`@agoldenhub/golden-finder-windows`, `@agoldenhub/golden-finder-linux-appimage`).
+- [apps/golden-finder/android/README.md](../../apps/golden-finder/android/README.md): a placeholder Android shell (`@agoldenhub/golden-finder-android`); the app has no Android version.
+
 ## packages
 
 - [packages/desktop/README.md](../../packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.

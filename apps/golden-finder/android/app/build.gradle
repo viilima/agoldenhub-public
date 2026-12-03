@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.agolden.goldenfinder'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.agolden.goldenfinder'
+        minSdk 29
+        targetSdk 34
+        // CI's run number, as for aGoldenHub (apps/app-store/android)
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+        versionName "0.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_PATH') ?: 'release.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias System.getenv('KS_ALIAS') ?: 'goldenfinder'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig signingConfigs.release }
+    }
+    // the APK's assets are the svelte-app build itself (index.html at file:///android_asset/index.html)
+    sourceSets { main { assets.srcDirs = ['../../svelte-app/build'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

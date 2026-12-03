@@ -1,0 +1,31 @@
+{
+	"name": "@agoldenhub/golden-finder-linux-appimage",
+	"productName": "aGoldenFinder",
+	"version": "1.5.0",
+	"description": "aGoldenFinder for Linux",
+	"private": true,
+	"type": "module",
+	"main": "./out/main.js",
+	"scripts": {
+		"build": "tsc -p tsconfig.json && node scripts/copy-page.mjs",
+		"start": "electron .",
+		"dist": "electron-builder --linux --config electron-builder.config.cjs",
+		"typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.cjs.json",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@agoldenhub/golden-finder-desktop": "*"
+	},
+	"devDependencies": {
+		"@agoldenhub/golden-finder-svelte-app": "*",
+		"@agoldenhub/desktop": "*",
+		"@agoldenhub/eslint-config": "*",
+		"@agoldenhub/tsconfig": "*",
+		"@types/node": "*",
+		"electron": "*",
+		"electron-builder": "*",
+		"eslint": "*",
+		"typescript": "*"
+	},
+	"desktopName": "aGoldenFinder.desktop"
+}
