@@ -1,5 +1,5 @@
 // The whole screen, as both hosts show it: the Apps tab lists what the host's `status` says, the Settings tab opens,
-// and a theme picked there stays after a restart.
+// a theme picked there stays after a restart, and the update log's pop-up keeps the keyboard inside it.
 import { $, browser, expect } from '@wdio/globals';
 import { app, hubInfo } from '../data.js';
 import { hostCalls, openHub } from './host.js';
@@ -64,4 +64,50 @@ describe('aGoldenHub page', () => {
 			await browser.refresh();
 			await expect($('html')).toHaveAttribute('data-agtheme', name);
 		});
+
+	describe('the update log pop-up', () => {
+		const show = () => $('button=Show the update log');
+		/** where the focus is: in the open dialog, on the page behind it, or nowhere on the page (browser UI) */
+		const focusIs = () =>
+			browser.execute(() => {
+				const focused = document.activeElement;
+				if (document.querySelector('dialog[open]')?.contains(focused)) return 'dialog';
+				return focused && focused !== document.body ? 'page' : 'none';
+			});
+
+		beforeEach(async () => {
+			await groupButton('Screens', 'Settings').click();
+			await show().click();
+			await expect($('dialog[open]')).toBeDisplayed();
+		});
+
+		it('moves the focus inside when it opens', async () => {
+			expect(await focusIs()).toBe('dialog');
+		});
+
+		it('keeps Tab and Shift+Tab inside while open', async () => {
+			for (const keys of [['Tab'], ['Shift', 'Tab']])
+				for (let i = 0; i < 6; i++) {
+					await browser.keys(keys);
+					expect(await focusIs()).not.toBe('page');
+				}
+		});
+
+		it('closes on Escape and gives the focus back to its button', async () => {
+			await browser.keys('Escape');
+			await expect($('dialog')).not.toBeExisting();
+			await expect(show()).toBeFocused();
+		});
+
+		it('closes on a click outside the box', async () => {
+			// the top-left corner is backdrop: the box keeps 16px clear of every edge
+			await browser
+				.action('pointer')
+				.move({ x: 5, y: 5, origin: 'viewport' })
+				.down()
+				.up()
+				.perform();
+			await expect($('dialog')).not.toBeExisting();
+		});
+	});
 });
