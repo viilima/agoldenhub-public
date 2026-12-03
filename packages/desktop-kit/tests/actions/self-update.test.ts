@@ -50,10 +50,11 @@ vi.mock('../../src/base/index.js', async (load) => ({
 	}
 }));
 vi.mock('../../src/platform/index.js', () => ({
-	linux: { place: M.place, restartInto: M.restartInto }
+	linux: { place: M.place, restartInto: M.restartInto },
+	file: () => Promise.resolve('')
 }));
 
-const { ChecksumError, fetchChecked, replaceSelf, updateScript } =
+const { ChecksumError, confirmStarted, fetchChecked, replaceSelf, START_WAIT, updateScript } =
 	await import('../../src/actions/self-update.js');
 
 afterAll(() => {
@@ -82,13 +83,16 @@ const options = (self: string) => ({
 });
 
 describe('replaceSelf on Linux', () => {
-	test('swaps the AppImage in, drops the download, restarts it', async () => {
+	test('keeps the old AppImage as .old, swaps the new one in, drops the download, restarts it', async () => {
 		M.LNX = true;
 		const f = fetched();
-		await replaceSelf(f, options('/apps/aGoldenX.AppImage'));
-		expect(M.place).toHaveBeenCalledWith(f.tmp, '/apps/aGoldenX.AppImage');
+		const self = path.join(root, 'aGoldenX.AppImage');
+		fs.writeFileSync(self, 'old');
+		await replaceSelf(f, options(self));
+		expect(fs.readFileSync(`${self}.old`, 'utf8')).toBe('old');
+		expect(M.place).toHaveBeenCalledWith(f.tmp, self);
 		expect(f.drop).toHaveBeenCalled();
-		expect(M.restartInto).toHaveBeenCalledWith('/apps/aGoldenX.AppImage');
+		expect(M.restartInto).toHaveBeenCalledWith(self, START_WAIT);
 	});
 	test('a failed swap still drops the download, and restarts nothing', async () => {
 		M.LNX = true;
@@ -137,12 +141,25 @@ describe('replaceSelf on Windows', () => {
 
 describe('updateScript', () => {
 	const f = { tmp: 'T\\new.exe', tmpDir: 'T', drop: () => Promise.resolve() };
-	test('waits for the old copy, copies, starts the new one and removes its folder', () => {
+	test('keeps the old exe, waits for this copy, copies, starts the new one and removes its folder', () => {
 		const lines = updateScript(f, 'C:\\a\\X.exe', 'C:\\log.txt', 'hub');
+		expect(lines).toContain('copy /y "C:\\a\\X.exe" "C:\\a\\X.exe.old" >nul 2>&1 || set noold=1');
 		expect(lines).toContain('copy /y "T\\new.exe" "C:\\a\\X.exe" >nul 2>&1 && goto run');
 		expect(lines).toContain('start "" "C:\\a\\X.exe"');
 		expect(lines.at(-1)).toBe('rmdir /s /q "T"');
-		expect(lines.filter((l) => l.startsWith('>>"C:\\log.txt"'))).toHaveLength(2);
+		expect(lines.filter((l) => l.startsWith('>>"C:\\log.txt"'))).toHaveLength(3);
+	});
+	test("without the new copy's .ok in time it is ended and the old one put back and started", () => {
+		const lines = updateScript(f, 'C:\\a\\X.exe', '', 'hub');
+		const at = (l: string): number => lines.indexOf(l);
+		expect(lines).toContain('if exist "C:\\a\\X.exe.ok" goto tidy');
+		expect(lines).toContain(`if %waited% lss ${START_WAIT} goto check`);
+		const kill = at('taskkill /f /t /im "X.exe" >nul 2>&1');
+		const back = lines.lastIndexOf('copy /y "C:\\a\\X.exe.old" "C:\\a\\X.exe" >nul 2>&1');
+		expect(kill).toBeGreaterThan(at(':check'));
+		expect(back).toBeGreaterThan(kill);
+		expect(lines[back + 1]).toBe('start "" "C:\\a\\X.exe"');
+		expect(lines).toContain('del /f /q "C:\\a\\X.exe.old" "C:\\a\\X.exe.ok" >nul 2>&1');
 	});
 	test('without a log file it writes no log lines', () => {
 		expect(updateScript(f, 'X.exe', '', 'x').some((l) => l.startsWith('>>'))).toBe(false);
@@ -189,5 +206,23 @@ describe('fetchChecked', () => {
 		expect(M.opts?.expect).toEqual({ sha: RIGHT, size: 7 });
 		expect(M.opts?.allowHost?.('objects.githubusercontent.com')).toBe(true);
 		expect(M.opts?.allowHost?.('evil.example')).toBe(false);
+	});
+});
+
+describe('confirmStarted', () => {
+	const self = path.join(root, 'confirm', 'X.AppImage');
+	fs.mkdirSync(path.dirname(self), { recursive: true });
+	test('a copy an update just put in place (a .old beside it) writes its .ok', async () => {
+		fs.writeFileSync(`${self}.old`, 'old');
+		await confirmStarted(self);
+		expect(fs.existsSync(`${self}.ok`)).toBe(true);
+		fs.rmSync(`${self}.old`);
+		fs.rmSync(`${self}.ok`);
+	});
+	test('an ordinary start writes nothing, and nothing rejects', async () => {
+		await confirmStarted(self);
+		expect(fs.existsSync(`${self}.ok`)).toBe(false);
+		await expect(confirmStarted()).resolves.toBeUndefined(); // run from the source: no file of its own
+		await expect(confirmStarted(path.join(root, 'nope', 'x'))).resolves.toBeUndefined();
 	});
 });
