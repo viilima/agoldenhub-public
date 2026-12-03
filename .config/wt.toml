@@ -87,7 +87,7 @@ apk = "echo '▶ Building the Android APK (pinned toolchain when JDK 17 + SDK ar
 template-append = """
 - Subject: short imperative, prefixed with the area when clear (CI:, Desktop:, Svelte app:, Android:, Docs:)
 - Body: explain why, not only what
-- If the change alters behaviour a doc owns, update that doc in the same commit; the doc index is in CLAUDE.md
+- If the change alters behaviour a doc owns, update that doc in the same commit; the doc index is docs/claude/doc-index.md
 - Reference issues and PRs as "Closes #<n>" (or "Refs #<n>" if only partly resolved)
 """
 

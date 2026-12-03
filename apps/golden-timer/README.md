@@ -1,6 +1,6 @@
 # aGoldenTimer (apps/golden-timer)
 
-aGoldenTimer: one SvelteKit page and three platform shells that show it, scaffolded by `turbo gen app` ([CLAUDE.md](../../CLAUDE.md#starting-a-new-app)) in the same layout as [aGoldenHub](../app-store/README.md). This folder only groups them; each is its own workspace.
+aGoldenTimer: one SvelteKit page and three platform shells that show it, scaffolded by `turbo gen app` ([new-app.md](../../docs/claude/new-app.md)) in the same layout as [aGoldenHub](../app-store/README.md). This folder only groups them; each is its own workspace.
 
 | Folder                                     | Package                                   | What                                                    |
 | ------------------------------------------ | ----------------------------------------- | ------------------------------------------------------- |

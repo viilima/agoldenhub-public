@@ -118,7 +118,7 @@ Java cannot import the TypeScript packages, and each Android app keeps its own c
 A new package is right when code must be shared and no existing package's "what belongs here" rule admits it; the commonest case is page code that needs the DOM but is not a component (storage, theme state). Before creating one:
 
 - Name it for what it holds, never for the app that needed it first, and put several related helpers in one package instead of one package per helper.
-- Follow [Adding a workspace](../../../../docs/monorepo.md#adding-a-workspace): tsconfig preset, ESLint config, `tests/` with a `vitest.config.ts`, a README that states what belongs in it, a line in CLAUDE.md's index and its "Where new code goes" table, a row in monorepo.md.
+- Follow [Adding a workspace](../../../../docs/monorepo.md#adding-a-workspace): tsconfig preset, ESLint config, `tests/` with a `vitest.config.ts`, a README that states what belongs in it, a line in [docs/claude/doc-index.md](../../../../docs/claude/doc-index.md) and in [docs/claude/where-code-goes.md](../../../../docs/claude/where-code-goes.md), a row in monorepo.md.
 - Tell the user in one plain sentence what it is for. A package is a long-lived decision; it should not appear unannounced.
 
 If the alternative is a looser rule for an existing package (DOM types in `packages/types`, app data in `svelte-components`), the new package is the better choice: those rules are what keep the existing packages usable everywhere.

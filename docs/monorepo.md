@@ -1,6 +1,6 @@
 # Monorepo build pipeline
 
-npm workspaces (`apps/*`, `packages/*`) with [Turborepo](https://turborepo.com) running the tasks. The root scripts and day-to-day commands are in [CLAUDE.md](../CLAUDE.md#using-the-monorepo); this file explains what turbo does with them ([turbo.json](../turbo.json)).
+npm workspaces (`apps/*`, `packages/*`) with [Turborepo](https://turborepo.com) running the tasks. The root scripts and day-to-day commands are in [commands.md](../docs/claude/commands.md); this file explains what turbo does with them ([turbo.json](../turbo.json)).
 
 ## Workspaces and their dependencies
 
@@ -176,10 +176,10 @@ The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outsi
 
 ## Adding a workspace
 
-A new app (windows, linux-appimage and android shells) comes from `turbo gen app`: [CLAUDE.md → Starting a new app](../CLAUDE.md#starting-a-new-app). By hand:
+A new app (windows, linux-appimage and android shells) comes from `turbo gen app`: [docs/claude/new-app.md](../docs/claude/new-app.md). By hand:
 
 1. A folder under `apps/` (something that runs or ships) or `packages/` (something other workspaces import), with a `package.json` whose scripts use the task names above.
 2. `devDependencies` on `@agoldenhub/tsconfig` and `@agoldenhub/eslint-config`; a `tsconfig.json` extending a preset; an `eslint.config.js` built from the shared config. Third-party packages with `"*"` ([Dependency versions](#dependency-versions)).
 3. Tests in `tests/` with a `vitest.config.ts`.
-4. A `README.md` (and `docs/` for topics), linked from the index in [CLAUDE.md](../CLAUDE.md), and a row in the table above.
+4. A `README.md` (and `docs/` for topics), linked from the [doc index](claude/doc-index.md), and a row in the table above.
 5. If it adds a task name or needs environment variables, add them to [turbo.json](../turbo.json) and this file.
