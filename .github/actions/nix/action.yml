@@ -1,0 +1,28 @@
+name: Set up Nix and the Cachix cache
+description: >-
+  Nix, with the i686-linux platform the Android SDK's build-tools need (ncurses5), and the project's Cachix cache, so
+  the Android toolchain (nix/android#build) downloads instead of building. Only the android-toolchain job pushes to
+  it. packages/desktop/docs/packaging.md#ci
+inputs:
+  cachix-name:
+    description: Cachix cache name; pass vars.CACHIX_NAME (a composite action cannot read vars). Empty → no Cachix.
+    default: ''
+  cachix-token:
+    description: Cachix auth token, to push; pass secrets.CACHIX_AUTH_TOKEN. Empty (fork pull requests) → pull only.
+    default: ''
+  push:
+    description: push what this job builds to the cache ('true' in android-toolchain only)
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      with:
+        extra_nix_config: |
+          extra-platforms = i686-linux
+    - if: inputs.cachix-name != ''
+      uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      with:
+        name: ${{ inputs.cachix-name }}
+        authToken: ${{ inputs.cachix-token }}
+        skipPush: ${{ inputs.push != 'true' || inputs.cachix-token == '' }}
