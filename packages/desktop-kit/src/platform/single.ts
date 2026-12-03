@@ -34,6 +34,10 @@ function alive(pid: number): boolean {
 async function nameOf(pid: number): Promise<string> {
 	// the program a process id belongs to, so a reused id never kills something else
 	if (process.platform === 'linux') {
+		// the program file first: `comm` is the main thread's name, which a program may rename (Node: "node-MainThread")
+		try {
+			return path.basename(await fs.readlink(`/proc/${pid}/exe`)).toLowerCase();
+		} catch {}
 		try {
 			return (await fs.readFile(`/proc/${pid}/comm`, 'utf8')).trim().toLowerCase();
 		} catch {
