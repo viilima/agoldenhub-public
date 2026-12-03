@@ -3,7 +3,7 @@
 // directly; other folders import from here.
 
 export { ghHeaders } from './github.js';
-export { allowedUrl, headersOf, post, type PostAnswer } from './http.js';
+export { allowedUrl, post, type PostAnswer } from './http.js';
+export { askClaude, CLAUDE_KEY, claudeKey, MAX_REQUEST, type ClaudeAnswer } from './claude.js';
 export { pageFile, pageUrl, tellPage } from './page.js';
 export * as save from './save.js';
-export { vaultGet, vaultSet } from '@agoldenhub/desktop-kit/core';
