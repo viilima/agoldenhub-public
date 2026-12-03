@@ -212,14 +212,21 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 	try {
 		await opts.onGone?.();
 	} catch {}
+	let started: boolean;
 	if (action === 'reset') {
-		afterQuit(t('Resetting {1}...', name), '', await dataDirs(), file || process.execPath, '');
+		started = afterQuit(
+			t('Resetting {1}...', name),
+			'',
+			await dataDirs(),
+			file || process.execPath,
+			''
+		);
 	} else if (home) {
 		// everything in the app's folder except its Files (unless the box was ticked); the folder itself only if it ends up empty
 		const alsoFiles = r.checkboxChecked,
 			plan = homePlan(home, file, await dataDirs(), alsoFiles);
 		await cleanupNow(file, !plan.inHome);
-		afterQuitFiles(
+		started = afterQuitFiles(
 			t('Removing {1}...', name),
 			plan.files,
 			plan.dirs,
@@ -242,7 +249,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 			z.files = z.files.filter((_f, i) => left[i]);
 		}
 		await cleanupNow(file);
-		afterQuit(
+		started = afterQuit(
 			t('Removing {1}...', name),
 			LNX ? '' : file,
 			(own ? [own] : []).concat(v === 'uninstallAll' ? await dataDirs() : []),
@@ -254,6 +261,12 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 			own ? '' : softFolder(file)
 		);
 	}
+	// what deletes the rest once this copy has quit didn't start: staying open, so it can be tried again
+	if (!started)
+		return {
+			ok: false,
+			note: t("{1} couldn't start removing its files. Nothing more was deleted: try again.", name)
+		};
 	setTimeout(() => {
 		try {
 			opts.beforeExit?.();

@@ -8,7 +8,7 @@ const { root } = await vi.hoisted(async () => {
 	return { root: tempDir() };
 });
 /** what happened, in order: the hook before the exit, the exit */
-const M = vi.hoisted(() => ({ steps: [] as string[] }));
+const M = vi.hoisted(() => ({ steps: [] as string[], started: true }));
 vi.mock('electron', async () => {
 	const stub = (await import('../support/fixtures.js')).electronStub(root);
 	return {
@@ -35,8 +35,8 @@ vi.mock('../../src/platform/index.js', () => ({
 	}
 }));
 vi.mock('../../src/shell/remove.js', () => ({
-	afterQuit: () => undefined,
-	afterQuitFiles: () => undefined,
+	afterQuit: () => M.started,
+	afterQuitFiles: () => M.started,
 	cleanupNow: () => Promise.resolve(),
 	cmdPathsOk: () => true,
 	ownFolder: () => '',
@@ -49,6 +49,7 @@ afterAll(() => {
 });
 beforeEach(() => {
 	M.steps = [];
+	M.started = true;
 	vi.resetModules();
 	vi.useFakeTimers();
 });
@@ -92,6 +93,17 @@ describe('before the exit', () => {
 		expect(await ask(danger, 'reset')).toEqual({ ok: true });
 		await vi.runAllTimersAsync();
 		expect(M.steps).toEqual(['beforeExit', 'exit']);
+	});
+
+	test("when what removes the rest after the quit can't start, it says so and stays open", async () => {
+		M.started = false;
+		const danger = await wired({ beforeExit: () => M.steps.push('beforeExit') });
+		expect(await ask(danger, 'uninstall')).toEqual({
+			ok: false,
+			note: "aGoldenX couldn't start removing its files. Nothing more was deleted: try again."
+		});
+		await vi.runAllTimersAsync();
+		expect(M.steps).toEqual([]);
 	});
 
 	test('a beforeExit that throws still lets the app exit', async () => {

@@ -117,6 +117,14 @@ describe('afterQuitFiles', () => {
 		expect(M.spawnDetached.mock.calls[1]).toEqual(['notify-send', ['X is uninstalled.']]);
 		M.LNX = false;
 	});
+	test('says whether it started: false when the shell could not be', () => {
+		M.LNX = true;
+		M.spawnDetached.mockReturnValueOnce(false);
+		expect(afterQuitFiles('Removing X...', ['/h/x'], [], '', '')).toBe(false);
+		expect(M.spawnDetached).toHaveBeenCalledTimes(1);
+		expect(afterQuitFiles('Removing X...', ['/h/x'], [], '', '')).toBe(true);
+		M.LNX = false;
+	});
 	test('Windows: one visible command window, in the same order, the text without cmd characters', () => {
 		M.LNX = false;
 		afterQuitFiles('Removing X & Y...', ['C:\\h\\X.exe'], ['C:\\h\\bin'], 'C:\\h', 'Done (all).');

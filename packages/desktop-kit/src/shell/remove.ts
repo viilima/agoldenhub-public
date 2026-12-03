@@ -205,6 +205,7 @@ const plain = (s: string): string => s.replace(/[&|<>^%"()\r\n]/g, '');
 export const cmdPathsOk = (paths: string[]): boolean => LNX || paths.every((p) => !p || cmdSafe(p));
 // What only works once it has closed (its own .exe, its settings folder while in use): ONE plain, visible command
 // window ("Removing aGoldenX…") that waits a moment, deletes those, and closes. No script file, nothing hidden.
+// Returns false when that couldn't be started: the caller then doesn't quit (nothing would be removed).
 export function afterQuit(
 	title: string,
 	delFile: string,
@@ -213,15 +214,15 @@ export function afterQuit(
 	done: string,
 	z?: Unzipped | null,
 	soft?: string
-): void {
+): boolean {
 	if (LNX) {
 		const s = `while kill -0 ${process.pid} 2>/dev/null; do sleep 0.4; done; sleep 0.5; ${dirs
 			.map((d) => `rm -rf ${sh(d)}`)
 			.join('; ')}${restart ? `; nohup ${sh(restart)} >/dev/null 2>&1 &` : ''}`;
-		if (dirs.length || restart) spawnDetached('/bin/sh', ['-c', s]);
+		if ((dirs.length || restart) && !spawnDetached('/bin/sh', ['-c', s])) return false;
 		// a desktop without notify-send just shows nothing (its 'error' is caught inside)
 		if (done) spawnDetached('notify-send', [done]);
-		return;
+		return true;
 	}
 	const q = (x: string): string => `"${x}"`,
 		wait = 'timeout /t 3 /nobreak >nul';
@@ -245,7 +246,7 @@ export function afterQuit(
 	}
 	if (restart) parts.push(`start "" ${q(restart)}`);
 	if (tail) parts.push('echo.', `echo ${tail}`, 'timeout /t 4 >nul');
-	spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
+	return spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
 		windowsHide: false,
 		windowsVerbatimArguments: true
 	});
@@ -262,20 +263,23 @@ export function afterQuitFiles(
 	dirs: string[],
 	soft: string,
 	done: string
-): void {
+): boolean {
 	if (LNX) {
 		const steps = [
 			...files.map((f) => `rm -f ${sh(f)}`),
 			...dirs.map((d) => `rm -rf ${sh(d)}`),
 			...(soft ? [`rmdir ${sh(soft)} 2>/dev/null`] : [])
 		];
-		if (steps.length)
-			spawnDetached('/bin/sh', [
+		if (
+			steps.length &&
+			!spawnDetached('/bin/sh', [
 				'-c',
 				`while kill -0 ${process.pid} 2>/dev/null; do sleep 0.4; done; sleep 0.5; ${steps.join('; ')}`
-			]);
+			])
+		)
+			return false;
 		if (done) spawnDetached('notify-send', [done]);
-		return;
+		return true;
 	}
 	const q = (x: string): string => `"${x}"`,
 		wait = 'timeout /t 3 /nobreak >nul';
@@ -287,7 +291,7 @@ export function afterQuitFiles(
 	for (const d of dirs) parts.push(twice(`rmdir /s /q ${q(d)}`, d));
 	if (soft) parts.push(`rmdir ${q(soft)} 2>nul`);
 	if (tail) parts.push('echo.', `echo ${tail}`, 'timeout /t 4 >nul');
-	spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
+	return spawnDetached(process.env.ComSpec || sys32('cmd.exe'), ['/c', parts.join(' & ')], {
 		windowsHide: false,
 		windowsVerbatimArguments: true
 	});
