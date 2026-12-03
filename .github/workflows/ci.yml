@@ -17,8 +17,6 @@ defaults:
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-env:
-  GRADLE_VERSION: '8.9' # the Gradle the Android Gradle plugin needs (also release.yml and nix/android)
 jobs:
   # the release rules (.github/release.mjs pr): a version change only from release/v<version> into main, a valid
   # branch name, a new version and its CHANGELOG section. Skipped on main itself (release.yml checks it there).
@@ -72,10 +70,27 @@ jobs:
       - name: End-to-end tests
         run: npm run e2e
 
-  # a debug APK of each app (they share the toolchain), so an Android Gradle plugin or Gradle update that breaks a
-  # build fails here, not at release. release.yml builds the signed one; on main it is skipped (release.yml follows).
+  # the Android toolchain (nix/android#build: JDK, Gradle, SDK, Node), built once and kept in the Cachix cache, apart
+  # from any app build: the android jobs below only download it. Rebuilds only when nix/android changes (flake.lock).
+  android-toolchain:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/nix
+        with:
+          cachix-name: ${{ vars.CACHIX_NAME }}
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          push: true
+      - name: Build the toolchain shell
+        run: nix build "path:$PWD/nix/android#devShells.x86_64-linux.build" --no-link --print-out-paths
+
+  # a debug APK of each app in that toolchain (they share it), so an Android Gradle plugin or Gradle update that
+  # breaks a build fails here, not at release. release.yml builds the signed one; on main it is skipped.
   android:
     if: github.event_name != 'push'
+    needs: android-toolchain
     name: android (${{ matrix.app }})
     strategy:
       fail-fast: false
@@ -88,17 +103,16 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           turbo-team: ${{ vars.TURBO_TEAM }}
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: ./.github/actions/nix
         with:
-          distribution: temurin
-          java-version: '17'
+          cachix-name: ${{ vars.CACHIX_NAME }}
+      # cache only: Gradle's downloads (the Android Gradle plugin and its dependencies) in ~/.gradle
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-        with:
-          gradle-version: ${{ env.GRADLE_VERSION }}
       # the page first (the APK's assets), then a debug APK without a signing key (nix/android/apk.mjs)
       - name: Debug APK
         env:
           APP: ${{ matrix.app }}
+          AGOLDEN_APK_TOOLCHAIN: nix
         run: |
           npx turbo run build --filter="@agoldenhub/$APP-svelte-app" --output-logs=errors-only
           node nix/android/apk.mjs "apps/$APP/android"
@@ -107,7 +121,7 @@ jobs:
   ok:
     name: CI ok
     if: always()
-    needs: [rules, check, e2e, android]
+    needs: [rules, check, e2e, android-toolchain, android]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

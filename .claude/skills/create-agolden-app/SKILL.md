@@ -13,7 +13,7 @@ Three ideas carry most of the weight. Keep them in mind in every phase:
 2. **Data apart from logic.** Words, presets, limits, lists and saved-data shapes are plain values in their own files. Logic is pure functions that are handed that data. State holds what changes. Components only show. This is what makes the app testable and the data editable without reading code.
 3. **Always resumable.** Another agent, with none of your context, must be able to pick this up from one short file. Keep that file true at every step.
 
-Read [CLAUDE.md](../../../CLAUDE.md) first if it is not already in your context: its conventions (doc rule, barrels, layers, untrusted values, "hosts decide, the page shows") apply to everything below and are not repeated here.
+Read [CLAUDE.md](../../../CLAUDE.md) first if it is not already in your context: its rules and [docs/claude/conventions.md](../../../docs/claude/conventions.md) (barrels, layers, untrusted values, "hosts decide, the page shows") apply to everything below and are not repeated here.
 
 ## Lines you don't cross
 
@@ -155,13 +155,13 @@ Review everything this branch added or changed with the repository's own review 
 git diff --name-only <base>...HEAD -- '*.ts' '*.svelte' '*.cjs' '*.mjs'
 ```
 
-Read [.claude/skills/typescript-code-review/SKILL.md](../typescript-code-review/SKILL.md) and apply it to those files. If the progress file records no answer about helpers yet, ask now (Phase 2's wording). If the user agreed to helpers, give the review to a fresh agent that has not seen your reasoning (hand it the file list and that skill, not your opinion of the code); otherwise do it yourself, file by file. Where that skill and this repository disagree, the repository wins: its conventions are in CLAUDE.md, its presets are already stricter than the skill's list, the skill's React and Express sections don't apply, and its `references/` files don't exist here.
+Read [.claude/skills/typescript-code-review/SKILL.md](../typescript-code-review/SKILL.md) and apply it to those files. If the progress file records no answer about helpers yet, ask now (Phase 2's wording). If the user agreed to helpers, give the review to a fresh agent that has not seen your reasoning (hand it the file list and that skill, not your opinion of the code); otherwise do it yourself, file by file. Where that skill and this repository disagree, the repository wins: its conventions are in CLAUDE.md and docs/claude/conventions.md, its presets are already stricter than the skill's list, the skill's React and Express sections don't apply, and its `references/` files don't exist here.
 
 Fix every 🔴 and 🟡 finding. Fix 🔵 findings that are cheap; list the rest. Then run Phase 8 again, because fixes break things. Two rounds at most: if a third would be needed, stop and report what remains.
 
 ## Phase 10: docs
 
-The doc rule in CLAUDE.md is part of the work: each workspace's README says what it is and how to run it, the app's topics get files in its `docs/` (state, host bridge), CLAUDE.md's doc index and package-name list gain the new workspaces, `docs/monorepo.md`'s table gains their rows, and every package you extended has its doc updated (`components.md` for a new prop). Use the `update-docs` skill, then `node .claude/skills/update-docs/scripts/check-links.mjs`. The hub's `catalog.json` describes released apps; leave it alone unless asked.
+The doc rule in CLAUDE.md is part of the work: each workspace's README says what it is and how to run it, the app's topics get files in its `docs/` (state, host bridge), the doc index ([docs/claude/doc-index.md](../../../docs/claude/doc-index.md)) and package-name list ([docs/claude/commands.md](../../../docs/claude/commands.md#package-names)) gain the new workspaces, `docs/monorepo.md`'s table gains their rows, and every package you extended has its doc updated (`components.md` for a new prop). Use the `update-docs` skill, then `node .claude/skills/update-docs/scripts/check-links.mjs`. The hub's `catalog.json` describes released apps; leave it alone unless asked.
 
 ## Phase 11: hand over
 

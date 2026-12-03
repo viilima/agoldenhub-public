@@ -1,6 +1,6 @@
 # aGoldenHub (apps/app-store)
 
-aGoldenHub: its page and the three platforms that show it. This folder only groups them; each is its own workspace, found by the `apps/*/*` workspace glob. New apps get the same layout from [`turbo gen app`](../../CLAUDE.md#starting-a-new-app).
+aGoldenHub: its page and the three platforms that show it. This folder only groups them; each is its own workspace, found by the `apps/*/*` workspace glob. New apps get the same layout from [`turbo gen app`](../../docs/claude/new-app.md).
 
 | Folder                                     | Package                                | What                                                                                       |
 | ------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------ |

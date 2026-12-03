@@ -26,7 +26,7 @@ The code still checks `process.platform` where Windows and Linux differ ([archit
 | `npm run test -w @agoldenhub/desktop`              | Vitest in Node (no Electron); tests live in `tests/`                                                                                                                                                                                                                                                                                  |
 | `npx agoldenhub-start <app>` (repo root)           | builds and runs `apps/<app>`'s desktop shell for this system (`<app>-windows` on Windows, `<app>-linux-appimage` elsewhere) through turbo's `start` task. A bin of this package ([scripts/start.mjs](scripts/start.mjs), which also exports `desktopWorkspace(app, platform)`); the root `npm start` is `agoldenhub-start app-store`. |
 
-Running and packaging: `npm start`, `npm run dist`, `npm run dist:linux` at the root ([CLAUDE.md](../../CLAUDE.md#using-the-monorepo)).
+Running and packaging: `npm start`, `npm run dist`, `npm run dist:linux` at the root ([commands.md](../../docs/claude/commands.md)).
 
 Generated, git-ignored: `out/`, `page/`.
 
