@@ -1,6 +1,6 @@
 # Wiring the scaffold
 
-`npx turbo gen app --args <name> <Title>` ([generator](../../../../turbo/generators/config.ts), [how to use it](../../../../CLAUDE.md#starting-a-new-app)) creates `apps/<name>/{svelte-app,windows,linux-appimage,android}`. What it creates is a starting point, well short of [apps/app-store](../../../../apps/app-store/README.md): a page that shows the product name, two Electron shells that open a window, a WebView. This file lists what is missing and where each fix belongs.
+`npx turbo gen app --args <name> <Title>` ([generator](../../../../turbo/generators/config.ts), [how to use it](../../../../docs/claude/new-app.md)) creates `apps/<name>/{svelte-app,windows,linux-appimage,android}`. What it creates is a starting point, well short of [apps/app-store](../../../../apps/app-store/README.md): a page that shows the product name, two Electron shells that open a window, a WebView. This file lists what is missing and where each fix belongs.
 
 ## Contents
 
@@ -49,7 +49,7 @@ Three files outside the app know about each page by name. They cannot come from 
 
 - **[turbo.json](../../../../turbo.json)**: add `"@agoldenhub/<name>-svelte-app#sync"` to `dependsOn` of both `//#vitest:run` and `//#vitest:watch`. The root `npm run test` runs every workspace's tests in one Vitest process; the page's `tsconfig.json` extends a file that only `svelte-kit sync` generates, so without this the run leans on leftovers from an earlier build and can fail on a fresh clone.
 - **[tsconfig.json](../../../../tsconfig.json)** (root): add `apps/<name>/svelte-app/vite.config.mjs` to `include`, next to the hub's, so the root typecheck covers it.
-- **Docs**: a line per new README in CLAUDE.md's doc index and its package-name list, a row per workspace in [docs/monorepo.md](../../../../docs/monorepo.md#workspaces-and-their-dependencies). Any new environment variable a build reads must be declared in `turbo.json` or lint fails ([monorepo.md](../../../../docs/monorepo.md#environment-variables)).
+- **Docs**: a line per new README in [docs/claude/doc-index.md](../../../../docs/claude/doc-index.md) and the package names in [docs/claude/commands.md](../../../../docs/claude/commands.md#package-names), a row per workspace in [docs/monorepo.md](../../../../docs/monorepo.md#workspaces-and-their-dependencies). Any new environment variable a build reads must be declared in `turbo.json` or lint fails ([monorepo.md](../../../../docs/monorepo.md#environment-variables)).
 
 The root [vitest.config.mjs](../../../../vitest.config.mjs) finds `apps/*/*/vitest.config.ts` by itself; nothing to add there.
 

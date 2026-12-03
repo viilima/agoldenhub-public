@@ -1,6 +1,6 @@
 // `turbo gen app`: scaffolds a new app as apps/<name>/{svelte-app,android,linux-appimage,windows}, the same four
 // folders apps/app-store has: a SvelteKit page, and three minimal shells (a window / WebView) that show its build.
-// Templates: templates/app/. How to use it: CLAUDE.md#starting-a-new-app.
+// Templates: templates/app/. How to use it: docs/claude/new-app.md.
 import { execFileSync, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
