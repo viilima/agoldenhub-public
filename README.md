@@ -157,7 +157,7 @@ That's the complete list of addresses in the code. There's no account, no ads, n
   npm run dist:linux
   ```
 
-  Android (Node.js 22, JDK 17, Android SDK, Gradle 8.9):
+  Android (Node.js 22, JDK 17, Android SDK, Gradle 9.6 or newer):
 
   ```
   npm install
