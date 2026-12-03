@@ -126,10 +126,31 @@ export const place = async (tmp: string, target: string): Promise<void> => {
 	await fs.chmod(t, 0o755);
 	await fs.rename(t, target);
 };
-/** An app updating itself: the new file is swapped in, and started again 2 seconds after this copy has quit. */
-export const restartInto = async (self: string): Promise<void> => {
+/**
+ * The shell lines restartInto runs ($0: the AppImage, $1: seconds to wait): start it 2 s after this copy has quit, then
+ * wait for its .ok; when it never comes (it crashed, hung or quit) and a .old is there, end it, put the .old back and
+ * start that. Without a .old it just starts it.
+ */
+export const RESTART_SCRIPT = [
+	'sleep 2',
+	'rm -f "$0.ok"',
+	'nohup "$0" >/dev/null 2>&1 & p=$!',
+	'[ -e "$0.old" ] || exit 0',
+	'i=0',
+	'while [ "$i" -lt "$1" ]; do',
+	'  if [ -e "$0.ok" ]; then rm -f "$0.old" "$0.ok"; exit 0; fi',
+	'  kill -0 "$p" 2>/dev/null || break',
+	'  sleep 1; i=$((i+1))',
+	'done',
+	'[ -e "$0.ok" ] && { rm -f "$0.old" "$0.ok"; exit 0; }',
+	'kill "$p" 2>/dev/null; sleep 1',
+	'mv -f "$0.old" "$0" && { nohup "$0" >/dev/null 2>&1 & }'
+].join('\n');
+/** An app updating itself: the new file is swapped in, and started again 2 seconds after this copy has quit; its .old
+ * is put back if it doesn't confirm it started within `wait` seconds (RESTART_SCRIPT). */
+export const restartInto = async (self: string, wait = 60): Promise<void> => {
 	const env = await childEnv();
-	spawnDetached('/bin/sh', ['-c', 'sleep 2; nohup "$0" >/dev/null 2>&1 &', self], { env });
+	spawnDetached('/bin/sh', ['-c', RESTART_SCRIPT, self, String(wait)], { env });
 };
 
 /* ---- app-menu entries */

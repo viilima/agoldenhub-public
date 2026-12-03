@@ -19,19 +19,19 @@ Other keys, shared by every aGolden app (@agoldenhub/page): `agolden-theme`, `ag
 
 ## Modules
 
-| Module                                                                                  | Export          | Holds                                                                                            |
-| --------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------ |
-| [state/sound.svelte.ts](../src/lib/state/sound.svelte.ts)                               | `sound`         | the sound's settings and locks; `set` (exact), `toggleLock`                                      |
-| [state/prefs.svelte.ts](../src/lib/state/prefs.svelte.ts)                               | `prefs`         | length, file type, preview volume                                                                |
-| [state/speakers.svelte.ts](../src/lib/state/speakers.svelte.ts)                         | `speakers`      | the list, the ones in use and their `limits` (derived), holds, model, Keep the bass safe         |
-| [state/host.svelte.ts](../src/lib/state/host.svelte.ts)                                 | `hostInfo`      | the host's `info` answer: version, platform, whether it can show a file                          |
-| [state/ui.svelte.ts](../src/lib/state/ui.svelte.ts)                                     | `tabs`, `toast` | the tab on screen, the toast                                                                     |
-| [state/index.ts](../src/lib/state/index.ts)                                             | `heardParams()` | what is heard and written: the sound, with the bass cut below 40 Hz when Keep the bass safe asks |
-| [components/history/history.svelte.ts](../src/lib/components/history/history.svelte.ts) | `history`       | the list and the view (feature-local)                                                            |
-| [components/file/making.svelte.ts](../src/lib/components/file/making.svelte.ts)         | `making`        | busy, progress, phase, finishing, the outcome (feature-local)                                    |
-| [components/listen/listen.svelte.ts](../src/lib/components/listen/listen.svelte.ts)     | `listen`        | playing, and the one `Preview`                                                                   |
-| [components/speakers/lookup.svelte.ts](../src/lib/components/speakers/lookup.svelte.ts) | `lookup`        | the name field, the lookup's message, the speakers being edited                                  |
-| [components/updates/updates.svelte.ts](../src/lib/components/updates/updates.svelte.ts) | `updateLine`    | the update line's message and the newer version found                                            |
+| Module                                                                                  | Export                      | Holds                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [state/sound.svelte.ts](../src/lib/state/sound.svelte.ts)                               | `sound`                     | the sound's settings and locks; `set` (exact), `toggleLock`                                                                               |
+| [state/prefs.svelte.ts](../src/lib/state/prefs.svelte.ts)                               | `prefs`                     | length, file type, preview volume                                                                                                         |
+| [state/speakers.svelte.ts](../src/lib/state/speakers.svelte.ts)                         | `speakers`                  | the list, the ones in use and their `limits` (derived), holds, model, Keep the bass safe                                                  |
+| [state/host.svelte.ts](../src/lib/state/host.svelte.ts)                                 | `hostInfo`                  | the host's `info` answer: version, platform, whether it can show a file                                                                   |
+| [state/ui.svelte.ts](../src/lib/state/ui.svelte.ts)                                     | `tabs`, `toast`             | the tab on screen, the toast                                                                                                              |
+| [state/index.ts](../src/lib/state/index.ts)                                             | `heardParams()`             | what is heard and written: the sound, with the bass cut below 40 Hz when Keep the bass safe asks                                          |
+| [components/history/history.svelte.ts](../src/lib/components/history/history.svelte.ts) | `history`                   | the list and the view (feature-local)                                                                                                     |
+| [components/file/making.svelte.ts](../src/lib/components/file/making.svelte.ts)         | `making`                    | busy, progress, phase, finishing, the outcome (feature-local)                                                                             |
+| [components/listen/listen.svelte.ts](../src/lib/components/listen/listen.svelte.ts)     | `listen`                    | playing, and the one `Preview`                                                                                                            |
+| [components/speakers/lookup.svelte.ts](../src/lib/components/speakers/lookup.svelte.ts) | `lookup`                    | the name field, the lookup's message, the speakers being edited                                                                           |
+| [components/updates/updates.svelte.ts](../src/lib/components/updates/updates.svelte.ts) | `updateLine`, `checkButton` | the update line's message, the newer version found and how the last check ended (`outcome`); the name bar's button (a `CheckButtonState`) |
 
 ## Who changes what
 

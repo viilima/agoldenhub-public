@@ -2,6 +2,7 @@
 // and runs when the app's main.ts (apps/app-store/windows, apps/app-store/linux-appimage) calls start(). Importing any other file does nothing by itself.
 import path from 'node:path';
 import { app, dialog, Notification } from 'electron';
+import { confirmStarted } from '@agoldenhub/desktop-kit/actions';
 import {
 	asString,
 	errorMessage,
@@ -97,6 +98,8 @@ async function onReady(): Promise<void> {
 	}
 	createWindow();
 	createTray();
+	// an update just put this copy in place: it started, so the old one isn't put back
+	void confirmStarted();
 	const check = (): void => {
 		backgroundCheck().catch((e: unknown) => {
 			ulog(`background check: ${errorMessage(e)}`);

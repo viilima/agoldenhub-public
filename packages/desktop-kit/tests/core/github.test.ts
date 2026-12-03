@@ -4,7 +4,8 @@ import {
 	failMessage,
 	isAsset,
 	latestRelease,
-	releaseFile
+	releaseFile,
+	retryAfterMs
 } from '../../src/core/github.js';
 
 describe('asRelease', () => {
@@ -92,5 +93,21 @@ describe('latestRelease', () => {
 		vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
 		expect(await latestRelease('o/r', 'a', {})).toEqual({ status: 404, file: null });
 		vi.unstubAllGlobals();
+	});
+});
+
+describe('retryAfterMs', () => {
+	const after = (v?: string): Response =>
+		new Response('', { status: 429, ...(v ? { headers: { 'retry-after': v } } : {}) });
+	test('seconds or an HTTP date, in ms; nothing or nonsense: null', () => {
+		expect(retryAfterMs(after('3'))).toBe(3000);
+		const now = Date.parse('2026-01-01T00:00:00Z');
+		expect(retryAfterMs(after('Thu, 01 Jan 2026 00:00:30 GMT'), now)).toBe(30000);
+		expect(retryAfterMs(after())).toBeNull();
+		expect(retryAfterMs(after('soon'))).toBeNull();
+	});
+	test("GitHub's other limit (a wait, requests still left) is said as a wait, not as no releases", () => {
+		const r = new Response('', { status: 403, headers: { 'retry-after': '90' } });
+		expect(failMessage(r)).toBe('GitHub asked to wait a moment: try again in 2 min.');
 	});
 });

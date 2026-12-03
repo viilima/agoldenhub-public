@@ -10,6 +10,8 @@
 		busyText?: string;
 		/** how far (px) the finger must pull */
 		threshold?: number;
+		/** a CSS selector: a touch that starts inside a matching element (a slider, a text field) never pulls */
+		ignore?: string;
 	}
 
 	let {
@@ -17,7 +19,8 @@
 		pullText = 'Pull to refresh',
 		releaseText = 'Release to refresh',
 		busyText = 'Refreshing…',
-		threshold = 80
+		threshold = 80,
+		ignore = ''
 	}: Props = $props();
 
 	let offset = $state<number | null>(null); // how far the pill is pulled down, in px; null: never pulled
@@ -32,7 +35,12 @@
 
 	function ontouchstart(event: TouchEvent) {
 		const touch = event.touches.item(0);
-		startY = !busy && scrollY <= 0 && event.touches.length === 1 && touch ? touch.clientY : null;
+		const ignored =
+			ignore !== '' && event.target instanceof Element && event.target.closest(ignore) !== null;
+		startY =
+			!busy && !ignored && scrollY <= 0 && event.touches.length === 1 && touch
+				? touch.clientY
+				: null;
 		pulled = 0;
 	}
 

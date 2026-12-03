@@ -8,4 +8,5 @@ export { clean, file } from './self.js';
 export { parseRegQuery, runEntryExe } from './registry.js';
 export { homeBase, homeDir, homeName, setupHome } from './home.js';
 export { claim } from './single.js';
+export { box, type BoxAnswer, type BoxFrom, type BoxOptions, type Theme } from './popup.js';
 export { HIDDEN_ARGS, startAtSignIn, startsAtSignIn } from './startup.js';
