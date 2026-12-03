@@ -120,15 +120,14 @@ export function claim(app: App, name: string): boolean {
 		} catch {}
 		if (r.response === 1) {
 			const pid = other?.pid;
-			// the name is only asked for when the pid file has one to compare with
-			const its = pid && pid !== process.pid && other.exe && alive(pid) ? await nameOf(pid) : '';
+			// only a process still running the program the pid file names is ended: an old file without one, or an id
+			// another program has since been given, is never killed
+			const exe = other?.exe ?? '';
+			const its = pid && pid !== process.pid && exe && alive(pid) ? await nameOf(pid) : '';
 			if (
 				pid &&
-				pid !== process.pid &&
-				alive(pid) &&
-				(!other.exe ||
-					its === other.exe ||
-					(process.platform === 'linux' && other.exe.slice(0, 15) === its))
+				its &&
+				(its === exe || (process.platform === 'linux' && exe.slice(0, 15) === its))
 			) {
 				let killed = true;
 				if (process.platform === 'linux') {
