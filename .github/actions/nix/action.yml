@@ -1,8 +1,8 @@
 name: Set up Nix and the Cachix cache
 description: >-
   Nix, with the i686-linux platform the Android SDK's build-tools need (ncurses5), and the project's Cachix cache, so
-  the Android toolchain (flake.nix's .#android shell) downloads instead of building. Only the android-toolchain job pushes to
-  it. packages/desktop/docs/packaging.md#ci
+  the Android toolchain (flake.nix's .#android shell) and the pages' node_modules download instead of building. Only
+  CI's android-toolchain and nix-pages jobs push to it. packages/desktop/docs/packaging.md#ci
 inputs:
   cachix-name:
     description: Cachix cache name; pass vars.CACHIX_NAME (a composite action cannot read vars). Empty → no Cachix.
@@ -11,7 +11,7 @@ inputs:
     description: Cachix auth token, to push; pass secrets.CACHIX_AUTH_TOKEN. Empty (fork pull requests) → pull only.
     default: ''
   push:
-    description: push what this job builds to the cache ('true' in android-toolchain only)
+    description: push what this job builds to the cache ('true' in android-toolchain and nix-pages only)
     default: 'false'
 runs:
   using: composite

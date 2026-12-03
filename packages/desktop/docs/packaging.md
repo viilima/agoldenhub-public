@@ -111,6 +111,7 @@ Three workflows, all using [.github/actions/setup](../../../.github/actions/setu
 - **e2e**: `npm run e2e`, the built page in the runner's Chrome and Firefox.
 - **android-toolchain** (not on `main`): builds the pinned Android toolchain, `.#android` in the root `flake.nix` ([android-testing.md](../../../docs/android-testing.md)), and pushes it to the Cachix cache. Nothing app-specific runs here, so it only rebuilds when `flake.lock` or the shell's definition changes; otherwise every path is already in the cache and it takes seconds.
 - **android (app-store / golden-timer / golden-noise)** (not on `main`, after android-toolchain): each app's page, then a debug APK through `nix/android/apk.mjs` with `AGOLDEN_APK_TOOLCHAIN=nix`, so Gradle runs inside that toolchain (downloaded from the cache, never built here) and not in whatever the runner ships. `setup-gradle` only caches Gradle's own downloads (the Android Gradle plugin). The apps share the toolchain, so an Android Gradle plugin or Gradle update that breaks any of them fails on its pull request, not at release.
+- **nix-pages** (not on `main`): each app's page built by Nix (`nix build .#<app>-page`, [nix.md](../../../docs/nix.md)), pushed to the Cachix cache, so the Nix build of the pages keeps working while the migration moves the release builds onto it.
 - **CI ok**: fails when any of them failed or was cancelled. It is the one check the `main` ruleset requires.
 
 [.github/workflows/release.yml](../../../.github/workflows/release.yml) (**Release**) runs on every push to `main` and by hand:
