@@ -1,10 +1,13 @@
 import { APPS } from './catalog.js';
+import { ulog } from './log.js';
 import { bucket, save } from './settings.js';
 import { LNX, run, sys32 } from '../base/index.js';
 import fs from 'node:fs/promises';
 import { aghelper as AH, linux } from '../platform/index.js';
 const helperStart = (): void => {
-	void AH.start(); // never rejects; ask() waits for it when it needs the answer
+	void AH.start((line) => {
+		ulog(`helper: ${line}`);
+	}); // never rejects; ask() waits for it when it needs the answer
 };
 const helperAsk = (cmd: string, ms?: number): Promise<string | null> => AH.ask(cmd, ms);
 let procsAt = 0,

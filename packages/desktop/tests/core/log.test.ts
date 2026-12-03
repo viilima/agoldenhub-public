@@ -59,3 +59,23 @@ test('clearLog deletes the log after the lines asked for before it', async () =>
 	ulog('after');
 	expect(await readLog(5)).toMatch(/ after\n$/);
 });
+test('a line that cannot be written goes to stderr, and the next written one says how many were lost', async () => {
+	const err = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+	fs.rmSync(path.dirname(ulogFile()), { recursive: true, force: true });
+	fs.writeFileSync(path.dirname(ulogFile()), 'a file where the folder goes');
+	ulog('lost one');
+	await logged();
+	expect(String(err.mock.calls[0]?.[0])).toMatch(/^update log: .*lost one\n$/);
+	err.mockRestore();
+	fs.rmSync(path.dirname(ulogFile()));
+	fs.mkdirSync(path.dirname(ulogFile()), { recursive: true });
+	ulog('back');
+	expect(await readLog(5)).toMatch(/\(1 earlier line couldn't be written\)\n.*back/);
+});
+test('a log that is there but cannot be cleared says so', async () => {
+	fs.rmSync(ulogFile(), { force: true });
+	fs.mkdirSync(ulogFile()); // a folder: unlink refuses it
+	await expect(clearLog()).rejects.toThrow();
+	expect(await readLog(5)).toMatch(/^The log couldn't be read: /);
+	fs.rmSync(ulogFile(), { recursive: true });
+});

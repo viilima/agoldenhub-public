@@ -15,6 +15,7 @@ const { root } = await vi.hoisted(async () => {
 class FakeHelper extends EventEmitter {
 	stdin = new PassThrough();
 	stdout = new PassThrough();
+	stderr = new PassThrough();
 	asked: string[] = [];
 	killed = false;
 	constructor(answer: (q: string) => string | null) {
@@ -199,5 +200,22 @@ describe('when the helper fails', () => {
 		});
 		expect(await H.ask('a')).toBeNull();
 		expect(M.spawned).toHaveLength(1);
+	});
+});
+
+describe('what goes to the log', () => {
+	test('a helper that stops by itself is logged with the end of its stderr', async () => {
+		const lines: string[] = [];
+		await H.start((l) => lines.push(l));
+		await soon(() => {
+			expect(H.ready()).toBe(true);
+		});
+		const helper = M.spawned[0]?.helper;
+		helper?.stderr.write('Unhandled exception:\n  System.IO.IOException');
+		await new Promise((r) => setTimeout(r, 5));
+		helper?.emit('exit', 3, null);
+		expect(lines).toEqual([
+			'aghelper.exe stopped (exit 3): Unhandled exception: System.IO.IOException'
+		]);
 	});
 });
