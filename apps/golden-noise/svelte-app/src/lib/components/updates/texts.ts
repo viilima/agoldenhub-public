@@ -3,7 +3,14 @@ import { isFrench } from '@agoldenhub/page';
 
 /** what an update can fail with that has its own words (the host's codes, and the page's own) */
 export type UpdateErrorCode =
-	'no-token' | 'network' | 'permission' | 'not-portable' | 'no-asset' | 'write';
+	| 'no-token'
+	| 'network'
+	| 'permission'
+	| 'not-portable'
+	| 'no-asset'
+	| 'checksum'
+	| 'bad-answer'
+	| 'write';
 
 const en = {
 	checkOnOpen: 'Check for updates when the app opens',
@@ -22,6 +29,8 @@ const en = {
 		permission: 'Allow installs from aGoldenNoise, then try again.',
 		'not-portable': 'Updates only work from the downloaded .exe.',
 		'no-asset': "The new version isn't ready yet. Try again in a minute.",
+		checksum: "The download didn't match the file GitHub lists, so it wasn't used. Try again.",
+		'bad-answer': "GitHub's answer couldn't be read. Try again later.",
 		write: "Couldn't save the update (disk full or file locked)."
 	} satisfies Record<UpdateErrorCode, string>,
 	failed: (code: string) => `Couldn't check for updates (${code}).`
@@ -44,6 +53,9 @@ const fr: typeof en = {
 		permission: 'Autorisez les installations depuis aGoldenNoise, puis réessayez.',
 		'not-portable': "Les mises à jour ne fonctionnent qu'avec le .exe téléchargé.",
 		'no-asset': "La nouvelle version n'est pas encore prête. Réessayez dans une minute.",
+		checksum:
+			"Le téléchargement ne correspond pas au fichier listé par GitHub, il n'a pas été utilisé. Réessayez.",
+		'bad-answer': 'La réponse de GitHub est illisible. Réessayez plus tard.',
 		write: "Impossible d'enregistrer la mise à jour (disque plein ou fichier verrouillé)."
 	},
 	failed: (code: string) => `Impossible de rechercher les mises à jour (${code}).`

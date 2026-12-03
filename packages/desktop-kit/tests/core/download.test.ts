@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -8,7 +9,8 @@ const { root } = await vi.hoisted(async () => {
 	const { tempDir } = await import('../support/fixtures.js');
 	return { root: tempDir() };
 });
-const { download, redirectTarget } = await import('../../src/core/download.js');
+const { ChecksumError, download, isGitHubHost, redirectTarget } =
+	await import('../../src/core/download.js');
 
 const BODY = Buffer.alloc(200_000, 7);
 let base = '';
@@ -22,6 +24,10 @@ const server = http.createServer((req, res) => {
 		// a tenth of the file, then nothing more
 		res.writeHead(200, { 'content-length': '1000' });
 		res.write(Buffer.alloc(100));
+	} else if (req.url === '/short') {
+		// announces 1000 bytes, sends 100 and ends the connection
+		res.writeHead(200, { 'content-length': '1000' });
+		res.write(Buffer.alloc(100), () => res.destroy());
 	} else if (req.url === '/to-http') {
 		res.writeHead(302, { location: 'http://example.invalid/x' });
 		res.end();
@@ -117,6 +123,94 @@ describe('download: headers and redirects', () => {
 		vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 200 })));
 		await expect(download('https://x/f', path.join(root, 'empty.bin'))).rejects.toThrow(
 			'The download failed (no data).'
+		);
+	});
+});
+
+describe('download: the file it must be', () => {
+	const SHA = crypto.createHash('sha256').update(BODY).digest('hex');
+	test('the right size and SHA-256 (any case): kept', async () => {
+		const dest = path.join(root, 'right.bin');
+		await download(`${base}/file`, dest, { expect: { size: BODY.length, sha: SHA.toUpperCase() } });
+		expect(fs.readFileSync(dest).equals(BODY)).toBe(true);
+	});
+	test('another SHA-256: a ChecksumError, and no file left', async () => {
+		const dest = path.join(root, 'wrong.bin');
+		await expect(
+			download(`${base}/file`, dest, { expect: { sha: 'ab'.repeat(32) } })
+		).rejects.toBeInstanceOf(ChecksumError);
+		expect(fs.existsSync(dest)).toBe(false);
+	});
+	test('another size announced: refused before anything is written', async () => {
+		const dest = path.join(root, 'size.bin');
+		await expect(
+			download(`${base}/file`, dest, { expect: { size: BODY.length + 1 } })
+		).rejects.toBeInstanceOf(ChecksumError);
+		expect(fs.existsSync(dest)).toBe(false);
+	});
+	test('fewer bytes than announced: refused, no file left', async () => {
+		const dest = path.join(root, 'short.bin');
+		await expect(download(`${base}/short`, dest)).rejects.toThrow(
+			/stopped early|terminated|aborted/
+		);
+		expect(fs.existsSync(dest)).toBe(false);
+	});
+});
+
+describe('download: hosts', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+	test('isGitHubHost: GitHub and its file hosts only', () => {
+		for (const h of ['github.com', 'api.github.com', 'objects.githubusercontent.com'])
+			expect(isGitHubHost(h)).toBe(true);
+		for (const h of [
+			'github.com.evil.example',
+			'evilgithub.com',
+			'githubusercontent.com.x',
+			'x.example'
+		])
+			expect(isGitHubHost(h)).toBe(false);
+	});
+	test('a first URL on another host is refused without asking it', async () => {
+		const fetchStub = vi.fn();
+		vi.stubGlobal('fetch', fetchStub);
+		await expect(
+			download('https://evil.example/f', path.join(root, 'h1.bin'), { allowHost: isGitHubHost })
+		).rejects.toThrow(/not an allowed host/);
+		expect(fetchStub).not.toHaveBeenCalled();
+	});
+	test('a redirect chain is checked at every hop', async () => {
+		const fetchStub = vi
+			.fn<(url: string, init: RequestInit) => Promise<Response>>()
+			.mockResolvedValueOnce(
+				new Response(null, {
+					status: 302,
+					headers: { location: 'https://objects.githubusercontent.com/a' }
+				})
+			)
+			.mockResolvedValueOnce(
+				new Response(null, { status: 302, headers: { location: 'https://evil.example/b' } })
+			);
+		vi.stubGlobal('fetch', fetchStub);
+		await expect(
+			download('https://api.github.com/x', path.join(root, 'h2.bin'), { allowHost: isGitHubHost })
+		).rejects.toThrow(/bad redirect/);
+		expect(fetchStub).toHaveBeenCalledTimes(2);
+	});
+	test('endless redirects end', async () => {
+		vi.stubGlobal('fetch', () =>
+			Promise.resolve(
+				new Response(null, { status: 302, headers: { location: 'https://api.github.com/again' } })
+			)
+		);
+		await expect(download('https://api.github.com/x', path.join(root, 'h3.bin'))).rejects.toThrow(
+			/too many redirects/
+		);
+	});
+	test('a non-web URL is refused', async () => {
+		await expect(download('file:///etc/passwd', path.join(root, 'h4.bin'))).rejects.toThrow(
+			/not a web address/
 		);
 	});
 });

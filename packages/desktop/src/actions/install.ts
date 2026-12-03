@@ -21,7 +21,6 @@ import {
 	LNX,
 	OSN,
 	run,
-	sha256File,
 	sleep,
 	spawnDetached,
 	state,
@@ -80,8 +79,8 @@ async function installLogged(key: string, all: boolean): Promise<InstallResult> 
 }
 
 /**
- * Downloads the release file and checks it against the SHA-256 GitHub lists for it. A zip, and aGoldenHub's own file
- * (it replaces the running program), are never used without one; any other file without one is logged as unchecked.
+ * Downloads the release file and keeps it only when it is exactly the file GitHub lists for it: its SHA-256 and size,
+ * from GitHub's hosts. A file GitHub gave no SHA-256 for is never installed (it may be run right after).
  */
 async function fetchVerified(a: HereApp, L: Latest, zipped: boolean): Promise<Fetched> {
 	const key = a.key;
@@ -89,7 +88,7 @@ async function fetchVerified(a: HereApp, L: Latest, zipped: boolean): Promise<Fe
 		throw new Error(
 			`Couldn't find the ${OSN} file in the newest release. Click Check for updates and try again.`
 		);
-	if ((zipped || key === 'hub') && !L.sha)
+	if (!L.sha || !/^[0-9a-f]{64}$/.test(L.sha))
 		throw new Error(
 			"GitHub didn't give this file's SHA-256, so it isn't installed. Click Check for updates and try again."
 		);
@@ -103,17 +102,13 @@ async function fetchVerified(a: HereApp, L: Latest, zipped: boolean): Promise<Fe
 		(tmpDir ? fs.rm(tmpDir, { recursive: true, force: true }) : fs.unlink(tmp)).catch(() => {});
 	try {
 		await fs.mkdir(path.dirname(tmp), { recursive: true });
-		await download(key, L.url, tmp);
+		// it must be exactly the file GitHub lists for that release (size and SHA-256 checked on the way in), or it isn't used
+		await download(key, L.url, tmp, { sha: L.sha, ...(L.size ? { size: L.size } : {}) });
 		try {
-			ulog(`${key}: downloaded ${path.basename(tmp)} (${(await fs.stat(tmp)).size} bytes)`);
+			ulog(
+				`${key}: downloaded ${path.basename(tmp)} (${(await fs.stat(tmp)).size} bytes, SHA-256 checked)`
+			);
 		} catch {}
-		// it must be exactly the file GitHub lists for that release, or it isn't used
-		if (L.sha) {
-			if ((await sha256File(tmp)) !== L.sha)
-				throw new Error(
-					"The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again."
-				);
-		} else ulog(`${key}: GitHub gave no SHA-256 for this file: installed unchecked`);
 	} catch (e) {
 		await drop();
 		throw e;

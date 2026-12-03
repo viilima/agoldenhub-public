@@ -35,7 +35,7 @@ In a plain browser (`npm run dev`) there is no host: every call fails with "Open
 
 On the desktop every call is answered by [@agoldenhub/golden-noise-desktop](../../desktop/README.md); which file handles each one, and the checks it makes: [its architecture → Calls](../../desktop/docs/architecture.md#calls). `trayOpt` is the kit's ([desktop-kit shell/tray.ts](../../../../packages/desktop-kit/src/shell/tray.ts)).
 
-Error codes the page explains: `full`, `toobig` (FAT32's 4 GB), `write`, `open`, `picker`, `network`, `permission`, `not-portable`, `no-asset`, `no-token`.
+Error codes the page explains: `full`, `toobig` (FAT32's 4 GB), `write`, `open`, `picker`, `network`, `bad-answer` (GitHub's answer isn't a release), `checksum` (the download isn't the file GitHub lists), `permission`, `not-portable`, `no-asset`, `no-token`.
 
 Why the bytes go through the host: a page can't write a file of several GB where the user chooses, and the file is a short block written many times (`saveFlush` with `times`), so the page hands over a few minutes of sound once and the host repeats it. Why `httpPost`: the page opens from disk and can't always reach the Claude API itself; the host sends the request, and only to `api.anthropic.com`.
 
