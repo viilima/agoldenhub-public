@@ -78,9 +78,9 @@ for (const part of PARTS) {
 }
 check(exists(app, 'README.md'), must, `${app}/README.md is missing`);
 check(
-	read('CLAUDE.md').includes(`${page}/README.md`),
+	read('docs/claude/doc-index.md').includes(`${page}/README.md`),
 	must,
-	`CLAUDE.md's doc index has no line for ${page}/README.md`
+	`docs/claude/doc-index.md has no line for ${page}/README.md`
 );
 check(
 	read('docs/monorepo.md').includes(pagePackage),
