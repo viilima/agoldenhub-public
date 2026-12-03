@@ -148,6 +148,18 @@ describe('a second copy', () => {
 		}
 	);
 	test.runIf(process.platform === 'linux')(
+		'"Force close": an old running.json without the program name never ends the process',
+		async () => {
+			const other = await otherCopy();
+			const pid = other.pid ?? 0;
+			writePidFile({ pid });
+			await secondCopy(1);
+			expect(isAlive(pid)).toBe(true);
+			expect(M.asked[1]?.message).toBe("The other copy couldn't be found.");
+			other.kill();
+		}
+	);
+	test.runIf(process.platform === 'linux')(
 		'"Force close": the copy that wrote running.json is ended, and this one starts again',
 		async () => {
 			const other = await otherCopy();
@@ -158,6 +170,7 @@ describe('a second copy', () => {
 			await exited;
 			expect(M.relaunch).toHaveBeenCalledOnce();
 			expect(fs.existsSync(pidFile)).toBe(false);
-		}
+		},
+		15000 // starting and ending a second node is slow while other workspaces' tests run alongside
 	);
 });

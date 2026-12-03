@@ -14,6 +14,7 @@ export {
 	isAsset,
 	latestRelease,
 	releaseFile,
+	retryAfterMs,
 	type GhAsset,
 	type GhRelease,
 	type ReleaseFile
