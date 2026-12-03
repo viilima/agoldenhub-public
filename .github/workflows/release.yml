@@ -67,7 +67,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           turbo-team: ${{ vars.TURBO_TEAM }}
-      # the pinned toolchain (nix/android#build), downloaded from the Cachix cache CI filled
+      # the pinned toolchain (flake.nix's .#android shell), downloaded from the Cachix cache CI filled
       - uses: ./.github/actions/nix
         with:
           cachix-name: ${{ vars.CACHIX_NAME }}
@@ -82,7 +82,7 @@ jobs:
             echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
             echo "KS_ALIAS=${KS_ALIAS_SECRET:-agoldenpublic}" >> "$GITHUB_ENV"
           else
-            nix develop "path:$PWD/nix/android#build" -c keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass oneoffkey -keypass oneoffkey \
+            nix develop .#android -c keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass oneoffkey -keypass oneoffkey \
               -alias oneoff -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=aGoldenHub"
             echo "KS_PASS=oneoffkey" >> "$GITHUB_ENV"
             echo "KS_ALIAS=oneoff" >> "$GITHUB_ENV"

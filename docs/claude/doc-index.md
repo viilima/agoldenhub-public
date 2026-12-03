@@ -9,6 +9,7 @@ Each topic is documented in exactly one file, listed here; every other file link
 - [.github/RELEASE-NOTES.md](../../.github/RELEASE-NOTES.md): the text at the top of the next GitHub release.
 - [docs/monorepo.md](../monorepo.md): workspace dependencies, dependency versions (declared once, in the root `package.json`), install-script approvals (`allowScripts`, `.npmrc`), turbo tasks, Vitest projects, test coverage, benchmarks, the GitHub Actions test reporter, the README badges (tests, coverage, benchmarks, CodeQL), test parallelism, caching, env vars, the pre-commit hook, adding a workspace.
 - [docs/claude/](.): agent guides: [commands](commands.md), [turbo](turbo.md), [where code goes](where-code-goes.md), [conventions](conventions.md), [new app](new-app.md), [worktrees](worktrees.md).
+- [docs/nix.md](../nix.md): the root `flake.nix`, its outputs, the Nix migration plan and its branch (`migration/nix`), when to reach for dream2nix.
 - [.github/SECURITY.md](../../.github/SECURITY.md): how to report a vulnerability.
 - [docs/README.md](../README.md): the gallery of every aGolden app's screenshots (linked from each app's own repo, plus `docs/screenshots/`).
 
@@ -35,7 +36,7 @@ Each topic is documented in exactly one file, listed here; every other file link
 - [apps/app-store/android/README.md](../../apps/app-store/android/README.md): what it is, build requirements, env vars, source files.
 - [apps/app-store/android/docs/architecture.md](../../apps/app-store/android/docs/architecture.md): loading the page from assets, the Java bridges, reading `catalog.json`, `status`, stored preferences.
 - [apps/app-store/android/docs/updates.md](../../apps/app-store/android/docs/updates.md): APK installs, root installs, background checks, auto-update, permissions.
-- [docs/android-testing.md](../android-testing.md): the pinned Android toolchain (`nix/android`), `npm run apk` inside it, trying an app in an emulator.
+- [docs/android-testing.md](../android-testing.md): the pinned Android toolchain (`.#android` in `flake.nix`), `npm run apk` inside it, trying an app in an emulator.
 
 ## apps/golden-timer: aGoldenTimer, its page and three platforms (the same layout as apps/app-store)
 
