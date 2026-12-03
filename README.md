@@ -25,6 +25,8 @@ Free and open source. The downloads are built from the code in this repository b
 
 <sub>The screenshots are the app's own interface made from this code (the small _Web_ / _Android_ label next to its name is the preview mode they were taken in). The apps, versions and paths shown are made up (`C:\Users\You\…`).</sub>
 
+Screenshots of every other aGolden app: [docs/README.md](docs/README.md).
+
 ## First start
 
 The first time you open it (and once after an update), a short **Start setup** goes through every setting, one screen at a time. Nothing changes unless you change it; **Skip the start setup** leaves everything as it is, and Settings → Start setup → **Run the start setup again** shows it again. **Ask before quitting** (Settings, off) makes the X and Quit ask first.
@@ -128,7 +130,7 @@ That's the complete list of addresses in the code. There's no account, no ads, n
 ## Checking it yourself
 
 - **The code:** everything the app runs is in this repo (a Turborepo monorepo: `apps/app-store/svelte-app/` for the screen, built with SvelteKit and shared by all three; `packages/desktop/` for the Windows and Linux app's code, `apps/app-store/windows/` and `apps/app-store/linux-appimage/` to package it; `apps/app-store/android/` for Android).
-- **Built by GitHub:** every release is made by GitHub Actions from this code ([`.github/workflows/build.yml`](.github/workflows/build.yml)), on GitHub's own machines; nothing is uploaded by hand. Each release names the commit and links to the exact build.
+- **Built by GitHub:** every release is made by GitHub Actions from this code ([`.github/workflows/release.yml`](.github/workflows/release.yml)), on GitHub's own machines; nothing is uploaded by hand. Each release names the commit and links to the exact build.
 - **Signed attestations:** GitHub signs a record of which build made each file. With the [GitHub CLI](https://cli.github.com):
   ```
   gh attestation verify aGoldenHub.exe -R viilima/agoldenhub-public

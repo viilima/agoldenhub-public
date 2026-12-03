@@ -36,7 +36,7 @@ updates:
     commit-message:
       prefix: Dependencies
 
-  # Android Gradle Plugin (apps/app-store/android/build.gradle); Gradle itself is pinned in build.yml and nix/android
+  # Android Gradle Plugin (apps/app-store/android/build.gradle); Gradle itself is pinned in ci.yml, release.yml (GRADLE_VERSION) and nix/android
   - package-ecosystem: gradle
     directory: /apps/app-store/android
     schedule:
