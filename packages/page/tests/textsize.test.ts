@@ -1,7 +1,13 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const load = async () => (await import('../src/textsize.svelte.js')).textSize;
 const zoomOnPage = (): string => document.documentElement.style.getPropertyValue('--text-zoom');
+
+// the first import compiles the module and Svelte (seconds on a busy CI runner, past the first test's timeout):
+// done once here, with real timers; each test then gets a fresh instance from the compiled code
+beforeAll(async () => {
+	await load();
+}, 60_000);
 
 beforeEach(() => {
 	localStorage.clear();

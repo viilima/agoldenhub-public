@@ -1,0 +1,38 @@
+name: Set up Node, turbo's remote cache and node_modules
+description: >-
+  Node 26, Vercel's Turborepo remote cache (OIDC) and the installed node_modules. node_modules is cached by OS and
+  package-lock.json hash, so an unchanged lock skips `npm clean-install`. packages/desktop/docs/packaging.md#ci
+inputs:
+  turbo-team:
+    description: Vercel team of turbo's remote cache; pass vars.TURBO_TEAM (a composite action cannot read vars)
+    required: true
+  modules-cache:
+    description: restore/save node_modules (off on Windows, where workspace links are junctions)
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '26'
+    # turbo's remote cache on Vercel, signed in by OIDC (sets TURBO_TOKEN, TURBO_TEAM): docs/monorepo.md#caching
+    # skipped on fork pull requests (no OIDC token there): turbo then runs uncached
+    - name: Turborepo remote cache
+      if: github.event.pull_request.head.repo.fork != true
+      uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
+      with:
+        team: ${{ inputs.turbo-team }}
+    - name: node_modules cache
+      id: modules
+      if: inputs.modules-cache == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          node_modules
+          apps/*/*/node_modules
+          packages/*/node_modules
+        key: modules-${{ runner.os }}-node26-${{ hashFiles('package-lock.json') }}
+    - name: Install
+      if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm clean-install --no-audit --no-fund
