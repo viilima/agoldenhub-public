@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds an aGolden Android app's APK: `node nix/android/apk.mjs [android folder]` (its package.json's `apk` script).
-// - The toolchain: JDK 17, Gradle 8 and the Android SDK. When they are already here (ANDROID_HOME and a Java 17), Gradle
+// - The toolchain: JDK 17, Gradle 9 and the Android SDK. When they are already here (ANDROID_HOME and a Java 17), Gradle
 //   runs as is; otherwise it runs inside the pinned toolchain, `nix develop ./nix/android` (docs/android-testing.md).
 // - Signing: with the release key (KS_PATH or <app>/release.jks, and KS_PASS) a release APK; without it a debug APK,
 //   signed with the SDK's debug key, and a warning: it installs on a test phone, but not over a copy from GitHub.

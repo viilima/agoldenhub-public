@@ -1,6 +1,6 @@
 {
   # Everything needed to build the aGolden Android apps and try them in an emulator, pinned:
-  # JDK 17, Gradle 8, the Android SDK (platform 34, build-tools 34.0.0, platform-tools), the emulator and an
+  # JDK 17, Gradle 9, the Android SDK (platform 34, build-tools 36.0.0, platform-tools), the emulator and an
   # x86_64 Android 14 system image. Use: `nix develop ./nix/android` from the repo root (docs/android-testing.md).
   description = "aGolden Android toolchain and emulator";
 
@@ -20,7 +20,7 @@
       };
       android = pkgs.androidenv.composeAndroidPackages {
         platformVersions = [ "34" ];
-        buildToolsVersions = [ "34.0.0" ];
+        buildToolsVersions = [ "36.0.0" ];
         includeEmulator = true;
         includeSystemImages = true;
         systemImageTypes = [ "google_apis" ];
@@ -32,7 +32,7 @@
       devShells.${system}.default = pkgs.mkShell {
         packages = [
           pkgs.jdk17
-          pkgs.gradle_8
+          pkgs.gradle_9
           android.androidsdk
           pkgs.nodejs_26
         ];
@@ -40,7 +40,7 @@
         ANDROID_SDK_ROOT = sdk;
         JAVA_HOME = pkgs.jdk17.home;
         # AGP would otherwise fetch its own aapt2 build, which needs a normal Linux loader
-        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/34.0.0/aapt2";
+        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/36.0.0/aapt2";
         shellHook = ''
           export PATH="${sdk}/emulator:${sdk}/platform-tools:${sdk}/cmdline-tools/latest/bin:$PATH"
           echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME"

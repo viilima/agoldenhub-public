@@ -36,13 +36,18 @@ updates:
     commit-message:
       prefix: Dependencies
 
-  # Android Gradle Plugin (apps/app-store/android/build.gradle); Gradle itself is pinned in ci.yml, release.yml (GRADLE_VERSION) and nix/android
+  # Android Gradle Plugin (apps/*/android/build.gradle, one version for all: they share the toolchain, so one
+  # pull request bumps them together; also set it in turbo/generators/templates/app/android/build.gradle).
+  # Gradle itself is pinned in ci.yml, release.yml (GRADLE_VERSION) and nix/android
   - package-ecosystem: gradle
-    directory: /apps/app-store/android
+    directories: ['/apps/*/android']
     schedule:
       interval: monthly
     cooldown:
       default-days: 7
+    groups:
+      android-gradle-plugin:
+        patterns: ['com.android.application']
     commit-message:
       prefix: Android
 

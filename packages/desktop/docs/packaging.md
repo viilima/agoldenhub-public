@@ -109,7 +109,7 @@ Three workflows, all using [.github/actions/setup](../../../.github/actions/setu
 - **rules** (not on `main`): `node --test '.github/tests/*.test.mjs'`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
 - **check**: `npm run check-format` first (seconds), `tsc -p tsconfig.json` for the root scripts, then `turbo run lint typecheck test` as one turbo run, so the three share their `^build` tasks and run in parallel, each restored from the remote cache when unchanged.
 - **e2e**: `npm run e2e`, the built page in the runner's Chrome and Firefox.
-- **android (app-store / golden-timer / golden-noise)** (not on `main`): each app's page, then a debug APK through `nix/android/apk.mjs`, with Java 17 and Gradle `GRADLE_VERSION` (8.9, as in `nix/android`). The apps share this toolchain, so an Android Gradle plugin or Gradle update that breaks any of them (the plugin 9 needs Gradle 9.6 and build-tools 36) fails on its pull request, not at release.
+- **android (app-store / golden-timer / golden-noise)** (not on `main`): each app's page, then a debug APK through `nix/android/apk.mjs`, with Java 17 and Gradle `GRADLE_VERSION` (9.9.2, as in `nix/android`; the Android Gradle plugin 9 needs Gradle 9.6 or newer and build-tools 36). The apps share this toolchain, so an Android Gradle plugin or Gradle update that breaks any of them fails on its pull request, not at release.
 - **CI ok**: fails when any of them failed or was cancelled. It is the one check the `main` ruleset requires.
 
 [.github/workflows/release.yml](../../../.github/workflows/release.yml) (**Release**) runs on every push to `main` and by hand:

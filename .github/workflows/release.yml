@@ -20,7 +20,7 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 env:
-  GRADLE_VERSION: '8.9' # the Gradle the Android Gradle plugin needs (also ci.yml and nix/android)
+  GRADLE_VERSION: '9.9.2' # the Gradle the Android Gradle plugin needs (also ci.yml and nix/android)
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
