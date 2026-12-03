@@ -5,6 +5,7 @@ import fsSync, { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFile, spawn, type ExecFileOptions, type SpawnOptions } from 'node:child_process';
+import { recover, recoverSync } from './atomic.js';
 
 export {
 	asBoolean,
@@ -26,6 +27,7 @@ export {
 	isWebUrl
 } from './security.js';
 export type { CallArgs, CallTable } from './security.js';
+export { recover, recoverSync, writeFileAtomic, writeFileAtomicSync } from './atomic.js';
 
 /**
  * The page's bridge (window.HUBW over 'hub', window.trayOpt over 'tray-opt'): the preload every app's window loads,
@@ -49,13 +51,20 @@ export const LNX = process.platform === 'linux';
 export const fill = (text: string, ...values: string[]): string =>
 	text.replace(/\{(\d)\}/g, (_m, n: string) => values[Number(n) - 1] ?? '');
 
-/** a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON) */
-export const readJson = async (file: string): Promise<unknown> =>
-	JSON.parse(await fs.readFile(file, 'utf8'));
+/**
+ * a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON). A
+ * file a crash left moved aside by writeFileAtomic is put back first (recover()).
+ */
+export const readJson = async (file: string): Promise<unknown> => {
+	await recover(file);
+	return JSON.parse(await fs.readFile(file, 'utf8'));
+};
 
 /** the same, for the few places that must finish before they return (see where it is used) */
-export const readJsonSync = (file: string): unknown =>
-	JSON.parse(fsSync.readFileSync(file, 'utf8'));
+export const readJsonSync = (file: string): unknown => {
+	recoverSync(file);
+	return JSON.parse(fsSync.readFileSync(file, 'utf8'));
+};
 
 /** is there a file (not a folder) at this path? false for '', null and anything that can't be read */
 export const isFile = async (p: string | null | undefined): Promise<boolean> => {
@@ -84,39 +93,6 @@ export const exists = async (p: string): Promise<boolean> => {
 		return false;
 	}
 };
-
-/**
- * Writes a file whole or not at all: beside it first, then renamed over it, so a kill in the middle can't leave half a
- * file. Makes its folder when it's missing.
- */
-export async function writeFileAtomic(file: string, data: string): Promise<void> {
-	await fs.mkdir(path.dirname(file), { recursive: true });
-	const tmp = `${file}.tmp`;
-	await fs.writeFile(tmp, data);
-	try {
-		await fs.rename(tmp, file);
-	} catch {
-		// Windows can refuse the rename while something (an antivirus scan) holds the file: write it directly then
-		await fs.writeFile(file, data);
-		await fs.rm(tmp, { force: true });
-	}
-}
-
-/**
- * writeFileAtomic for the moments nothing async can finish (a window closing, Windows shutting down). Its own temporary
- * name, so it never shares one with an async write still on its way.
- */
-export function writeFileAtomicSync(file: string, data: string): void {
-	fsSync.mkdirSync(path.dirname(file), { recursive: true });
-	const tmp = `${file}.sync.tmp`;
-	fsSync.writeFileSync(tmp, data);
-	try {
-		fsSync.renameSync(tmp, file);
-	} catch {
-		fsSync.writeFileSync(file, data);
-		fsSync.rmSync(tmp, { force: true });
-	}
-}
 
 /**
  * fn over every item, at most `limit` at a time, the answers in the items' order. For many small file reads at once
