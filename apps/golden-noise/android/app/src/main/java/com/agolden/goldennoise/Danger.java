@@ -33,8 +33,24 @@ public final class Danger {
         a.runOnUiThread(() -> { try { String u = web.getUrl(); url = u == null ? "" : u; } catch (Exception ignored) { } got.countDown(); });
         try { if (!got.await(2, java.util.concurrent.TimeUnit.SECONDS)) return false; } catch (InterruptedException e) { return false; }
         String u = url;
-        return u.isEmpty() || u.startsWith("file:///android_asset/") || u.startsWith("https://appassets.androidplatform.net/")
-            || u.startsWith("http://127.0.0.1") || u.startsWith("http://localhost") || OWN_SITE != null && u.matches(OWN_SITE);
+        return isOwnUrl(u);
+    }
+    /** The app's own address, compared part by part (a prefix would let "http://localhost.example" through): its asset
+     *  files, the asset loader's host, this phone's own local server (development), or OWN_SITE. No address (nothing
+     *  loaded yet) isn't a page of its own. */
+    static boolean isOwnUrl(String u) {
+        if (u == null || u.isEmpty()) return false;
+        if (OWN_SITE != null && u.matches(OWN_SITE)) return true;
+        java.net.URI p;
+        try { p = new java.net.URI(u).normalize(); } catch (Exception e) { return false; }
+        String scheme = p.getScheme() == null ? "" : p.getScheme().toLowerCase(java.util.Locale.ROOT);
+        String host = p.getHost() == null ? "" : p.getHost().toLowerCase(java.util.Locale.ROOT);
+        String path = p.getPath() == null ? "" : p.getPath();
+        if (path.contains("..")) return false;
+        if ("file".equals(scheme)) return host.isEmpty() && path.startsWith("/android_asset/");
+        if ("https".equals(scheme)) return "appassets.androidplatform.net".equals(host) && p.getPort() == -1;
+        if ("http".equals(scheme)) return "127.0.0.1".equals(host) || "localhost".equals(host);
+        return false;
     }
     /** Apps that show a site (with their own settings drawn on top of it) set the address it may come from. */
     public static volatile String OWN_SITE = null;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { allowedUrl, headersOf, post } from '../../src/core/http.js';
+import { allowedUrl, post } from '../../src/core/http.js';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -22,13 +22,6 @@ describe('allowedUrl', () => {
 		''
 	])('%s is refused', (u) => {
 		expect(allowedUrl(u)).toBe(false);
-	});
-});
-
-describe('headersOf', () => {
-	test('only string values', () => {
-		expect(headersOf({ a: '1', b: 2, c: null })).toEqual({ a: '1' });
-		expect(headersOf('x')).toEqual({});
 	});
 });
 

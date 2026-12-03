@@ -27,9 +27,8 @@ In a plain browser (`npm run dev`) there is no host: every call fails with "Open
 | `saveEnd`       | `{}`                                                                                 | `{ path }`                                                          |    ✓    |    ✓    |
 | `saveCancel`    | `{}`                                                                                 | `{}` (the half-written file is deleted)                             |    ✓    |    ✓    |
 | `saveShow`      | `{}`                                                                                 | `{}`: shows the last file in its folder                             |    ✓    |    —    |
-| `httpPost`      | `{ url, headers, body }`: only `https://api.anthropic.com/`                          | `{ status, body }`                                                  |    ✓    |    ✓    |
-| `vaultGet`      | `{ key }`                                                                            | `{ value }` (`''` when none)                                        |    ✓    |    ✓    |
-| `vaultSet`      | `{ key, value }`: `''` removes it                                                    | `{ safe }`: false when it is kept only while the app runs           |    ✓    |    ✓    |
+| `claudeKey`     | `{ key }` keeps it (`''` removes it); `{}` only asks                                 | `{ has, safe? }`: never the key itself                              |    ✓    |    ✓    |
+| `claude`        | `{ request }`: one Messages API request; the host adds the key                       | `{ status, answer }`; `no-key`, `too-long`, `network`               |    ✓    |    ✓    |
 | `updateCheck`   | `{}`                                                                                 | `{ available, latest?, current }`                                   |    ✓    |    ✓    |
 | `updateInstall` | `{}`                                                                                 | `{}`; progress through `updateProgress`                             |    ✓    |    ✓    |
 
@@ -37,7 +36,7 @@ On the desktop every call is answered by [@agoldenhub/golden-noise-desktop](../.
 
 Error codes the page explains: `full`, `toobig` (FAT32's 4 GB), `write`, `open`, `picker`, `network`, `bad-answer` (GitHub's answer isn't a release), `checksum` (the download isn't the file GitHub lists), `permission`, `not-portable`, `no-asset`, `no-token`.
 
-Why the bytes go through the host: a page can't write a file of several GB where the user chooses, and the file is a short block written many times (`saveFlush` with `times`), so the page hands over a few minutes of sound once and the host repeats it. Why `httpPost`: the page opens from disk and can't always reach the Claude API itself; the host sends the request, and only to `api.anthropic.com`.
+Why the bytes go through the host: a page can't write a file of several GB where the user chooses, and the file is a short block written many times (`saveFlush` with `times`), so the page hands over a few minutes of sound once and the host repeats it. Why `claude`: the page opens from disk and can't always reach the Claude API itself, and the key stays with the host (the page never sees it); the host sends the request, and only to `api.anthropic.com`.
 
 ## Page → host functions (set by the page, called by the host)
 
