@@ -4,8 +4,7 @@ aGoldenHub for Windows: packages the code in [@agoldenhub/desktop](../../../pack
 
 What only the Windows app has:
 
-- [electron-builder.config.cjs](electron-builder.config.cjs): the shared base plus the portable x64 target, `icon.ico`, `afterPack`, and the helper as an extra resource
-- [ag-afterpack.cjs](ag-afterpack.cjs): writes `resources/app-files.json`, the list the Danger zone's Uninstall deletes from
+- [electron-builder.config.cjs](electron-builder.config.cjs): the shared base plus the portable x64 target, `icon.ico`, the shared `afterPack` ([packaging.md](../../../packages/desktop/docs/packaging.md)), and the helper as an extra resource
 - [helper/](helper/): the native helper program's source and build script (`native/aghelper.exe`); its protocol is in [architecture.md](../../../packages/desktop/docs/architecture.md#windows-helper)
 
 ## Commands

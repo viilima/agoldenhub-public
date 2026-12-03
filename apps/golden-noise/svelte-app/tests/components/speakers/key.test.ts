@@ -12,16 +12,20 @@ const saved = (): Record<string, unknown> => {
 	const value: unknown = JSON.parse(localStorage.getItem('agn.s') ?? '{}');
 	return isRecord(value) ? value : {};
 };
-/** the desktop app, with the vault holding `kept` */
-const desktop = (kept: string) => {
-	const host = vi.fn<DesktopHost['call']>((name) =>
-		Promise.resolve(name === 'vaultGet' ? { value: kept } : { safe: true })
+/** the desktop app, which has a key kept (`has`) or not; it never answers with the key itself */
+const desktop = (has: boolean) => {
+	const host = vi.fn<DesktopHost['call']>((name, args) =>
+		Promise.resolve(
+			name === 'claudeKey'
+				? { has: isRecord(args) && typeof args.key === 'string' ? !!args.key : has }
+				: {}
+		)
 	);
 	window.HUBW = { call: host };
 	return host;
 };
-const vaultSets = (host: ReturnType<typeof desktop>) =>
-	host.mock.calls.filter(([name]) => name === 'vaultSet');
+const keySaves = (host: ReturnType<typeof desktop>) =>
+	host.mock.calls.filter(([name, args]) => name === 'claudeKey' && isRecord(args) && 'key' in args);
 
 beforeEach(() => {
 	localStorage.clear();
@@ -34,98 +38,83 @@ afterEach(() => {
 
 test('without a host, the key is read from spkKey in agn.s', async () => {
 	localStorage.setItem('agn.s', JSON.stringify({ spkKey: ' sk-plain ' }));
-	const { keyStore } = await load();
-	expect(await keyStore.load()).toBe('sk-plain');
+	const { plainStore } = await load();
+	expect(plainStore.load()).toBe('sk-plain');
 });
 
 test('without a host, a saved key goes into agn.s as spkKey', async () => {
-	const { keyStore, flush } = await load();
-	await keyStore.save('sk-new');
+	const { plainStore, flush } = await load();
+	await plainStore.save('sk-new');
 	flush();
 	expect(saved().spkKey).toBe('sk-new');
 });
 
 test('without a host, saving no key takes spkKey out of agn.s', async () => {
 	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain', vol: 20 }));
-	const { keyStore, flush } = await load();
-	await keyStore.save('');
+	const { plainStore, flush } = await load();
+	await plainStore.save('');
 	flush();
 	expect(saved()).toEqual({ vol: 20 });
 });
 
-test('with a host, the key comes from the vault, under the released app’s name', async () => {
-	const host = desktop('sk-vault');
-	const { keyStore } = await load();
-	expect(await keyStore.load()).toBe('sk-vault');
-	expect(host).toHaveBeenCalledWith('vaultGet', { key: 'agn.spkKey' });
-});
-
-test('with a host, a plain-text key in agn.s is handed to the vault and taken out of agn.s', async () => {
-	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain', vol: 20 }));
-	const host = desktop('');
-	const { keyStore, flush } = await load();
-	expect(await keyStore.load()).toBe('sk-plain');
-	flush();
-	expect(vaultSets(host)).toEqual([['vaultSet', { key: 'agn.spkKey', value: 'sk-plain' }]]);
-	expect(saved()).toEqual({ vol: 20 });
-});
-
-test('the plain-text key is handed over once', async () => {
-	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain' }));
-	const host = desktop('');
-	const { keyStore } = await load();
-	await keyStore.load();
-	await keyStore.load();
-	expect(vaultSets(host)).toHaveLength(1);
-});
-
-test('a key already in the vault wins over a plain-text one, which is still taken out of agn.s', async () => {
-	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain' }));
-	const host = desktop('sk-vault');
-	const { keyStore, flush } = await load();
-	expect(await keyStore.load()).toBe('sk-vault');
-	flush();
-	expect(vaultSets(host)).toEqual([]);
-	expect(saved().spkKey).toBeUndefined();
-});
-
-test('with a host, saving the key hands it to the vault and leaves agn.s alone', async () => {
-	const host = desktop('');
-	const { keyStore, flush } = await load();
-	await keyStore.save('sk-new');
-	flush();
-	expect(vaultSets(host)).toEqual([['vaultSet', { key: 'agn.spkKey', value: 'sk-new' }]]);
-	expect(saved().spkKey).toBeUndefined();
-});
-
-test('claudeKey is one key, filled from the vault once it answers', async () => {
-	desktop('sk-vault');
+test('with a host, the page only learns whether there is a key, never the key', async () => {
+	const host = desktop(true);
 	const { claudeKey } = await load();
 	const key = claudeKey();
-	expect(claudeKey()).toBe(key);
 	await vi.waitFor(() => {
 		expect(key.isLoaded).toBe(true);
 	});
-	expect(key.value).toBe('sk-vault');
+	expect(key.has).toBe(true);
+	expect(key.value).toBe('');
+	expect(host).toHaveBeenCalledWith('claudeKey', {});
+	expect(host.mock.calls.some(([name]) => name === 'vaultGet')).toBe(false);
 });
 
-test('typing a key in saves it through the vault', async () => {
-	const host = desktop('');
+test('with a host, a plain-text key in agn.s is handed over once and taken out of agn.s', async () => {
+	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain', vol: 20 }));
+	const host = desktop(false);
+	const { hostStore, flush } = await load();
+	expect(await hostStore.has()).toBe(true);
+	flush();
+	expect(keySaves(host)).toEqual([['claudeKey', { key: 'sk-plain' }]]);
+	expect(saved()).toEqual({ vol: 20 });
+	await hostStore.has();
+	expect(keySaves(host)).toHaveLength(1);
+});
+
+test('with a host, saving the key hands it over and leaves agn.s alone', async () => {
+	const host = desktop(false);
+	const { hostStore, flush } = await load();
+	expect(await hostStore.save('sk-new')).toBe(true);
+	flush();
+	expect(keySaves(host)).toEqual([['claudeKey', { key: 'sk-new' }]]);
+	expect(saved().spkKey).toBeUndefined();
+});
+
+test('typing a key in saves it through the host, trimmed', async () => {
+	const host = desktop(false);
 	const { claudeKey } = await load();
-	void claudeKey().save(' sk-typed ');
-	await vi.waitFor(() => {
-		expect(vaultSets(host)).toEqual([['vaultSet', { key: 'agn.spkKey', value: 'sk-typed' }]]);
-	});
+	await claudeKey().save(' sk-typed ');
+	expect(keySaves(host)).toEqual([['claudeKey', { key: 'sk-typed' }]]);
+	expect(claudeKey().has).toBe(true);
+	expect(claudeKey().status).toBe('savedHidden');
 });
 
-test('a plain-text key the host can’t take now stays usable, and stays in agn.s for next time', async () => {
+test('a plain-text key the host can’t take now stays in agn.s for next time, and says so', async () => {
 	localStorage.setItem('agn.s', JSON.stringify({ spkKey: 'sk-plain' }));
-	window.HUBW = {
-		call: (name) =>
-			name === 'vaultSet' ? Promise.reject(new Error('write')) : Promise.resolve({ value: '' })
-	};
-	const { keyStore, flush } = await load();
-	expect(await keyStore.load()).toBe('sk-plain');
+	window.HUBW = { call: () => Promise.resolve({ error: 'write' }) };
+	const { claudeKey, flush } = await load();
+	const key = claudeKey();
+	await vi.waitFor(() => {
+		expect(key.isLoaded).toBe(true);
+	});
+	expect(key.status).toBe('saveFailed');
 	flush();
 	expect(saved().spkKey).toBe('sk-plain');
+});
+
+test('claudeKey is one key', async () => {
+	desktop(false);
+	const { claudeKey } = await load();
+	expect(claudeKey()).toBe(claudeKey());
 });

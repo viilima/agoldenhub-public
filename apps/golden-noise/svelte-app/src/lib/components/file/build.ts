@@ -61,7 +61,8 @@ export async function buildMp3(
 		put += chunk.length;
 	}
 	const block = mp3Loop(buf, plan.frames);
-	if (!block) throw new Error('mp3');
+	// no seamless loop point found: its own code, so the line says something went wrong, not that the encoder failed
+	if (!block) throw new Error('loop');
 	return {
 		head: null,
 		block,

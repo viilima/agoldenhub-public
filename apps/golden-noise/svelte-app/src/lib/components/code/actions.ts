@@ -6,12 +6,15 @@ import { toast } from '#lib/state/index.js';
 import { codeRead } from './model.js';
 import { texts } from './texts.js';
 
-export async function copyCode(code: string): Promise<void> {
+/** puts the code on the clipboard; false when there is none here (or it was refused): copy it from the field by hand */
+export async function copyCode(code: string): Promise<boolean> {
 	try {
 		await navigator.clipboard.writeText(code);
 		toast.show(texts.copied);
+		return true;
 	} catch {
-		// no clipboard here (or it was refused): the field shows the code, selected, to copy by hand
+		toast.show(texts.copyByHand);
+		return false;
 	}
 }
 
