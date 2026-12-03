@@ -1,7 +1,7 @@
 name: Set up Nix and the Cachix cache
 description: >-
   Nix, with the i686-linux platform the Android SDK's build-tools need (ncurses5), and the project's Cachix cache, so
-  the Android toolchain (nix/android#build) downloads instead of building. Only the android-toolchain job pushes to
+  the Android toolchain (flake.nix's .#android shell) downloads instead of building. Only the android-toolchain job pushes to
   it. packages/desktop/docs/packaging.md#ci
 inputs:
   cachix-name:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds an aGolden Android app, starts it in an emulator (or on the device adb sees) and checks that it runs.
 # Run inside the dev shell, from the repo root:
-#   nix develop ./nix/android -c nix/android/try-app.sh golden-timer      # or app-store
+#   nix develop .#android-emulator -c nix/android/try-app.sh golden-timer      # or app-store
 #   nix/android/try-app.sh --stop                                         # shut the emulator down
 # What it leaves in apps/<app>/android/app/build/try/: screen.png, logcat.txt (the app's process), console.txt (the
 # page's console messages from the WebView). Exits 1 when the APK doesn't build, install or keep running.
@@ -20,7 +20,7 @@ fi
 app="${1:?usage: try-app.sh <app folder under apps/, e.g. golden-timer> | --stop}"
 android="apps/$app/android"
 [[ -d "$android" ]] || { echo "no $android" >&2; exit 2; }
-: "${ANDROID_HOME:?run this inside: nix develop ./nix/android}"
+: "${ANDROID_HOME:?run this inside: nix develop .#android-emulator}"
 out="$android/app/build/try"
 mkdir -p "$out"
 

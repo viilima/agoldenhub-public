@@ -38,7 +38,7 @@ updates:
 
   # Android Gradle Plugin (apps/*/android/build.gradle, one version for all: they share the toolchain, so one
   # pull request bumps them together; also set it in turbo/generators/templates/app/android/build.gradle).
-  # Gradle itself comes from nix/android (the nix entry below updates its flake.lock)
+  # Gradle itself comes from the root flake.nix (the nix entry below updates its flake.lock)
   - package-ecosystem: gradle
     directories: ['/apps/*/android']
     schedule:
@@ -51,9 +51,9 @@ updates:
     commit-message:
       prefix: Android
 
-  # the pinned Android toolchain (nix/android/flake.lock)
+  # everything Nix pins (flake.lock: nixpkgs, so the Android toolchain and, as the Nix migration lands, the builds)
   - package-ecosystem: nix
-    directory: /nix/android
+    directory: /
     schedule:
       interval: monthly
     cooldown:

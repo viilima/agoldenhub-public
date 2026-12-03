@@ -1,11 +1,12 @@
 {
-  # The aGolden Android toolchain, pinned (docs/android-testing.md). Two shells, from the repo root:
-  # - `nix develop ./nix/android#build`: what an APK build needs and nothing else: JDK 17, Gradle 9, Node and the
-  #   Android SDK (platform 34, build-tools 36.0.0, platform-tools). nix/android/apk.mjs and CI use it; CI keeps it
-  #   in the Cachix cache (packages/desktop/docs/packaging.md#ci).
-  # - `nix develop ./nix/android` (default): the same plus the emulator and an x86_64 Android 14 system image, for
+  # aGoldenHub, built by Nix (docs/nix.md: what is here so far and the migration plan). So far, the Android toolchain,
+  # pinned (docs/android-testing.md), as two shells:
+  # - `nix develop .#android`: what an APK build needs and nothing else: JDK 17, Gradle 9, Node and the Android SDK
+  #   (platform 34, build-tools 36.0.0, platform-tools). nix/android/apk.mjs and CI use it; CI keeps it in the Cachix
+  #   cache (packages/desktop/docs/packaging.md#ci).
+  # - `nix develop .#android-emulator`: the same plus the emulator and an x86_64 Android 14 system image, for
   #   nix/android/try-app.sh.
-  description = "aGolden Android toolchain and emulator";
+  description = "aGoldenHub";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs =
     { nixpkgs, ... }:
@@ -56,8 +57,8 @@
     in
     {
       devShells.${system} = {
-        build = shellWith false;
-        default = shellWith true;
+        android = shellWith false;
+        android-emulator = shellWith true;
       };
     };
 }

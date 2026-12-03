@@ -4,7 +4,7 @@ name: CI
 # requires. packages/desktop/docs/packaging.md#ci
 on:
   pull_request:
-    branches: ['main', 'release/**']
+    branches: ['main', 'release/**', 'migration/**']
   workflow_call:
   workflow_dispatch:
 permissions:
@@ -70,8 +70,9 @@ jobs:
       - name: End-to-end tests
         run: npm run e2e
 
-  # the Android toolchain (nix/android#build: JDK, Gradle, SDK, Node), built once and kept in the Cachix cache, apart
-  # from any app build: the android jobs below only download it. Rebuilds only when nix/android changes (flake.lock).
+  # the Android toolchain (flake.nix's devShells android: JDK, Gradle, SDK, Node), built once and kept in the Cachix
+  # cache, apart from any app build: the android jobs below only download it. Rebuilds only when flake.lock or the
+  # shell's definition changes.
   android-toolchain:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
@@ -84,7 +85,7 @@ jobs:
           cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
           push: true
       - name: Build the toolchain shell
-        run: nix build "path:$PWD/nix/android#devShells.x86_64-linux.build" --no-link --print-out-paths
+        run: nix build .#devShells.x86_64-linux.android --no-link --print-out-paths
 
   # a debug APK of each app in that toolchain (they share it), so an Android Gradle plugin or Gradle update that
   # breaks a build fails here, not at release. release.yml builds the signed one; on main it is skipped.

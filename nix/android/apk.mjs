@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Builds an aGolden Android app's APK: `node nix/android/apk.mjs [android folder]` (its package.json's `apk` script).
 // - The toolchain: JDK 17, Gradle 9 and the Android SDK. When they are already here (ANDROID_HOME and a Java 17), Gradle
-//   runs as is; otherwise it runs inside the pinned toolchain, `nix develop ./nix/android#build` (docs/android-testing.md).
+//   runs as is; otherwise it runs inside the pinned toolchain, `nix develop .#android` (the repo's flake.nix) (docs/android-testing.md).
 //   AGOLDEN_APK_TOOLCHAIN=nix always uses the pinned one (CI does), =here never does.
 // - Signing: with the release key (KS_PATH or <app>/release.jks, and KS_PASS) a release APK; without it a debug APK,
 //   signed with the SDK's debug key, and a warning: it installs on a test phone, but not over a copy from GitHub.
@@ -40,7 +40,7 @@ if (choice && choice !== 'nix' && choice !== 'here') {
 	process.exit(2);
 }
 const why = choice === 'nix' ? 'AGOLDEN_APK_TOOLCHAIN=nix' : choice === 'here' ? '' : notHere();
-if (why) console.log(`apk: building in the pinned toolchain, nix/android#build (${why})`);
+if (why) console.log(`apk: building in the pinned toolchain, .#android (${why})`);
 
 const gradle = ['gradle', task, '--no-daemon'];
 const run = !why
@@ -49,8 +49,9 @@ const run = !why
 			'nix',
 			[
 				'develop',
-				// path: reads the folder as it is (a git flake ref would ignore files not yet committed)
-				`path:${path.join(root, 'nix', 'android')}#build`,
+				// the repo as a git flake: tracked files only (a path: ref would copy node_modules and .worktrees into the
+				// store), so flake.nix changes need `git add` before they count
+				`${root}#android`,
 				// nixpkgs' build-tools need one 32-bit library (ncurses5)
 				'--option',
 				'extra-platforms',

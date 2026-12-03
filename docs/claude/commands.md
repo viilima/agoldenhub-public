@@ -8,7 +8,7 @@ Install once at the root with npm (the `packageManager` field pins its version):
 | `npm run dev`             | Vite dev server for the page (no host: host calls fail in a plain browser)                                                                                                     |
 | `npm start`               | build the desktop app for this system (windows / linux-appimage) and its dependencies, run it                                                                                  |
 | `npm run dist`            | Windows portable `.exe` in `apps/app-store/windows/dist/` (`dist:linux`: AppImage in `apps/app-store/linux-appimage/dist/`)                                                    |
-| `npm run apk`             | Android APK, in the pinned toolchain (`nix/android`) when JDK 17 + SDK aren't set up; release with the signing env, else a debug APK                                           |
+| `npm run apk`             | Android APK, in the pinned toolchain (`flake.nix`, `.#android`) when JDK 17 + SDK aren't set up; release with the signing env, else a debug APK                                |
 | `npm run deps`            | non-npm dependencies in every workspace that has a `deps` script (Android: Gradle); npm ones come from `npm install`                                                           |
 | `npm run test`            | every workspace's tests in one Vitest run (Vitest projects; `test:watch` to watch): [monorepo.md](../monorepo.md#vitest-projects)                                              |
 | `npm run test:workspaces` | Vitest in every workspace, one turbo task each (cached; what CI runs)                                                                                                          |
