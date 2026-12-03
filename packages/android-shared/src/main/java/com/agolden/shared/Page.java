@@ -21,7 +21,7 @@ import java.util.function.Predicate;
  * (call(name, argsJson, id) answered through window.hubDone(id, ok, json)), agAndroid.theme (the phone's bars take the
  * page's colours), the Back key, links opened in the browser, toasts. Each app makes one in onCreate:
  *   page = new Page(this, web);
- *   web.addJavascriptInterface(page.huba(bg, Page.Callers.ANY, this::handle), "HUBA");
+ *   web.addJavascriptInterface(page.huba(bg, Page.Callers.ASSETS_ELSE_IGNORE, this::handle), "HUBA");
  *   web.addJavascriptInterface(page.themeBridge(), "agAndroid");
  *   web.setWebViewClient(page.client(Page.FILES, page::openLink));
  * Where the apps differ (who may call, which links stay inside) is a parameter, so each keeps its released behaviour. */
@@ -33,15 +33,30 @@ public final class Page {
     /** Links that stay in the WebView: only the app's own assets (aGoldenNoise). */
     public static final Predicate<Uri> OWN_ASSETS = u -> u.toString().startsWith(ASSETS);
 
-    /** Which pages may use HUBA. */
+    /** Links that stay in the WebView: only the app's own assets, parsed (Danger.isOwnUrl) as well as by prefix (aGoldenHub). */
+    public static final Predicate<Uri> OWN_ASSETS_PARSED = u -> Danger.isOwnUrl(u.toString()) && u.toString().startsWith(ASSETS);
+
+    /** Which pages may use HUBA. The address checked is the WebView's main page (set in onPageStarted, before any of its
+     *  scripts run), read when the call arrives: a hash change keeps it; a frame inside the page has no address of its
+     *  own, so no app page may put another site in a frame. */
     public enum Callers {
-        /** any page shown (aGoldenHub) */
-        ANY,
         /** only an address under ASSETS; calls from anything else are dropped without an answer (aGoldenNoise) */
         ASSETS_ELSE_IGNORE,
         /** only ASSETS or no address yet; anything else is answered "Only the app's own page can do this.". Calls after
          *  the executor is shut down (the screen is closing) are dropped (aGoldenTimer) */
-        ASSETS_ELSE_REFUSE
+        ASSETS_ELSE_REFUSE,
+        /** only an address under ASSETS that Danger.isOwnUrl also accepts (no address yet is refused); calls from
+         *  anything else are dropped without an answer and logged (aGoldenHub) */
+        OWN_ASSETS_ELSE_DROP;
+
+        /** Whether a call made while the main page is at `url` ("" before the first page) is handled. */
+        public boolean admits(String url) {
+            switch (this) {
+                case ASSETS_ELSE_IGNORE: return url.startsWith(ASSETS);
+                case ASSETS_ELSE_REFUSE: return url.isEmpty() || url.startsWith(ASSETS);
+                default: return Danger.isOwnUrl(url) && url.startsWith(ASSETS);
+            }
+        }
     }
 
     /** One HUBA call. A failure is an exception whose message goes to the page as {error}. */
@@ -53,6 +68,7 @@ public final class Page {
     private final ArrayList<String> waiting = new ArrayList<>();
     private boolean ready;
     private volatile String url = "";
+    private volatile Consumer<String> log = line -> { };
 
     public Page(Activity a, WebView web) { this(a, web, false); }
 
@@ -71,6 +87,9 @@ public final class Page {
             else waiting.add(code);
         });
     }
+
+    /** Where huba() reports refused calls and calls that failed with an Error (not an Exception); nowhere by default. */
+    public void logTo(Consumer<String> l) { log = l; }
 
     /** The address the WebView started loading last ("" before the first). */
     public String url() { return url; }
@@ -109,8 +128,9 @@ public final class Page {
             public void call(String name, String args, int id) {
                 // read now, on the bridge thread: the page that made the call, not one loaded later
                 final String from = url;
-                if (who == Callers.ASSETS_ELSE_IGNORE && !from.startsWith(ASSETS)) return;
-                final boolean own = who != Callers.ASSETS_ELSE_REFUSE || from.isEmpty() || from.startsWith(ASSETS);
+                final boolean own = who.admits(from);
+                if (!own && who == Callers.ASSETS_ELSE_IGNORE) return;
+                if (!own && who == Callers.OWN_ASSETS_ELSE_DROP) { log.accept("HUBA call from another page refused: " + from); return; }
                 if (who == Callers.ASSETS_ELSE_REFUSE && bg.isShutdown()) return;     // nobody is waiting for the answer
                 bg.execute(() -> {
                     boolean ok = true;
@@ -119,9 +139,11 @@ public final class Page {
                         if (!own) throw new Exception("Only the app's own page can do this.");
                         JSONObject r = calls.handle(name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
                         out = r == null ? "{}" : r.toString();
-                    } catch (Exception e) {
+                    } catch (Throwable e) {          // an Error too: the page's call must always be answered
                         ok = false;
-                        out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
+                        String m = e instanceof Exception ? e.getMessage() : null;
+                        if (!(e instanceof Exception)) log.accept("call " + name + " failed: " + e);
+                        out = "{\"error\":" + JSONObject.quote(m == null ? "Something went wrong." : m) + "}";
                     }
                     js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
                 });

@@ -2,13 +2,16 @@ import path from 'node:path';
 import { app } from 'electron';
 import {
 	asBoolean,
+	errorMessage,
 	isRecord,
-	readJson,
+	keepBackup,
+	readJsonKept,
 	serial,
 	writeFileAtomic,
 	writeFileAtomicSync
 } from '../base/index.js';
-import type { Latest, Settings, SettingsBucket, UseDay } from '../base/index.js';
+import type { KeptJson, Latest, Settings, SettingsBucket, UseDay } from '../base/index.js';
+import { ulog } from './log.js';
 const dataFile = (): string => path.join(app.getPath('userData'), 'hub.json');
 /** what a first start has: every switch off, nothing found or asked yet */
 const defaults = (): Settings => ({
@@ -114,14 +117,34 @@ function parseSettings(raw: unknown): Settings {
 	return s;
 }
 
+/**
+ * Reads hub.json into D. No hub.json yet: the defaults stay. A hub.json that isn't JSON (cut off, damaged) is never
+ * overwritten: it is set aside as hub.json.bad-<time> and its last good copy (hub.json.bak, kept at each start that read
+ * it fine) is read instead; either way the update log says so.
+ */
 async function loadData(): Promise<void> {
-	let raw: unknown;
+	let kept: KeptJson;
 	try {
-		raw = await readJson(dataFile());
-	} catch {
-		return; // no hub.json yet, or not JSON: the defaults stay
+		kept = await readJsonKept(dataFile());
+	} catch (e) {
+		ulog(`hub.json couldn't be read (${errorMessage(e)}): starting from the defaults`);
+		return;
 	}
-	if (isRecord(raw)) Object.assign(D, parseSettings(raw));
+	if (!kept.ok) {
+		if (!kept.missing)
+			ulog(
+				`hub.json wasn't readable (${kept.error}): set aside as ${path.basename(kept.setAside)}, starting from the defaults`
+			);
+		return;
+	}
+	if (kept.fromBackup)
+		ulog('hub.json was damaged or missing: read its last good copy (hub.json.bak)');
+	if (!isRecord(kept.value)) {
+		ulog('hub.json held no settings: starting from the defaults');
+		return;
+	}
+	Object.assign(D, parseSettings(kept.value));
+	if (!kept.fromBackup) void keepBackup(dataFile());
 }
 /**
  * Writes D to hub.json. Saves never overlap: one asked for while another is being written waits for it, and several

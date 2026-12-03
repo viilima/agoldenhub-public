@@ -17,6 +17,7 @@ const DEFAULTS = structuredClone(D);
 
 beforeEach(async () => {
 	await saved();
+	await new Promise((r) => setTimeout(r, 20)); // the last loadData's hub.json.bak copy lands first
 	for (const k of Object.keys(D)) Reflect.deleteProperty(D, k);
 	Object.assign(D, structuredClone(DEFAULTS));
 	fs.rmSync(path.join(root, 'userData'), { recursive: true, force: true });
@@ -45,6 +46,22 @@ describe('loadData', () => {
 			await loadData();
 			expect(D).toEqual(DEFAULTS);
 		}
+	});
+	test('a damaged hub.json is set aside, not written over, and its last good copy is read', async () => {
+		fs.mkdirSync(path.dirname(hubJson), { recursive: true });
+		fs.writeFileSync(hubJson, JSON.stringify({ notify: true }));
+		await loadData(); // a good read keeps hub.json.bak
+		await new Promise((r) => setTimeout(r, 20));
+		fs.writeFileSync(hubJson, '{"notify": tr');
+		D.notify = false;
+		await loadData();
+		expect(D.notify).toBe(true);
+		const names = fs.readdirSync(path.dirname(hubJson));
+		const aside = names.filter((n) => n.startsWith('hub.json.bad-'));
+		expect(aside).toHaveLength(1);
+		expect(fs.readFileSync(path.join(path.dirname(hubJson), aside[0] ?? ''), 'utf8')).toBe(
+			'{"notify": tr'
+		);
 	});
 });
 

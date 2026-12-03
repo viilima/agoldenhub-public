@@ -1,6 +1,7 @@
 // Starting the app: everything with a side effect is here, and runs when a shell's main.ts calls start(). Importing any
 // other file does nothing by itself.
 import { app } from 'electron';
+import { confirmStarted } from '@agoldenhub/desktop-kit/actions';
 import { noSpellcheck, prepare, textSizeKeys, trayWritten } from '@agoldenhub/desktop-kit/shell';
 import { APP_ID, APP_NAME, state } from '../base/index.js';
 import { claim, setupHome } from '../platform/index.js';
@@ -36,6 +37,8 @@ export function start(): boolean {
 	void app.whenReady().then(async () => {
 		await prepare();
 		createWindow();
+		// an update just put this copy in place: it started, so the old one isn't put back
+		void confirmStarted();
 	});
 	app.on('window-all-closed', () => {
 		app.quit();

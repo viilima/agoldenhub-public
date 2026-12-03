@@ -35,14 +35,16 @@ public final class Http {
     }
 
     /** Sends `c` and follows one redirect: GitHub answers a release file's API address with its file host, which must
-     *  not get the token, so the new connection carries no headers. Use the connection it returns (its response code
-     *  is already read). */
+     *  not get the token, so the new connection carries no headers. Only to https, and no further redirect. Use the
+     *  connection it returns (its response code is already read). */
     public static HttpURLConnection follow(HttpURLConnection c) throws IOException {
         int code = c.getResponseCode();
         if (code < 300 || code >= 400) return c;
         String loc = c.getHeaderField("Location");
         c.disconnect();
+        if (loc == null || !loc.startsWith("https://")) throw new IOException("GitHub sent the download somewhere that isn't https, so it wasn't followed.");
         HttpURLConnection next = (HttpURLConnection) new URL(loc).openConnection();
+        next.setInstanceFollowRedirects(false);
         next.setConnectTimeout(15000);
         next.setReadTimeout(30000);
         next.getResponseCode();

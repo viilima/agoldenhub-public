@@ -39,36 +39,53 @@ final class Hub {
     static synchronized String[][] apps(Context c) {
         if (apps != null) return apps;
         List<String[]> out = new ArrayList<>();
-        try {
-            JSONArray all = new JSONArray(Http.readAll(c.getAssets().open("catalog.json")));
-            for (int i = 0; i < all.length(); i++) {
+        JSONArray all;
+        try { all = new JSONArray(Http.readAll(c.getAssets().open("catalog.json"))); }
+        catch (Exception e) { log("catalog.json couldn't be read: " + e); return new String[0][]; }   // not kept: the next call tries again
+        // one bad row is skipped on its own, so it can't take the apps after it with it
+        for (int i = 0; i < all.length(); i++) {
+            try {
                 JSONObject e = all.getJSONObject(i), an = e.optJSONObject("android");
                 if (an == null) continue;
+                String repo = e.getString("repo");
+                if (!REPO.matcher(repo).matches()) throw new Exception("repo \"" + repo + "\" isn't a plain repo name");
                 boolean desktop = e.optJSONObject("win") != null || e.optJSONObject("linux") != null;
-                out.add(new String[]{e.getString("key"), e.getString("name"), e.optString("icon"), e.optString("desc"), e.getString("repo"),
+                out.add(new String[]{e.getString("key"), e.getString("name"), e.optString("icon"), e.optString("desc"), repo,
                         an.getString("package"), an.getString("apk"), desktop ? "both" : "android"});
-            }
-        } catch (Exception e) { log("catalog.json couldn't be read: " + e); }
+            } catch (Exception e) { log("catalog.json row " + i + " skipped: " + e); }
+        }
         return apps = out.toArray(new String[0][]);
     }
+    /** A GitHub repo name: what goes into the API URL. */
+    static final java.util.regex.Pattern REPO = java.util.regex.Pattern.compile("[A-Za-z0-9._-]+");
 
     static String[] find(Context c, String key) { for (String[] a : apps(c)) if (a[0].equals(key)) return a; return null; }
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE); }
+
 
     static String installedVersion(Context c, String pkg) {
         try { PackageInfo pi = c.getPackageManager().getPackageInfo(pkg, 0); return pi.versionName == null ? "?" : pi.versionName; }
         catch (Exception e) { return null; }
     }
 
+
     // ------------------------------------------------------------------ root: installs without any prompt
-    /** Runs a command as root and returns what it printed ("" without root). */
+    /** Runs a command as root and returns what it printed ("" without root, or when it didn't finish in 20 s: a root
+     *  prompt nobody answers must not hold up the status). stderr is read with stdout, so a chatty command can't block. */
     static String su(String cmd) {
+        Process p = null;
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
-            String out = Http.readAll(p.getInputStream());
-            p.waitFor();
-            return out;
+            p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            final Process fp = p;
+            final StringBuilder sb = new StringBuilder();
+            Thread rd = new Thread(() -> { try { String o = Http.readAll(fp.getInputStream()); synchronized (sb) { sb.append(o); } } catch (Exception ignored) { } });
+            rd.start();
+            if (!p.waitFor(20, TimeUnit.SECONDS)) { log("su: \"" + cmd + "\" didn't finish in 20 s and was stopped"); return ""; }
+            rd.join(2000);
+            synchronized (sb) { return sb.toString(); }
         } catch (Exception e) { return ""; }
+        finally { if (p != null) p.destroy(); }
     }
 
     static boolean useRoot(Context c) { return prefs(c).getBoolean("root", false); }
@@ -83,24 +100,36 @@ final class Hub {
         return out;
     }
 
-    /** Downloads the newest APK of an app into a file. */
+    /** Downloads the newest APK of an app into a file. It is used only when it is exactly the file GitHub lists for that
+     *  release: same size and same SHA-256 (it may then be installed as root, so nothing unchecked gets that far). */
     static java.io.File download(Context c, String key, java.util.function.IntConsumer pr) throws Exception {
         String[] app = find(c, key);
         JSONObject l = latestCache(c).optJSONObject(key);
-        String url = l == null ? "" : l.optString("url");
+        String url = l == null ? "" : l.optString("url"), sha = l == null ? "" : l.optString("sha");
+        long size = l == null ? 0 : l.optLong("size", 0);
         if (app == null || url.isEmpty()) throw new Exception("Couldn't find the Android file in the newest release. Check for updates and try again.");
-        // GitHub sends the file from another host, which must not get the token
+        if (!SHA.matcher(sha).matches() || size <= 0) throw new Exception("GitHub didn't give this file's SHA-256, so it isn't installed. Check for updates and try again.");
+        if (!url.startsWith("https://api.github.com/")) throw new Exception("The newest release points somewhere other than GitHub, so it isn't downloaded.");
+        // GitHub sends the file from another host (https only), which must not get the token
         HttpURLConnection h = Http.follow(Http.get(url, "application/octet-stream", BuildConfig.UPDATE_TOKEN));
         int code = h.getResponseCode();
         if (code != 200) throw new Exception("The download failed (" + code + ").");
-        long total = h.getContentLengthLong();
+        long total = h.getContentLengthLong(), done;
         java.io.File f = new java.io.File(c.getCacheDir(), key + ".apk");
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
         try (InputStream in = h.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(f)) {
-            Apk.copy(in, out, total, pr);
-        }
-        if (f.length() < 10000) throw new Exception("The download came back empty.");
+            done = Apk.copy(in, out, size, size, md, pr);
+        } catch (Apk.TooBig e) {
+            f.delete();
+            throw new Exception("The download is bigger than GitHub says the file is, so it wasn't used.");
+        } catch (Exception e) { f.delete(); throw e; }
+        String why = done != size || (total > 0 && total != done) ? "The download stopped early (" + done + " of " + size + " bytes). Try again."
+                : !Apk.hex(md.digest()).equals(sha) ? "The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again." : "";
+        if (!why.isEmpty()) { f.delete(); throw new Exception(why); }
         return f;
     }
+    /** A SHA-256 as GitHub lists it once "sha256:" is taken off: 64 lower-case hex digits. */
+    static final java.util.regex.Pattern SHA = java.util.regex.Pattern.compile("[0-9a-f]{64}");
 
     /** When Android last replaced this app (0 = not installed). Changes exactly when an install really went through. */
     static long updatedAt(Context c, String pkg) {
@@ -191,33 +220,67 @@ final class Hub {
 
     /** One try. False when GitHub couldn't be reached or had a hiccup (worth another try). */
     private static boolean fetchInto(JSONObject o, String[] a, int timeout) {
+        HttpURLConnection h;
+        int code;
         try {
-            HttpURLConnection h = (HttpURLConnection) new URL("https://api.github.com/repos/" + repoSlug(a[4]) + "/releases/latest").openConnection();
+            h = (HttpURLConnection) new URL("https://api.github.com/repos/" + repoSlug(a[4]) + "/releases/latest").openConnection();
+            h.setInstanceFollowRedirects(false);   // the token goes to api.github.com only, never to where a redirect points
             if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
             h.setRequestProperty("Accept", "application/vnd.github+json");
-            // unchanged since last time: GitHub answers 304 with nothing to download (faster, and saves the hourly limit)
-            if (!o.optString("etag").isEmpty() && !o.optString("version").isEmpty()) h.setRequestProperty("If-None-Match", o.optString("etag"));
+            // unchanged since last time: GitHub answers 304 with nothing to download (faster, and saves the hourly limit).
+            // Only when the cache already has the file's SHA-256 (older caches don't, and the install needs it).
+            if (!o.optString("etag").isEmpty() && !o.optString("version").isEmpty() && !o.optString("sha").isEmpty()) h.setRequestProperty("If-None-Match", o.optString("etag"));
             h.setConnectTimeout(timeout); h.setReadTimeout(timeout);
-            int code = h.getResponseCode();
-            if (code == 304) { o.remove("error"); return true; }
-            if (code != 200) {
-                o.put("error", code == 404 || code == 401 || code == 403 ? "The update token can't see this repo (add it to the \"app updates\" token)." : "GitHub answered " + code);
-                return code < 500 && code != 429;
-            } else {
-                JSONObject rel = new JSONObject(Http.readAll(h.getInputStream()));
-                String url = "";
-                JSONArray assets = rel.getJSONArray("assets");
-                for (int i = 0; i < assets.length(); i++) if (a[6].equals(assets.getJSONObject(i).getString("name"))) url = assets.getJSONObject(i).getString("url");
-                o.put("version", rel.getString("tag_name").replaceFirst("^v", "")).put("url", url);
-                String tag = h.getHeaderField("ETag");
-                if (tag != null) o.put("etag", tag);
-                o.remove("error");
-            }
+            code = h.getResponseCode();
         } catch (Exception e) {
-            try { o.put("error", "Couldn't reach GitHub."); } catch (Exception ignored) { }
+            put(o, "error", "Couldn't reach GitHub.");
             return false;
         }
-        return true;
+        if (code == 304) { o.remove("error"); return true; }
+        if (code != 200) {
+            put(o, "error", failMessage(h, code));
+            return code < 500 && code != 429;
+        }
+        try {
+            JSONObject rel = new JSONObject(Http.readAll(h.getInputStream()));
+            String url = "", sha = "";
+            long size = 0;
+            JSONArray assets = rel.getJSONArray("assets");
+            for (int i = 0; i < assets.length(); i++) {
+                JSONObject as = assets.optJSONObject(i);
+                if (as == null || !a[6].equals(as.optString("name"))) continue;
+                url = as.optString("url");
+                size = as.optLong("size", 0);
+                sha = as.optString("digest").replaceFirst("^sha256:", "").toLowerCase(java.util.Locale.ROOT);
+            }
+            o.put("version", rel.getString("tag_name").replaceFirst("^v", "")).put("url", url).put("sha", sha).put("size", size);
+            String tag = h.getHeaderField("ETag");
+            if (tag != null) o.put("etag", tag);
+            o.remove("error");
+            return true;
+        } catch (java.io.IOException e) {
+            put(o, "error", "The connection to GitHub broke off.");
+            return false;
+        } catch (Exception e) {      // reached GitHub, but its answer isn't a release: another try won't help
+            log("GitHub's answer for " + a[4] + " couldn't be read: " + e);
+            put(o, "error", "GitHub gave an answer that isn't a release.");
+            return true;
+        }
+    }
+    private static void put(JSONObject o, String k, String v) { try { o.put(k, v); } catch (Exception ignored) { } }
+
+    /** What a refused answer means. GitHub answers 403 or 429 with no requests left when its hourly limit is used up,
+     *  which is not the same as a token that can't see the repo. */
+    static String failMessage(HttpURLConnection h, int code) {
+        if ((code == 403 || code == 429) && "0".equals(h.getHeaderField("x-ratelimit-remaining"))) {
+            long reset = 0;
+            try { reset = Long.parseLong(h.getHeaderField("x-ratelimit-reset")); } catch (Exception ignored) { }
+            long mins = reset > 0 ? Math.max(1, (reset * 1000 - System.currentTimeMillis() + 59999) / 60000) : 0;
+            return mins > 0 ? "GitHub's hourly limit is used up: try again in " + mins + " min." : "GitHub's hourly limit is used up: try again later.";
+        }
+        if (code == 404 || code == 401 || code == 403) return "The update token can't see this repo (add it to the \"app updates\" token).";
+        if (code >= 300 && code < 400) return "GitHub moved this repo (" + code + "): its name in catalog.json needs updating.";
+        return "GitHub answered " + code;
     }
 
     /* How much each app is used, for the order of the list: minutes on screen over the last 30 days, plus 5 for each time

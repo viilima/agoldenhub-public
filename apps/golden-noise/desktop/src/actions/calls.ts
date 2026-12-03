@@ -6,12 +6,13 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import {
 	argStr,
 	createRouter,
+	isRecord,
 	isTrustedSender,
 	LNX,
 	state,
 	type CallTable
 } from '../base/index.js';
-import { headersOf, pageUrl, post, save, tellPage, vaultGet, vaultSet } from '../core/index.js';
+import { askClaude, claudeKey, pageUrl, save, tellPage } from '../core/index.js';
 import { updateCheck, updateInstall } from './update.js';
 
 /** the most rounds one saveFlush may write (a 12-hour file is a few thousand) */
@@ -73,20 +74,17 @@ export const calls: CallTable = {
 		if (f) shell.showItemInFolder(f);
 		return {};
 	},
-	httpPost: (a) => post(argStr(a, 'url'), headersOf(a.headers), argStr(a, 'body')),
-	vaultGet: async (a) => {
-		const key = argStr(a, 'key');
-		return { value: key ? await vaultGet(key) : '' };
-	},
-	vaultSet: async (a) => {
-		const key = argStr(a, 'key');
-		if (!key) return { error: 'write' };
+	// Settings → Claude: `{ key }` keeps it encrypted ('' removes it), `{}` only asks whether there is one. The key
+	// itself never goes back to the page.
+	claudeKey: async (a) => {
 		try {
-			return { safe: await vaultSet(key, argStr(a, 'value')) };
+			return await claudeKey(typeof a.key === 'string' ? a.key : undefined);
 		} catch {
 			return { error: 'write' };
 		}
 	},
+	// one Messages API request, sent from here with the kept key: `{ status, answer }` for the page to read
+	claude: (a) => (isRecord(a.request) ? askClaude(a.request) : { error: 'not-allowed' }),
 	updateCheck: () => updateCheck(app.getVersion()),
 	updateInstall: () => updateInstall(quitSoon)
 };

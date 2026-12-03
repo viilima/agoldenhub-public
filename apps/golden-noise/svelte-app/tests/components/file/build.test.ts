@@ -38,9 +38,9 @@ test('a WAV is a header for the whole length and a block of 16-bit stereo sample
 	expect(made.seconds).toBeCloseTo((plan.loops * plan.samples) / SAMPLE_RATE);
 });
 
-test('an encoder whose output has no self-contained frame fails with "mp3"', async () => {
+test('an encoder whose output has no self-contained frame fails with "loop" (not the encoder failing: "mp3")', async () => {
 	const junk = { encodeBuffer: () => new Uint8Array(10) };
 	await expect(buildMp3(DEFAULTS, MIN_FRAMES, junk, xorshift(3), () => undefined)).rejects.toThrow(
-		'mp3'
+		'loop'
 	);
 });

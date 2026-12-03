@@ -196,8 +196,8 @@ export async function cleanupNow(file: string, keepFile = false): Promise<void> 
 			)
 	);
 }
-/** text for cmd's title / echo: without the characters cmd would act on */
-const plain = (s: string): string => s.replace(/[&|<>^%"()\r\n]/g, '');
+/** text for cmd's title / echo: without the characters cmd would act on (also what the window's title shows) */
+export const plain = (s: string): string => s.replace(/[&|<>^%"()\r\n]/g, '');
 /**
  * Every path afterQuit() would write into the Windows command line can go there between double quotes (no % or ").
  * Linux quotes with sh() instead, which takes anything.

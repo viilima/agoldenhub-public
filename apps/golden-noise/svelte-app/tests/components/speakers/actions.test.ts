@@ -14,7 +14,7 @@ const load = async () => {
 	speakers.load();
 	return { ...actions, claudeKey, lookup, sound, speakers, toast, flush };
 };
-/** loaded, with the key already read from the vault */
+/** loaded, with the host already asked whether it has a key */
 const loadWithKey = async () => {
 	const loaded = await load();
 	const key = loaded.claudeKey();
@@ -61,27 +61,28 @@ const answer = (text: string, stopReason = 'end_turn') => ({
 });
 const found = (specs: Record<string, unknown>) => answer(JSON.stringify({ found: true, ...specs }));
 
-/** the desktop app: the vault holds sk-test, httpPost answers with `answers` in turn */
+/** the desktop app: it keeps a key, and `claude` answers with `answers` in turn */
 const desktop = (...answers: unknown[]) => {
 	const queue = [...answers];
 	const host = vi.fn<DesktopHost['call']>((name) => {
-		if (name === 'vaultGet') return Promise.resolve({ value: 'sk-test' });
-		if (name === 'httpPost')
-			return Promise.resolve({ status: 200, body: JSON.stringify(queue.shift() ?? null) });
+		if (name === 'claudeKey') return Promise.resolve({ has: true });
+		if (name === 'claude') return Promise.resolve({ status: 200, answer: queue.shift() ?? null });
 		return Promise.resolve({});
 	});
 	window.HUBW = { call: host };
 	return host;
 };
-/** what each httpPost carried */
+/** the request each `claude` call carried (the key isn't in it: the host adds it) */
 const posts = (host: ReturnType<typeof desktop>) =>
 	host.mock.calls
-		.filter(([name]) => name === 'httpPost')
-		.map(([, args]) => {
-			const headers = isRecord(args.headers) ? args.headers : {};
-			const body: unknown = typeof args.body === 'string' ? JSON.parse(args.body) : null;
-			return { url: args.url, headers, body: isRecord(body) ? body : {} };
-		});
+		.filter(([name]) => name === 'claude')
+		.map(([, args]) => ({ body: isRecord(args.request) ? args.request : {}, args }));
+/** a host that keeps a key and answers `claude` with `reply` */
+const hostAnswering = (reply: (name: string) => Promise<unknown>) => {
+	window.HUBW = {
+		call: (name) => (name === 'claudeKey' ? Promise.resolve({ has: true }) : reply(name))
+	};
+};
 
 beforeEach(() => {
 	localStorage.clear();
@@ -113,13 +114,12 @@ test('lookUp of an empty name does nothing', async () => {
 	expect(lookup.message).toBe('');
 });
 
-test('lookUp sends the key and asks with web search, through the host', async () => {
+test('lookUp asks with web search, through the host, which adds the key', async () => {
 	const host = desktop(found({ name: 'MEVOSTO DS19' }));
 	const { lookUp } = await loadWithKey();
 	await lookUp('MEVOSTO DS19');
 	const [post] = posts(host);
-	expect(post?.url).toBe('https://api.anthropic.com/v1/messages');
-	expect(post?.headers['x-api-key']).toBe('sk-test');
+	expect(Object.keys(post?.args ?? {})).toEqual(['request']); // no key, no URL, no headers from the page
 	expect(post?.body.model).toBe('claude-haiku-5-5');
 	expect(post?.body.tools).toEqual([
 		expect.objectContaining({ type: 'web_search_20250305', name: 'web_search' })
@@ -184,10 +184,7 @@ test('an answer with no JSON in it says it couldn’t be read', async () => {
 });
 
 test('a refused key shows Claude’s reason', async () => {
-	const host = vi.fn<DesktopHost['call']>((name) =>
-		Promise.resolve(name === 'vaultGet' ? { value: 'sk-test' } : { status: 401, body: '{}' })
-	);
-	window.HUBW = { call: host };
+	hostAnswering(() => Promise.resolve({ status: 401, answer: {} }));
 	const { lookUp, lookup } = await loadWithKey();
 	await lookUp('MEVOSTO DS19');
 	expect(lookup.message).toBe("That Claude API key isn't accepted. Check it in Settings → Claude.");
@@ -200,12 +197,7 @@ describe('Claude’s errors in the page’s language', () => {
 	});
 	/** the desktop app, the vault holding a key, Claude answering `status` with `body` */
 	const refusing = (status: number, body: unknown = {}) => {
-		window.HUBW = {
-			call: (name) =>
-				Promise.resolve(
-					name === 'vaultGet' ? { value: 'sk-test' } : { status, body: JSON.stringify(body) }
-				)
-		};
+		hostAnswering(() => Promise.resolve({ status, answer: body }));
 	};
 
 	test.each([
@@ -230,12 +222,7 @@ describe('Claude’s errors in the page’s language', () => {
 
 	test('no connection, in French', async () => {
 		document.documentElement.lang = 'fr';
-		window.HUBW = {
-			call: (name) =>
-				name === 'vaultGet'
-					? Promise.resolve({ value: 'sk-test' })
-					: Promise.reject(new Error('gone'))
-		};
+		hostAnswering(() => Promise.resolve({ error: 'network' }));
 		const { lookUp, lookup } = await loadWithKey();
 		await lookUp('MEVOSTO DS19');
 		expect(lookup.message).toBe('Impossible de joindre Claude. Vérifiez la connexion internet.');
@@ -258,18 +245,15 @@ test('"Look up again" on speakers removed while Claude answers doesn’t bring t
 	storeSpeakers([speaker('a'), old], 'a');
 	/** Claude's answer, held back until the speakers are removed */
 	const held: { answer?: () => void } = {};
-	window.HUBW = {
-		call: (name) => {
-			if (name === 'vaultGet') return Promise.resolve({ value: 'sk-test' });
-			if (name !== 'httpPost') return Promise.resolve({});
-			const body = JSON.stringify(found({ name: 'MEVOSTO DS19', low_hz: 55 }));
-			return new Promise((resolve) => {
-				held.answer = () => {
-					resolve({ status: 200, body });
-				};
-			});
-		}
-	};
+	hostAnswering((name) => {
+		if (name !== 'claude') return Promise.resolve({});
+		const answer = found({ name: 'MEVOSTO DS19', low_hz: 55 });
+		return new Promise((resolve) => {
+			held.answer = () => {
+				resolve({ status: 200, answer });
+			};
+		});
+	});
 	const { lookUp, remove, speakers } = await loadWithKey();
 	const looking = lookUp(old.name, old);
 	await vi.waitFor(() => {
