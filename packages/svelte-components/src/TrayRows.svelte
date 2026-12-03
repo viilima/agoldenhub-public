@@ -70,10 +70,15 @@
 	);
 
 	async function change(key: TrayKey, on: boolean): Promise<void> {
+		// a row only shows once its switch is known, so this is never null
+		const was = tray[key] ?? false;
 		tray[key] = on;
 		try {
 			takeTray(await trayOpt?.({ [key]: on }));
-		} catch {}
+		} catch {
+			// the desktop app didn't take it: the switch shows what it still does
+			tray[key] = was;
+		}
 		onchange?.();
 	}
 </script>

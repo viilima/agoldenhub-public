@@ -66,6 +66,22 @@ test('an app that offers starting at sign-in gets its row, and switching it tell
 	expect(onchange).toHaveBeenCalledOnce();
 });
 
+test('a change the desktop app could not take is undone', async () => {
+	const { trayOpt } = host({ min: true, close: false, ask: false });
+	const screen = await show({ trayOpt });
+	const { default: userEvent } = await import('@testing-library/user-event');
+	const minimize = (): HTMLInputElement => screen.getAllByRole('checkbox')[0] as HTMLInputElement;
+	await vi.waitFor(() => {
+		expect(minimize().checked).toBe(true);
+	});
+	trayOpt.mockRejectedValueOnce(new Error('tray.json not written'));
+	await userEvent.click(minimize());
+	expect(trayOpt).toHaveBeenCalledWith({ min: false });
+	await vi.waitFor(() => {
+		expect(minimize().checked).toBe(true);
+	});
+});
+
 test('the app’s folder shows with an Open button', async () => {
 	const { trayOpt, calls } = host({ min: false, close: false, ask: false });
 	const screen = await show({ trayOpt });
