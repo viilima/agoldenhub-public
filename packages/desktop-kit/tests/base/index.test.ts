@@ -8,13 +8,17 @@ import {
 	fill,
 	isDir,
 	isFile,
+	keepBackup,
 	mapLimit,
 	readJson,
+	readJsonKept,
+	readJsonKeptSync,
 	readJsonSync,
 	spawnDetached,
 	run,
 	serial,
-	writeFileAtomic
+	writeFileAtomic,
+	writeFileAtomicSync
 } from '../../src/base/index.js';
 import { tempDir } from '../support/fixtures.js';
 
@@ -98,6 +102,57 @@ describe('writeFileAtomic', () => {
 		await writeFileAtomic(f, 'two');
 		expect(fs.readFileSync(f, 'utf8')).toBe('two');
 		expect(fs.readdirSync(path.dirname(f))).toEqual(['out.json']);
+	});
+	test('bytes and a mode; the sync one too', async () => {
+		const f = path.join(dir, 'secret.bin');
+		await writeFileAtomic(f, new Uint8Array([1, 2, 3]), { mode: 0o600 });
+		expect([...fs.readFileSync(f)]).toEqual([1, 2, 3]);
+		if (process.platform !== 'win32') expect(fs.statSync(f).mode & 0o777).toBe(0o600);
+		writeFileAtomicSync(f, 'sync');
+		expect(fs.readFileSync(f, 'utf8')).toBe('sync');
+	});
+	test('a rename that fails for good rejects, keeps the old file and leaves no temporary file', async () => {
+		const target = path.join(dir, 'is-a-folder');
+		fs.mkdirSync(path.join(target, 'inside'), { recursive: true });
+		await expect(writeFileAtomic(target, 'x')).rejects.toThrow();
+		expect(fs.statSync(target).isDirectory()).toBe(true);
+		expect(fs.readdirSync(dir).filter((n) => n.startsWith('is-a-folder.'))).toEqual([]);
+	});
+});
+
+describe('readJsonKept / keepBackup', () => {
+	const sub = path.join(dir, 'kept');
+	fs.mkdirSync(sub, { recursive: true });
+	const f = path.join(sub, 'data.json');
+	test('a missing file without a backup is missing', async () => {
+		expect(await readJsonKept(f)).toMatchObject({ ok: false, missing: true });
+	});
+	test('a good file is read; keepBackup copies it', async () => {
+		fs.writeFileSync(f, '{"a":1}');
+		const got = await readJsonKept(f);
+		expect(got).toMatchObject({ ok: true, value: { a: 1 } });
+		expect(got.ok && got.fromBackup).toBeFalsy();
+		await keepBackup(f);
+		expect(fs.readFileSync(`${f}.bak`, 'utf8')).toBe('{"a":1}');
+	});
+	test('a damaged file is set aside and the backup read instead', async () => {
+		fs.writeFileSync(f, '{"a":');
+		const got = await readJsonKept(f);
+		expect(got).toEqual({ ok: true, value: { a: 1 }, fromBackup: true });
+		expect(fs.existsSync(f)).toBe(false);
+		const aside = fs.readdirSync(sub).filter((n) => n.startsWith('data.json.bad-'));
+		expect(aside).toHaveLength(1);
+		expect(fs.readFileSync(path.join(sub, aside[0] ?? ''), 'utf8')).toBe('{"a":');
+	});
+	test('a damaged file without a backup says where it was set aside', () => {
+		fs.rmSync(`${f}.bak`);
+		fs.writeFileSync(f, 'nope');
+		const got = readJsonKeptSync(f);
+		expect(got).toMatchObject({ ok: false, missing: false });
+		if (!got.ok && !got.missing) expect(fs.readFileSync(got.setAside, 'utf8')).toBe('nope');
+	});
+	test('keepBackup of a missing file never rejects', async () => {
+		await expect(keepBackup(path.join(sub, 'none.json'))).resolves.toBeUndefined();
 	});
 });
 
