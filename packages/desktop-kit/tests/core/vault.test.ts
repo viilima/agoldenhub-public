@@ -32,8 +32,14 @@ const loadVault = async () => {
 afterAll(() => {
 	fs.rmSync(root, { recursive: true, force: true });
 });
-beforeEach(() => {
-	fs.rmSync(file, { force: true });
+/** every vault.json* (the file, its .bak, set-aside .bad-* copies) once the last test's backup copy has landed */
+const clearVault = async (): Promise<void> => {
+	await new Promise((r) => setTimeout(r, 20));
+	for (const f of fs.readdirSync(root))
+		if (f.startsWith('vault.json')) fs.rmSync(path.join(root, f), { force: true });
+};
+beforeEach(async () => {
+	await clearVault();
 	M.available = true;
 	M.reEncrypt = false;
 	M.backend = 'gnome_libsecret';
@@ -81,8 +87,20 @@ describe('vault', () => {
 		const v = await loadVault();
 		expect(await v.vaultGet('k')).toBe('');
 		expect(await v.vaultGet('n')).toBe('');
+		await clearVault();
 		fs.writeFileSync(file, 'not json');
 		expect(await (await loadVault()).vaultGet('k')).toBe('');
+	});
+	test('a vault.json that is not JSON is set aside, never written over, and its last good copy is read', async () => {
+		fs.writeFileSync(file, JSON.stringify({ k: Buffer.from('enc:v').toString('base64') }));
+		await (await loadVault()).vaultGet('k'); // a good read keeps vault.json.bak
+		await new Promise((r) => setTimeout(r, 20));
+		fs.writeFileSync(file, '{"k": "cut off');
+		const v = await loadVault();
+		expect(await v.vaultGet('k')).toBe('v');
+		const aside = fs.readdirSync(root).filter((f) => f.startsWith('vault.json.bad-'));
+		expect(aside).toHaveLength(1);
+		expect(fs.readFileSync(path.join(root, aside[0] ?? ''), 'utf8')).toBe('{"k": "cut off');
 	});
 	test('two writes at once both land, in order', async () => {
 		const v = await loadVault();

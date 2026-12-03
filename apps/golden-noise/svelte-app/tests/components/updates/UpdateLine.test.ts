@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import UpdateLine from '#lib/components/updates/UpdateLine.svelte';
-import { updateLine } from '#lib/components/updates/updates.svelte.js';
+import { checkButton, updateLine } from '#lib/components/updates/updates.svelte.js';
 import { hostInfo } from '#lib/state/index.js';
 
 /** the desktop app: a newer 1.5.0 when `newer`; remembers the names of the calls */
@@ -23,15 +23,18 @@ beforeEach(() => {
 	updateLine.busy = false;
 	updateLine.message = '';
 	updateLine.latest = '';
+	updateLine.outcome = '';
+	checkButton.reset();
 	hostInfo.receive({ version: '1.4.0', platform: 'windows' });
 });
 afterEach(() => {
 	delete window.HUBW;
 });
 
-test('the line shows the product name', () => {
-	render(UpdateLine);
-	expect(screen.getByRole('heading', { name: 'aGoldenNoise' })).toBeInTheDocument();
+test('the name bar shows the product name and the system', () => {
+	const { container } = render(UpdateLine);
+	expect(container).toHaveTextContent('aGoldenNoise');
+	expect(container.querySelector('.platform')).toBeInTheDocument();
 });
 
 test('the version the host gave is shown without a trailing .0', () => {
@@ -66,6 +69,43 @@ test('inside the app, Check for updates asks the host and shows its answer', asy
 		expect(screen.getByRole('status')).toHaveTextContent('You have the latest version (v1.4.0).');
 	});
 	expect(names).toEqual(['updateCheck']);
+});
+
+test('the button says it is checking, then "✓ Up to date"', async () => {
+	let answer: (value: unknown) => void = () => undefined;
+	window.HUBW = {
+		call: () =>
+			new Promise((resolve) => {
+				answer = resolve;
+			})
+	};
+	render(UpdateLine);
+	await fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+	expect(screen.getByRole('button', { name: 'Checking for updates…' })).toBeDisabled();
+	answer({ available: false, current: '1.4.0' });
+	expect(await screen.findByRole('button', { name: '✓ Up to date' })).toBeInTheDocument();
+});
+
+test('a check that fails: the button says "Couldn\'t check"', async () => {
+	window.HUBW = { call: () => Promise.reject(new Error('no-token')) };
+	render(UpdateLine);
+	await fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+	expect(await screen.findByRole('button', { name: "Couldn't check" })).toBeInTheDocument();
+});
+
+test('on a phone the button shows only while a check runs or says how it went', async () => {
+	hostInfo.receive({ version: '1.4.0', platform: 'android' });
+	render(UpdateLine);
+	expect(screen.queryByRole('button')).toBeNull();
+	checkButton.start();
+	expect(await screen.findByRole('button', { name: 'Checking for updates…' })).toBeInTheDocument();
+});
+
+test('on a phone a waiting update still shows its button', () => {
+	hostInfo.receive({ version: '1.4.0', platform: 'android' });
+	updateLine.latest = '1.5.0';
+	render(UpdateLine);
+	expect(screen.getByRole('button', { name: 'Update to v1.5.0' })).toBeInTheDocument();
 });
 
 test('a newer version found turns the button into "Update to v…"', async () => {

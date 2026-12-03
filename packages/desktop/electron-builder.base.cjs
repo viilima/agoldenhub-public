@@ -60,4 +60,9 @@ const base = desktopBase({
 /** a file in this package's page/ (the window and app icons electron-builder needs as files) */
 const pageFile = (/** @type {string} */ name) => path.join(DESKTOP, 'page', name);
 
-module.exports = { base, desktopBase, pageFile };
+/**
+ * every Windows build's afterPack: writes resources/app-files.json, the list the Danger zone's Uninstall of an unzipped
+ * copy deletes from (does nothing on other systems)
+ */
+const afterPack = path.join(DESKTOP, 'ag-afterpack.cjs');
+module.exports = { afterPack, base, desktopBase, pageFile };

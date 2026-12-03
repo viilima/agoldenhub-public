@@ -34,9 +34,24 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
+test('a held setting saved past its speaker’s safe line opens inside it', async () => {
+	localStorage.setItem(
+		'agn.s',
+		JSON.stringify({
+			p: { bass: 12 },
+			spk: [{ id: 'desk', name: 'Desk', low_hz: 80, woofer_in: 3 }],
+			spkOn: 'desk',
+			spkLock: { bass: true }
+		})
+	);
+	await show();
+	const { sound } = await import('#lib/state/index.js');
+	expect(sound.params.bass).toBe(3);
+});
+
 test('the screen shows the product name', async () => {
 	await show();
-	expect(screen.getByRole('heading', { name: 'aGoldenNoise' })).toBeInTheDocument();
+	expect(document.querySelector('.name-bar')).toHaveTextContent('aGoldenNoise');
 });
 
 test('Make is shown first, Settings hidden', async () => {
@@ -64,15 +79,22 @@ test('Android’s Back key from Settings returns to Make, then lets the phone le
 	await show();
 	await fireEvent.click(tab('Settings'));
 	expect(window.agBack?.()).toBe(true);
-	await vi.waitFor(() => {
-		expect(makeShown()).toBeInTheDocument();
-	});
+	// 5 s: the whole repository's tests run at once in CI and the root Vitest run, and Make takes a while to draw then
+	await vi.waitFor(
+		() => {
+			expect(makeShown()).toBeInTheDocument();
+		},
+		{ timeout: 5000 }
+	);
 	expect(window.agBack?.()).toBe(false);
 });
 
 test('the very first time, the start setup opens by itself', async () => {
 	await show({ setupDone: false });
-	await vi.waitFor(() => {
-		expect(screen.getByRole('dialog')).toBeInTheDocument();
-	});
+	await vi.waitFor(
+		() => {
+			expect(screen.getByRole('dialog')).toBeInTheDocument();
+		},
+		{ timeout: 5000 }
+	);
 });

@@ -16,7 +16,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/* vaultGet / vaultSet (host-bridge.md): secrets (the Claude key) on the phone, never in plain text and never in
+/* Behind claudeKey and claude (host-bridge.md; MainActivity): secrets (the Claude key) on the phone, never in plain text and never in
  * Documents. Each one is encrypted with a key that lives in the Android Keystore (it can't be read out of the phone,
  * not even by the app) and kept in the app's own private storage. Uninstalling or "Reset the app" removes them.
  * Ported from the released aGoldenNoise's Vault.java (window.agVault there): the same Keystore alias, SharedPreferences

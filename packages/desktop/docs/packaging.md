@@ -47,7 +47,7 @@ At run time the page is found relative to this package ([base/index.ts](../src/b
 Outside the asar (Windows only):
 
 - `extraResources`: `apps/app-store/windows/native/aghelper.exe` → `resources/native/` (skipped when it wasn't built).
-- `afterPack` ([apps/app-store/windows/ag-afterpack.cjs](../../../apps/app-store/windows/ag-afterpack.cjs)): writes `resources/app-files.json`, the list of every shipped file with its size and SHA-256. The Danger zone's Uninstall of an unzipped copy deletes only files that still match this list.
+- `afterPack` ([ag-afterpack.cjs](../ag-afterpack.cjs), exported as `afterPack` by `electron-builder.base.cjs`; every Windows build sets it): writes `resources/app-files.json`, the list of every shipped file with its size and SHA-256. The Danger zone's Uninstall of an unzipped copy deletes only files that still match this list.
 
 ## Native helper
 

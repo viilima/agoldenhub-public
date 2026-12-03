@@ -1,6 +1,6 @@
-/* httpPost: the speaker lookup asks Claude from here (a page opened from disk can't always reach the API itself). Only
- * the Claude API, only https, redirects never followed. */
-import { HTTP_ALLOWED, isRecord } from '../base/index.js';
+/* The POST behind the claude call (core/claude.ts): the speaker lookup asks Claude from here (a page opened from disk
+ * can't always reach the API itself). Only the Claude API, only https, redirects never followed. */
+import { HTTP_ALLOWED } from '../base/index.js';
 
 /** is this the one address requests may go to? */
 export function allowedUrl(url: string): boolean {
@@ -11,14 +11,6 @@ export function allowedUrl(url: string): boolean {
 	} catch {
 		return false;
 	}
-}
-
-/** the request headers the page sent: only names with string values */
-export function headersOf(v: unknown): Record<string, string> {
-	const out: Record<string, string> = {};
-	if (!isRecord(v)) return out;
-	for (const [k, x] of Object.entries(v)) if (typeof x === 'string') out[k] = x;
-	return out;
 }
 
 export type PostAnswer = { status: number; body: string } | { error: 'not-allowed' | 'network' };

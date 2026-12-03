@@ -36,8 +36,9 @@ final class Updates {
     private final Consumer<String> toast;
     private final String action;
     private BroadcastReceiver receiver;
-    /** the newest release's APK (its GitHub API address), from the last check */
-    private volatile String apkUrl;
+    /** the newest release's APK (its GitHub API address), its SHA-256 and size as GitHub lists them, from the last check */
+    private volatile String apkUrl, apkSha = "";
+    private volatile long apkSize = 0;
 
     Updates(Activity a, Consumer<String> js, Consumer<String> toast) {
         this.a = a;
@@ -46,7 +47,7 @@ final class Updates {
         this.action = a.getPackageName() + ".INSTALL_RESULT";
     }
 
-    /** {available, latest, current}. Errors: "network", "http-<status>". */
+    /** {available, latest, current}. Errors: "network", "http-<status>", "bad-answer" (GitHub's answer isn't a release). */
     JSONObject check() throws Exception {
         String current = BuildConfig.VERSION_NAME;
         HttpURLConnection c = null;
@@ -57,24 +58,33 @@ final class Updates {
             JSONObject rel = new JSONObject(Net.readAll(c.getInputStream()));
             String latest = rel.optString("tag_name", "").replaceFirst("^v", "");
             JSONArray assets = rel.optJSONArray("assets");
-            String url = null;
+            String url = null, sha = "";
+            long size = 0;
             for (int i = 0; assets != null && i < assets.length(); i++) {
-                JSONObject asset = assets.getJSONObject(i);
-                if (APK_NAME.equals(asset.optString("name"))) url = asset.optString("url");
+                JSONObject asset = assets.optJSONObject(i);
+                if (asset == null || !APK_NAME.equals(asset.optString("name"))) continue;
+                url = asset.optString("url");
+                sha = asset.optString("digest").replaceFirst("^sha256:", "").toLowerCase(java.util.Locale.ROOT);
+                size = asset.optLong("size", 0);
             }
             apkUrl = url;          // kept even when it's this version: Force update reinstalls it
+            apkSha = sha;
+            apkSize = size;
             JSONObject out = new JSONObject().put("available", url != null && cmp(latest, current) > 0).put("current", current);
             if (!latest.isEmpty()) out.put("latest", latest);
             return out;
-        } catch (IOException | JSONException e) {
+        } catch (IOException e) {
             throw new Exception("network");
+        } catch (JSONException e) {          // GitHub was reached, but its answer isn't a release: not the connection
+            throw new Exception("bad-answer");
         } finally {
             if (c != null) c.disconnect();
         }
     }
 
-    /** Downloads the newest APK into an install session and commits it: Android asks to install. Errors: "permission",
-     *  "no-asset", "network", "http-<status>", "write". Progress through window.updateProgress. */
+    /** Downloads the newest APK into an install session and commits it: Android asks to install. Only an APK that is
+     *  exactly the file GitHub lists (size and SHA-256) is committed. Errors: "permission", "no-asset" (also: GitHub gave
+     *  no SHA-256), "network", "http-<status>", "checksum", "write". Progress through window.updateProgress. */
     JSONObject install() throws Exception {
         if (!a.getPackageManager().canRequestPackageInstalls()) {
             a.runOnUiThread(() -> {
@@ -83,8 +93,9 @@ final class Updates {
             throw new Exception("permission");
         }
         if (apkUrl == null) check();          // the app restarted since the page last checked
-        String url = apkUrl;
-        if (url == null) throw new Exception("no-asset");
+        String url = apkUrl, sha = apkSha;
+        long size = apkSize;
+        if (url == null || !sha.matches("[0-9a-f]{64}") || size <= 0) throw new Exception("no-asset");
         HttpURLConnection c = null;
         PackageInstaller pi = a.getPackageManager().getPackageInstaller();
         PackageInstaller.Session session = null;
@@ -95,28 +106,37 @@ final class Updates {
             if (code >= 300 && code < 400) {
                 String loc = c.getHeaderField("Location");
                 c.disconnect();
+                if (loc == null || !loc.startsWith("https://")) throw new Exception("network");
                 c = (HttpURLConnection) new URL(loc).openConnection();
+                c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 code = c.getResponseCode();
             }
             if (code != 200) throw new Exception("http-" + code);
-            long total = c.getContentLengthLong();
+            long total = size;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(a.getPackageName());
             if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int id = pi.createSession(params);
             session = pi.openSession(id);
-            try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("base.apk", 0, total > 0 ? total : -1)) {
+            try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("base.apk", 0, total)) {
                 byte[] buf = new byte[65536];
                 long done = 0;
                 int n, last = -1;
                 while ((n = in.read(buf)) != -1) {
+                    if (done + n > total) throw new Exception("checksum");
                     out.write(buf, 0, n);
+                    md.update(buf, 0, n);
                     done += n;
-                    int pct = total > 0 ? (int) (done * 100 / total) : 0;
+                    int pct = (int) (done * 100 / total);
                     if (pct != last) { last = pct; js.accept("window.updateProgress&&window.updateProgress(" + pct + ")"); }
                 }
+                if (done != total) throw new Exception("network");          // the connection ended early
+                StringBuilder hex = new StringBuilder();
+                for (byte b : md.digest()) hex.append(String.format("%02x", b));
+                if (!hex.toString().equals(sha)) throw new Exception("checksum");
                 session.fsync(out);
             }
             PendingIntent sender = PendingIntent.getBroadcast(a, id, new Intent(action).setPackage(a.getPackageName()),

@@ -118,9 +118,10 @@ public class MainActivity extends Activity {
                 try {
                     JSONObject r = handle(name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
                     out = r == null ? "{}" : r.toString();
-                } catch (Exception e) {
+                } catch (Throwable e) {          // an Error too: the page's call must always be answered
                     ok = false;
-                    out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
+                    String m = e instanceof Exception ? e.getMessage() : null;
+                    out = "{\"error\":" + JSONObject.quote(m == null ? "Something went wrong." : m) + "}";
                 }
                 js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
             });
@@ -135,13 +136,27 @@ public class MainActivity extends Activity {
             case "saveBegin": return save.begin(a.optString("name", "aGoldenNoise"), a.optString("mime"));
             case "saveAppend": save.append(a.optString("b64")); return new JSONObject();
             case "saveFlush":
-                save.flush(a.optLong("times", 1), pct -> js("window.saveProgress&&window.saveProgress(" + pct + ")"));
+                save.flush(a.optLong("times", 0), pct -> js("window.saveProgress&&window.saveProgress(" + pct + ")"));
                 return new JSONObject();
             case "saveEnd": return save.end();
             case "saveCancel": save.cancel(); return new JSONObject();
-            case "httpPost": return Net.postToClaude(a.optString("url"), a.optJSONObject("headers"), a.optString("body"));
-            case "vaultGet": return new JSONObject().put("value", vault.get(a.optString("key")));
-            case "vaultSet": return new JSONObject().put("safe", vault.set(a.optString("key"), a.optString("value")));
+            // Settings → Claude: {key} keeps it encrypted ('' removes it), {} only asks whether there is one. The key
+            // itself never goes back to the page.
+            case "claudeKey": {
+                JSONObject out = new JSONObject();
+                if (a.has("key")) {
+                    Object k = a.opt("key");
+                    if (!(k instanceof String)) throw new Exception("write");
+                    out.put("safe", vault.set(Net.CLAUDE_KEY, ((String) k).trim()));
+                }
+                return out.put("has", !vault.get(Net.CLAUDE_KEY).isEmpty());
+            }
+            // one Messages API request, sent from here with the kept key: {status, answer}
+            case "claude": {
+                JSONObject request = a.optJSONObject("request");
+                if (request == null) throw new Exception("not-allowed");
+                return Net.askClaude(vault.get(Net.CLAUDE_KEY), request);
+            }
             case "updateCheck": return updates.check();
             case "updateInstall": return updates.install();
         }

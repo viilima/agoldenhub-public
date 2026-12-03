@@ -9,7 +9,7 @@
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { trayIcon } from './tray-icon.js';
-import { app, dialog, ipcMain, Menu, shell, Tray } from 'electron';
+import { app, ipcMain, Menu, shell, Tray } from 'electron';
 import type { BrowserWindow } from 'electron';
 import {
 	asBoolean,
@@ -21,7 +21,7 @@ import {
 	sys32,
 	writeFileAtomic
 } from '../base/index.js';
-import { parseRegQuery, self } from '../platform/index.js';
+import { box, parseRegQuery, self } from '../platform/index.js';
 import { wire as wireDanger, type DangerOptions, type Extension } from './danger.js';
 import { placement, readPlacement } from './placement.js';
 
@@ -58,27 +58,39 @@ const saveOptions = serial(() =>
 );
 /** resolves once the tray.json writes asked for so far are done (the quit waits for it) */
 export const trayWritten = (): Promise<void> => saveOptions.idle();
-/* "Quit <app>?" when Ask before quitting is on: true to go on. Asked once per quit (the rest of the quit doesn't ask again). */
+/* "Quit <app>?" when Ask before quitting is on: true to go on. The question is the app's own pop-up (platform/popup.ts),
+ * which answers later: this first call says "not yet" (the quit stops) and asks; Quit then quits for real (app.quit()),
+ * and that quit doesn't ask again. While the question is open, another quit is held back without a second question. */
+let asking = false;
 function okToQuit(): boolean {
 	if (!ask || asked) return true;
-	const parent = win && !win.isDestroyed() && win.isVisible() ? win : undefined;
-	const options: Electron.MessageBoxSyncOptions = {
-		type: 'question',
-		title: name,
-		message: `Quit ${name}?`,
-		detail: 'Settings → Ask before quitting turns this question off.',
-		buttons: ['Quit', 'Cancel'],
-		defaultId: 0,
-		cancelId: 1,
-		noLink: true
-	};
-	// the synchronous pop-up on purpose: the window's 'close' handler must know the answer before it returns
-	const r = parent
-		? dialog.showMessageBoxSync(parent, options)
-		: dialog.showMessageBoxSync(options);
-	if (r !== 0) return false;
-	asked = true;
-	return true;
+	if (asking) return false;
+	asking = true;
+	const parent = win && !win.isDestroyed() && win.isVisible() ? win : null;
+	box(
+		parent,
+		{
+			type: 'question',
+			title: name,
+			message: `Quit ${name}?`,
+			detail: 'Settings → Ask before quitting turns this question off.',
+			buttons: ['Quit', 'Cancel'],
+			defaultId: 0,
+			cancelId: 1
+		},
+		{ themeFrom: win } // a hidden window still knows the theme
+	).then(
+		(r) => {
+			asking = false;
+			if (r.response !== 0) return;
+			asked = true;
+			app.quit();
+		},
+		() => {
+			asking = false;
+		}
+	);
+	return false;
 }
 function show(): void {
 	if (!win || win.isDestroyed()) return;

@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { app, net, safeStorage } from 'electron';
+import { writeFileAtomic } from '../base/index.js';
 
 const keyFile = (): string => path.join(app.getPath('userData'), 'claude-key.bin');
 const MESSAGES_URL = 'https://api.anthropic.com/v1/messages';
@@ -34,8 +35,8 @@ export async function saveClaudeKey(key: string): Promise<void> {
 		throw new Error(
 			"This system has no keyring to protect the key with, so it isn't kept. Set up one (GNOME Keyring or KWallet) and try again."
 		);
-	await fs.mkdir(path.dirname(keyFile()), { recursive: true });
-	await fs.writeFile(keyFile(), await safeStorage.encryptStringAsync(key), { mode: 0o600 });
+	// whole or not at all, on the disk before it counts: a cut-off key file would read as no key
+	await writeFileAtomic(keyFile(), await safeStorage.encryptStringAsync(key), { mode: 0o600 });
 }
 
 /** the key, '' when there is none or it can't be decrypted any more (another account, a reset keyring) */
