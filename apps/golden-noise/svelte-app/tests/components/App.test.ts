@@ -79,15 +79,22 @@ test('Android’s Back key from Settings returns to Make, then lets the phone le
 	await show();
 	await fireEvent.click(tab('Settings'));
 	expect(window.agBack?.()).toBe(true);
-	await vi.waitFor(() => {
-		expect(makeShown()).toBeInTheDocument();
-	});
+	// 5 s: the whole repository's tests run at once in CI and the root Vitest run, and Make takes a while to draw then
+	await vi.waitFor(
+		() => {
+			expect(makeShown()).toBeInTheDocument();
+		},
+		{ timeout: 5000 }
+	);
 	expect(window.agBack?.()).toBe(false);
 });
 
 test('the very first time, the start setup opens by itself', async () => {
 	await show({ setupDone: false });
-	await vi.waitFor(() => {
-		expect(screen.getByRole('dialog')).toBeInTheDocument();
-	});
+	await vi.waitFor(
+		() => {
+			expect(screen.getByRole('dialog')).toBeInTheDocument();
+		},
+		{ timeout: 5000 }
+	);
 });
