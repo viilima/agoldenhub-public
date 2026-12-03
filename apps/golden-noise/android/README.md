@@ -8,7 +8,7 @@ Builds in the pinned toolchain ([docs/android-testing.md](../../../docs/android-
 
 ## Build
 
-Needs JDK 17, Gradle 8.9 on `PATH` and an Android SDK (`ANDROID_HOME` or `local.properties`), as for [aGoldenHub's Android app](../../app-store/android/README.md).
+Needs JDK 17, Gradle 9.6 or newer on `PATH` and an Android SDK (`ANDROID_HOME` or `local.properties`), as for [aGoldenHub's Android app](../../app-store/android/README.md).
 
 ```sh
 npx turbo run apk --filter=@agoldenhub/golden-noise-android   # repo root: builds the svelte-app, then `gradle :app:assembleRelease`

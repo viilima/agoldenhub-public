@@ -109,14 +109,23 @@ Three workflows, all using [.github/actions/setup](../../../.github/actions/setu
 - **rules** (not on `main`): `node --test '.github/tests/*.test.mjs'`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
 - **check**: `npm run check-format` first (seconds), `tsc -p tsconfig.json` for the root scripts, then `turbo run lint typecheck test` as one turbo run, so the three share their `^build` tasks and run in parallel, each restored from the remote cache when unchanged.
 - **e2e**: `npm run e2e`, the built page in the runner's Chrome and Firefox.
-- **android (app-store / golden-timer / golden-noise)** (not on `main`): each app's page, then a debug APK through `nix/android/apk.mjs`, with Java 17 and Gradle `GRADLE_VERSION` (8.9, as in `nix/android`). The apps share this toolchain, so an Android Gradle plugin or Gradle update that breaks any of them (the plugin 9 needs Gradle 9.6 and build-tools 36) fails on its pull request, not at release.
+- **android-toolchain** (not on `main`): builds the pinned Android toolchain, `nix/android#build` ([android-testing.md](../../../docs/android-testing.md)), and pushes it to the Cachix cache. Nothing app-specific runs here, so it only rebuilds when `nix/android` (its `flake.lock`) changes; otherwise every path is already in the cache and it takes seconds.
+- **android (app-store / golden-timer / golden-noise)** (not on `main`, after android-toolchain): each app's page, then a debug APK through `nix/android/apk.mjs` with `AGOLDEN_APK_TOOLCHAIN=nix`, so Gradle runs inside that toolchain (downloaded from the cache, never built here) and not in whatever the runner ships. `setup-gradle` only caches Gradle's own downloads (the Android Gradle plugin). The apps share the toolchain, so an Android Gradle plugin or Gradle update that breaks any of them fails on its pull request, not at release.
 - **CI ok**: fails when any of them failed or was cancelled. It is the one check the `main` ruleset requires.
 
 [.github/workflows/release.yml](../../../.github/workflows/release.yml) (**Release**) runs on every push to `main` and by hand:
 
 1. **ci** (ci.yml) and **plan**: `release.mjs main <merged branch>` with the head branch of the pull request the commit merged (GitHub's API) decides: release when it is `release/v<version>` and the tag is new; correct when the version changed without one; otherwise nothing. A commit that reached `main` without a pull request gets a warning.
-2. After both, side by side: **apk** (ubuntu: Java 17, Gradle, the signing key from `PUBLIC_KEYSTORE_*` secrets or a one-off key with a warning, `npm run apk`), **exe** (windows: `update-config.json`, the helper, `npm run dist`) and **appimage** (ubuntu: `update-config.json`, `npm run dist:linux`); both write `update-config.json` (`{ token }` from `UPDATE_TOKEN`) with [.github/scripts/update-config.mjs](../../../.github/scripts/update-config.mjs). Each uploads its file as an artifact.
+2. After both, side by side: **apk** (ubuntu: the same Nix toolchain from the cache, the signing key from `PUBLIC_KEYSTORE_*` secrets or a one-off key with a warning, `npm run apk`), **exe** (windows: `update-config.json`, the helper, `npm run dist`) and **appimage** (ubuntu: `update-config.json`, `npm run dist:linux`); both write `update-config.json` (`{ token }` from `UPDATE_TOKEN`) with [.github/scripts/update-config.mjs](../../../.github/scripts/update-config.mjs). Each uploads its file as an artifact.
 3. **publish**: build provenance attestation for the three files, VirusTotal (with `VIRUSTOTAL_API_KEY`), release notes ([.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md), files changed since the previous release, SHA-256 sums, `gh attestation verify` commands), `gh release create v<version>` with all three, then deletes all but the 3 newest releases.
+
+Nix and the cache come from [.github/actions/nix](../../../.github/actions/nix/action.yml): Nix with the `i686-linux` platform (the SDK's build-tools need a 32-bit `ncurses5`), and Cachix when the repository variable `CACHIX_NAME` is set. Only android-toolchain pushes, with the secret `CACHIX_AUTH_TOKEN`; the others only download, and on fork pull requests (no secrets) nothing is pushed. Without `CACHIX_NAME` everything still works, downloading from cache.nixos.org every run. To set the cache up:
+
+```sh
+# a Cachix cache: create it on app.cachix.org, then an auth token with write access to it
+gh variable set CACHIX_NAME --body <cache-name>     # placeholder: your cache's name
+gh secret set CACHIX_AUTH_TOKEN                     # paste the token when asked
+```
 
 [.github/workflows/badges.yml](../../../.github/workflows/badges.yml): the README badges, on every push to `main` ([monorepo.md → README badges](../../../docs/monorepo.md#readme-badges)).
 

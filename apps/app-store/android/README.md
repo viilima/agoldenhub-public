@@ -6,7 +6,7 @@ The npm workspace exists so turbo builds `@agoldenhub/app-store-svelte-app` befo
 
 ## Build
 
-`npm run apk` runs [nix/android/apk.mjs](../../../nix/android/apk.mjs): with JDK 17 and an Android SDK already set up (`ANDROID_HOME`), Gradle runs as is; otherwise it runs inside the pinned toolchain, `nix develop ./nix/android` (JDK 17, Gradle 8, SDK 34: [docs/android-testing.md](../../../docs/android-testing.md)), so a machine with Nix needs nothing else. With the release key (`KS_PATH` or `app/release.jks`, and `KS_PASS`) it builds the signed release APK; without it, it warns and builds a **debug** APK signed with the SDK's debug key, which installs on a test phone but not over a copy from GitHub.
+`npm run apk` runs [nix/android/apk.mjs](../../../nix/android/apk.mjs): with JDK 17 and an Android SDK already set up (`ANDROID_HOME`), Gradle runs as is; otherwise it runs inside the pinned toolchain, `nix develop ./nix/android#build` (JDK 17, Gradle 9, SDK 34: [docs/android-testing.md](../../../docs/android-testing.md)), so a machine with Nix needs nothing else. It prints why it chose the pinned one. `AGOLDEN_APK_TOOLCHAIN=nix` always uses it (CI does, so a build never depends on the runner), `=here` never does. With the release key (`KS_PATH` or `app/release.jks`, and `KS_PASS`) it builds the signed release APK; without it, it warns and builds a **debug** APK signed with the SDK's debug key, which installs on a test phone but not over a copy from GitHub.
 
 ```sh
 npm run deps    # repo root, optional: download the Gradle plugins first (`gradle :app:dependencies`)
