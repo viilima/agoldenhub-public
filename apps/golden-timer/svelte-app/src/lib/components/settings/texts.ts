@@ -1,4 +1,4 @@
-// The words of the Settings page, English and French (Text size and Theme: @agoldenhub/page-parts DisplayRows).
+// The words of the Settings page, English and French (Text size and Theme: @agoldenhub/svelte-components DisplayCard).
 import { isFrench } from '#lib/texts.js';
 import type { SoundOrder } from '#lib/components/timesup/index.js';
 import type { SkipReason } from './actions.js';

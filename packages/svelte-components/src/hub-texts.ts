@@ -1,7 +1,6 @@
-// The words of Settings → aGoldenHub and the bar, English and French (the released app's). Data only.
-import { isFrench } from '@agoldenhub/page';
-
-const en = {
+// The words of Settings → aGoldenHub (HubCard) and the bar (HubBar), in English and French (the app picks the
+// language). They never name the app they are in.
+const ENGLISH = {
 	heading: 'aGoldenHub',
 	why: 'aGoldenHub keeps all your aGolden apps in one place: installing, versions and updates.',
 	get: 'Get aGoldenHub',
@@ -11,7 +10,7 @@ const en = {
 	barWhy: 'It goes through the other aGolden apps, with the button to get aGoldenHub.'
 };
 
-const fr: typeof en = {
+const FRENCH: HubTexts = {
 	heading: 'aGoldenHub',
 	why: 'aGoldenHub garde toutes vos apps aGolden au même endroit : installer, versions et mises à jour.',
 	get: 'Obtenir aGoldenHub',
@@ -21,4 +20,6 @@ const fr: typeof en = {
 	barWhy: "Elle passe d'une app aGolden à l'autre, avec le bouton pour obtenir aGoldenHub."
 };
 
-export const texts = isFrench ? fr : en;
+export type HubTexts = typeof ENGLISH;
+
+export const hubTexts = (french: boolean): HubTexts => (french ? FRENCH : ENGLISH);

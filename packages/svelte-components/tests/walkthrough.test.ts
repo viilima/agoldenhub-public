@@ -138,3 +138,11 @@ describe('canOpen', () => {
 		expect(walk.canOpen).toBe(true);
 	});
 });
+
+test('steps given as a function are read at each start, not when it is made', () => {
+	let steps: typeof STEPS = [];
+	const walk = new Walkthrough({ doneKey: KEY, steps: () => steps });
+	steps = STEPS;
+	walk.start();
+	expect(walk.count).toBe(STEPS.length + 2);
+});

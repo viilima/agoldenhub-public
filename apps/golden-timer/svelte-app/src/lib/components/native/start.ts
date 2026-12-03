@@ -1,5 +1,5 @@
 // Starting the native feature, once, from App.svelte (after the timers restored).
-import { on } from 'svelte/events';
+import { onShown } from '@agoldenhub/page';
 import { loadHost, refreshHost, takeDismissOnce } from './actions.js';
 import { startSync } from './sync.svelte.js';
 
@@ -11,9 +11,7 @@ export function startNative(): () => void {
 	const stopSync = startSync();
 	let stopped = false;
 	void loadHost().then(() => (stopped ? undefined : takeDismissOnce()));
-	const stopVisible = on(document, 'visibilitychange', () => {
-		if (!document.hidden) void refreshHost();
-	});
+	const stopVisible = onShown(() => void refreshHost());
 	return () => {
 		stopped = true;
 		stopSync();

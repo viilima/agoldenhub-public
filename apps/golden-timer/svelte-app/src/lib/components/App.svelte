@@ -1,26 +1,26 @@
 <script lang="ts">
 	// aGoldenTimer's screen: the three pages of the earlier app, each made of feature folders (src/lib/components/<feature>/).
 	import { onMount } from 'svelte';
-	import { Tabs } from '@agoldenhub/svelte-components';
+	import { HubBar, hubTexts, SetupScreen, Tabs } from '@agoldenhub/svelte-components';
 	import {
 		CoinHistory,
 		CoinPanel,
 		type CallWonOutcome,
 		spaceKey
 	} from '#lib/components/coin/index.js';
-	import { HubBarView, SetupScreen } from '@agoldenhub/page-parts';
 	import { AlarmsCard, alarms } from '#lib/components/alarms/index.js';
 	import { CategoriesPanel, LogPanel, startLog } from '#lib/components/log/index.js';
 	import { NotificationsWarning, startNative } from '#lib/components/native/index.js';
-	import { walkthrough } from '#lib/components/setup/index.js';
+	import { OTHER_APPS } from '#lib/components/hub/index.js';
+	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { RandomPanel, randomTimer } from '#lib/components/random/index.js';
 	import { SettingsPage } from '#lib/components/settings/index.js';
 	import { NewTimerCard, RunningCard, timers } from '#lib/components/timers/index.js';
 	import { TimesUpOverlay } from '#lib/components/timesup/index.js';
 	import { timersBadge } from '#lib/components/badge.js';
 	import { installHostApi } from '#lib/host.js';
-	import { hubBar, type LogEntry, TABS, type TabName, tabs, timerLog } from '#lib/state/index.js';
-	import { tabLabels, tabsLabel } from '#lib/texts.js';
+	import { type LogEntry, TABS, type TabName, tabs, timerLog } from '#lib/state/index.js';
+	import { isFrench, tabLabels, tabsLabel } from '#lib/texts.js';
 
 	const tabList = $derived(
 		TABS.map((value) => ({
@@ -129,9 +129,9 @@
 	</section>
 </main>
 <TimesUpOverlay />
-<HubBarView bar={hubBar} />
+<HubBar apps={OTHER_APPS} texts={hubTexts(isFrench)} />
 {#if walkthrough.isOpen}
-	<SetupScreen {walkthrough} />
+	<SetupScreen {walkthrough} texts={setupTexts} />
 {/if}
 
 <style>

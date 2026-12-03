@@ -2,7 +2,7 @@
 import { checkScreen, hub, toast } from '#lib/state/index.js';
 import { isRecord } from '@agoldenhub/types';
 import { parseHubInfo } from '#lib/contract/index.js';
-import { readJson, remove } from '@agoldenhub/page';
+import { onShown, readJson, remove } from '@agoldenhub/page';
 import { claudeKey } from '#lib/claude/index.js';
 import { inView, loadStatus, pollRunning } from './actions.js';
 
@@ -49,6 +49,10 @@ export function runHub(): () => void {
 			);
 		}, 1500);
 	}
+	// back in view: which apps run may have changed meanwhile
+	const stopShown = onShown(() => {
+		if (inView()) void pollRunning();
+	});
 	const timer = setInterval(() => {
 		hub.now = Date.now(); // "Last checked … ago" moves on
 		if (inView()) void pollRunning();
@@ -56,5 +60,6 @@ export function runHub(): () => void {
 	return () => {
 		clearTimeout(lastAllNote);
 		clearInterval(timer);
+		stopShown();
 	};
 }

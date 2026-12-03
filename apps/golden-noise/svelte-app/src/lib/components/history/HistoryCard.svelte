@@ -1,6 +1,7 @@
 <script lang="ts">
 	// History: every sound settled on, newest first; ★ keeps one for good. Click one to load it.
 	import { Button, Card, SegmentedControl } from '@agoldenhub/svelte-components';
+	import { whileVisible } from '@agoldenhub/page';
 	import { onMount } from 'svelte';
 	import { soundTexts } from '#lib/components/sound/data.js';
 	import { sound } from '#lib/state/index.js';
@@ -12,12 +13,8 @@
 	import { texts } from './texts.js';
 
 	let now = $state(Date.now());
-	onMount(() => {
-		const timer = setInterval(() => (now = Date.now()), REDRAW_MS);
-		return () => {
-			clearInterval(timer);
-		};
-	});
+	// "5 min ago" moves on while the page shows, and catches up when it shows again
+	onMount(() => whileVisible(REDRAW_MS, () => (now = Date.now()), { onShow: true }));
 
 	const current = $derived(signature(sound.params));
 	const shown = $derived(history.view === 'fav' ? history.list.filter((e) => e.fav) : history.list);

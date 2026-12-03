@@ -16,7 +16,7 @@ beforeEach(() => {
 	Element.prototype.scrollIntoView = vi.fn();
 	localStorage.clear();
 	localStorage.setItem('ff.autoOffV2', 'true');
-	// the start setup has been through (its own tests are @agoldenhub/page-parts')
+	// the start setup has been through (its own tests are @agoldenhub/svelte-components')
 	localStorage.setItem('ag-setup-done', '1');
 	// state from the cleared storage (the timer log and alarms only read it once, and no test here counts them)
 	coin.load();

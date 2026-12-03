@@ -89,3 +89,23 @@ test('French words when asked', async () => {
 	});
 	expect(Object.keys(trayTexts(true))).toEqual(Object.keys(trayTexts(false)));
 });
+
+test('undoRefused: a change the desktop app could not take is undone; without it the switch stays', async () => {
+	for (const undoRefused of [true, false]) {
+		vi.resetModules();
+		const { trayOpt } = host({ min: true, close: false, ask: false });
+		const screen = await show({ trayOpt, undoRefused });
+		const { default: userEvent } = await import('@testing-library/user-event');
+		const min = (): HTMLInputElement => screen.getAllByRole('checkbox')[0] as HTMLInputElement;
+		await vi.waitFor(() => {
+			expect(min().checked).toBe(true);
+		});
+		trayOpt.mockRejectedValueOnce(new Error('tray.json not written'));
+		await userEvent.click(min());
+		expect(trayOpt).toHaveBeenCalledWith({ min: false });
+		await vi.waitFor(() => {
+			expect(min().checked).toBe(undoRefused);
+		});
+		cleanup();
+	}
+});

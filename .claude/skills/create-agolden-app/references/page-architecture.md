@@ -77,7 +77,7 @@ export function canStart(running: number, max: number): boolean {
 Consequences worth holding to:
 
 - `model.ts` never reads the clock, `localStorage`, `window` or state. `now` is a parameter. That is what lets its tests be plain and fast.
-- No user-visible string in markup or logic: it comes from the feature's `texts.ts`, which holds both languages the way [the start setup's](../../../../packages/page-parts/src/setup/texts.ts) does. Logic returns a key or a value, never a sentence.
+- No user-visible string in markup or logic: it comes from the feature's `texts.ts`, which holds both languages the way [the start setup's](../../../../packages/svelte-components/src/setup-texts.ts) does. Logic returns a key or a value, never a sentence.
 - Numbers with a meaning (a limit, a delay, a step) are named constants in the data file, not literals in the logic.
 - **Saved data is untrusted data.** It was written by an older version, or by nothing, or the storage was full. `saved.ts` exports the type and one `parse…(value: unknown)` built from the `@agoldenhub/types` guards that returns a valid value or the default, never throws, and drops what it does not understand. Nothing else in the feature touches raw stored values.
 - Data the hosts also read (a list both the page and the main process need) is a JSON file in `static/`, with its type and parser in `contract/`, as the hub does with its catalog.
@@ -115,7 +115,7 @@ A bug fixed during the work gets a test that fails without the fix.
 The whole page is one `index.html` opened from disk, on phones too. There is no network, so the costs are parse time and work per frame.
 
 - **Time comes from timestamps.** A running timer stores when it ends; what is left is `endsAt - now`. Counting down by subtracting a second per tick drifts, and stops while the page sleeps.
-- **One clock.** A single `now` in state, advanced by one interval, drives every countdown; it runs only while something is counting and the page is visible (`visibilitychange`). No interval per timer, none at rest.
+- **One clock.** A single `now` in state, advanced by one interval, drives every countdown; it runs only while something is counting and the page is visible (`whileVisible` from @agoldenhub/page). No interval per timer, none at rest.
 - **One-shot delays** use `Timer` from `@agoldenhub/types` (starting it again replaces the pending one), so nothing fires twice.
 - **Saving is batched**: write a whole value through the storage helpers a moment after the last change, not on every keystroke.
 - **Long lists** (a log that grows for years) render a window of them (the newest days, then "show more"), with keyed `{#each}`.

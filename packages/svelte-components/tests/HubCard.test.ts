@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+const APPS = [
+	{ icon: '⏱', title: 'aGoldenTimer', line: 'Timers' },
+	{ icon: '🌊', title: 'aGoldenNoise', line: 'Noise' }
+];
+
 // a fresh page for each test (the bar's switch is module state)
 let cleanup = (): void => undefined;
 let open = vi.fn();
@@ -9,9 +14,9 @@ const show = async (component: 'HubCard' | 'HubBar') => {
 	cleanup = testing.cleanup;
 	const { default: Component } =
 		component === 'HubCard'
-			? await import('#lib/components/hub/HubCard.svelte')
-			: await import('#lib/components/hub/HubBar.svelte');
-	testing.render(Component);
+			? await import('../src/HubCard.svelte')
+			: await import('../src/HubBar.svelte');
+	testing.render(Component, { apps: APPS });
 	const { default: userEvent } = await import('@testing-library/user-event');
 	return { screen: testing.screen, userEvent };
 };
@@ -53,6 +58,17 @@ test('the bar shows only while it is on, and its ✕ turns it off', async () => 
 	await userEvent.click(screen.getByRole('button', { name: /Hide the bar/ }));
 	expect(screen.queryByRole('complementary')).toBeNull();
 	expect(localStorage.getItem('ag-hubbar')).toBe('0');
+});
+
+test('the card shows one of the apps it is given', async () => {
+	const { screen } = await show('HubCard');
+	expect(screen.getByText(/aGoldenTimer|aGoldenNoise/)).toBeInTheDocument();
+});
+
+test('French words when asked, the same keys as English', async () => {
+	const { hubTexts } = await import('../src/hub-texts.js');
+	expect(hubTexts(true).get).toBe('Obtenir aGoldenHub');
+	expect(Object.keys(hubTexts(true))).toEqual(Object.keys(hubTexts(false)));
 });
 
 test('with the bar off nothing shows', async () => {
