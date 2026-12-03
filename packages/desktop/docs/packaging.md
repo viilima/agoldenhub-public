@@ -77,7 +77,7 @@ git fetch origin && git push origin origin/main:refs/heads/release/v2.2.0   # 1.
 1. **Push `release/v<MAJOR>.<MINOR>.<PATCH>`.** [release-branch.yml](../../../.github/workflows/release-branch.yml) (**Release branch**) checks the name and that the version is above every `v*` tag, merges `main` in, sets the version in the four files and `package-lock.json`, and, when [CHANGELOG.md](../../../CHANGELOG.md) has no section for it yet, writes one and [.github/RELEASE-NOTES.md](../../../.github/RELEASE-NOTES.md) (the text at the top of the release) from the titles of the pull requests merged since the last release. It commits that, opens the pull request into `main` and starts CI on the branch (its own pushes start no workflow, so it starts ci.yml by hand). Edit the notes on the branch; each push runs it again and changes nothing already done. CHANGELOG uses `## 2.2` for `2.2.0` and `## 2.2.1` for a patch.
 2. **Merge the pull request.** [release.yml](../../../.github/workflows/release.yml) (**Release**) runs CI on `main` again and, because the push merged `release/v<version>` (a branch of this repo) and tag `v<version>` is new, builds and publishes the release ([CI](#ci)).
 
-The rules live in [.github/release.mjs](../../../.github/release.mjs) (tests: `node --test .github/tests`), and are enforced in four places:
+The rules live in [.github/release.mjs](../../../.github/release.mjs) (tests: `node --test '.github/tests/*.test.mjs'`), and are enforced in four places:
 
 | Mistake                                                        | Caught by                                                                                                                                                                                                                       |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -106,7 +106,7 @@ Three workflows, all using [.github/actions/setup](../../../.github/actions/setu
 
 [.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every push to a pull request into `main` or `release/**`, by hand, from release-branch.yml, and as the first job of release.yml. A new push cancels the pull request's older run. Its jobs run side by side:
 
-- **rules** (not on `main`): `node --test .github/tests`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
+- **rules** (not on `main`): `node --test '.github/tests/*.test.mjs'`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
 - **check**: `npm run check-format` first (seconds), `tsc -p tsconfig.json` for the root scripts, then `turbo run lint typecheck test` as one turbo run, so the three share their `^build` tasks and run in parallel, each restored from the remote cache when unchanged.
 - **e2e**: `npm run e2e`, the built page in the runner's Chrome and Firefox.
 - **android (app-store / golden-timer / golden-noise)** (not on `main`): each app's page, then a debug APK through `nix/android/apk.mjs`, with Java 17 and Gradle `GRADLE_VERSION` (8.9, as in `nix/android`). The apps share this toolchain, so an Android Gradle plugin or Gradle update that breaks any of them (the plugin 9 needs Gradle 9.6 and build-tools 36) fails on its pull request, not at release.

@@ -145,7 +145,7 @@ Vitest already runs test files in parallel (`forks` pool, one worker per CPU cor
 2. `tsc -p tsconfig.json` for the root `*.mjs` files.
 3. `turbo run lint typecheck test --affected`: lint, typecheck and tests of the workspaces changed since `main`, one cached turbo task each (their `^build` first).
 
-`npm install` turns both hooks on: the root `prepare` script sets `git config core.hooksPath .config/git-hooks` (shared by all worktrees of the clone). Git only runs a hook file that is executable, so they are committed with mode `100755` (`git update-index --chmod=+x <file>`; `node --test .github/tests` fails otherwise). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
+`npm install` turns both hooks on: the root `prepare` script sets `git config core.hooksPath .config/git-hooks` (shared by all worktrees of the clone). Git only runs a hook file that is executable, so they are committed with mode `100755` (`git update-index --chmod=+x <file>`; `node --test '.github/tests/*.test.mjs'` fails otherwise). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
 
 ## Pre-push hook
 
@@ -169,7 +169,7 @@ The cache is local (`.turbo/` in each workspace and the root, git-ignored). A ta
 
 On GitHub Actions every job that runs turbo (through [.github/actions/setup](../.github/actions/setup/action.yml): ci.yml's `check`, `e2e` and `android`, release.yml's build jobs, badges.yml) shares [Vercel's Turborepo remote cache](https://turborepo.dev/docs/core-concepts/remote-caching), set up as in [Turborepo's guide (OpenID Connect)](https://turborepo.dev/docs/guides/ci-vendors/github-actions#using-openid-connect-recommended): before any turbo step, [`vercel/setup-turborepo-remote-cache-action`](https://github.com/vercel/setup-turborepo-remote-cache-action) exchanges the job's GitHub OIDC token (`permissions: id-token: write`) for a short-lived Turborepo token and sets `TURBO_TOKEN` and `TURBO_TEAM` for the later steps; the token is revoked when the job ends. A cached task (`build`, `lint`, `typecheck`, `test`) is then restored from any earlier run, on any branch or runner OS, instead of re-run. No stored secret. `dist` and `apk` are `cache: false`, so release files are always built fresh. Fork pull requests get no OIDC token: the setup action skips the step there and turbo runs uncached. The same action restores `node_modules` from the Actions cache, keyed by OS and the `package-lock.json` hash, and runs `npm clean-install` only on a miss.
 
-Setup, once: on the Vercel team, create an OIDC policy that trusts this GitHub repository ([Vercel: OIDC for external CI/CD](https://vercel.com/docs/oidc)); in the GitHub repository settings, add the Actions variable `TURBO_TEAM` (the team's slug or ID). Without them the step fails.
+Setup, once: on the Vercel team, create an OIDC policy that trusts this GitHub repository ([Vercel: OIDC for external CI/CD](https://vercel.com/docs/oidc)); in the GitHub repository settings, add the Actions variable `TURBO_TEAM` (the team's slug or ID). Every workflow passes it to `.github/actions/setup` as the `turbo-team` input (a composite action cannot read `vars` itself). Without them the step fails.
 
 The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files and `apps/app-store/svelte-app/vite.config.mjs`.
 

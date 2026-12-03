@@ -22,6 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          turbo-team: ${{ vars.TURBO_TEAM }}
       # through turbo's root tasks: they build what the tests import first (turbo.json). Coverage is cached (a hit
       # restores coverage/, tests.json included); a failing test still writes both reports, the last step fails the job
       - name: Tests with coverage

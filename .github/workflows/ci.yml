@@ -30,13 +30,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
       - name: Release rules
         env:
           BASE: ${{ github.base_ref || 'main' }}
           HEAD: ${{ github.head_ref || github.ref_name }}
         run: |
           git fetch --quiet --depth=1 origin "$BASE:refs/remotes/origin/$BASE"
-          node --test .github/tests
+          node --test '.github/tests/*.test.mjs'
           node .github/version.mjs
           node .github/release.mjs pr "$BASE" "$HEAD"
 
@@ -48,6 +51,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: Formatting (npm run format fixes it)
         run: npm run check-format
       - name: Root scripts
@@ -62,6 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          turbo-team: ${{ vars.TURBO_TEAM }}
       - name: End-to-end tests
         run: npm run e2e
 
@@ -79,6 +86,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+        with:
+          turbo-team: ${{ vars.TURBO_TEAM }}
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

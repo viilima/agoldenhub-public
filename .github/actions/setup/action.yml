@@ -3,6 +3,9 @@ description: >-
   Node 26, Vercel's Turborepo remote cache (OIDC) and the installed node_modules. node_modules is cached by OS and
   package-lock.json hash, so an unchanged lock skips `npm clean-install`. packages/desktop/docs/packaging.md#ci
 inputs:
+  turbo-team:
+    description: Vercel team of turbo's remote cache; pass vars.TURBO_TEAM (a composite action cannot read vars)
+    required: true
   modules-cache:
     description: restore/save node_modules (off on Windows, where workspace links are junctions)
     default: 'true'
@@ -18,7 +21,7 @@ runs:
       if: github.event.pull_request.head.repo.fork != true
       uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
       with:
-        team: ${{ vars.TURBO_TEAM }}
+        team: ${{ inputs.turbo-team }}
     - name: node_modules cache
       id: modules
       if: inputs.modules-cache == 'true'
