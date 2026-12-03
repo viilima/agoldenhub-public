@@ -32,6 +32,8 @@ final class SaveFile {
     /** held while the open file is written, closed or deleted: one at a time */
     private final Object lock = new Object();
     private OutputStream out;
+    /** the stream under `out` (what the provider gave), for syncing it to the disk at the end */
+    private OutputStream raw;
     private Uri uri;
     private String shown = "";
     /** saveCancel: the flush that's writing stops at its next piece */
@@ -66,7 +68,7 @@ final class SaveFile {
         try { o = a.getContentResolver().openOutputStream(u, "w"); } catch (Exception e) { o = null; }
         if (o == null) { delete(u); throw new Exception("open"); }        // the picker made it empty: take it away again
         String where = readable(u, name);
-        synchronized (lock) { out = new BufferedOutputStream(o, 1 << 20); uri = u; shown = where; }
+        synchronized (lock) { raw = o; out = new BufferedOutputStream(o, 1 << 20); uri = u; shown = where; }
         return new JSONObject().put("path", where);
     }
 
@@ -87,8 +89,13 @@ final class SaveFile {
         synchronized (pieces) { pieces.add(d); }
     }
 
-    /** Writes the pieces since the last flush `times` times in a row, then forgets them. */
+    /** The most rounds one flush may write. Twin: MAX_TIMES in apps/golden-noise/desktop/src/actions/calls.ts. */
+    static final long MAX_TIMES = 1_000_000L;
+
+    /** Writes the pieces since the last flush `times` times in a row, then forgets them. `times` outside 1..MAX_TIMES
+     *  (0 or less would write nothing and still answer "done") is refused as "write". */
     void flush(long times, IntConsumer progress) throws Exception {
+        if (times < 1 || times > MAX_TIMES) throw new Exception("write");
         List<byte[]> block;
         synchronized (pieces) { block = new ArrayList<>(pieces); pieces.clear(); }
         synchronized (lock) {
@@ -111,12 +118,21 @@ final class SaveFile {
         }
     }
 
-    /** Closes the finished file. {path}: where it is. */
+    /** Closes the finished file, on the disk first (a USB key may be pulled out next). {path}: where it is. */
     JSONObject end() throws Exception {
         synchronized (lock) {
             if (out == null) throw new Exception(stop ? "stopped" : "write");
-            OutputStream o = out;
+            OutputStream o = out, r = raw;
             out = null;
+            raw = null;
+            try {
+                o.flush();
+                // a file stream (the usual answer for a document) can be synced; a provider's own stream syncs on close
+                if (r instanceof java.io.FileOutputStream) ((java.io.FileOutputStream) r).getFD().sync();
+            } catch (IOException e) {
+                try { o.close(); } catch (Exception ignored) { }
+                throw new Exception(code(e));      // uri kept: saveCancel deletes it
+            }
             try { o.close(); } catch (IOException e) { throw new Exception(code(e)); }      // uri kept: saveCancel deletes it
             uri = null;
             return new JSONObject().put("path", shown);
@@ -138,6 +154,7 @@ final class SaveFile {
         if (out == null) return;
         try { out.close(); } catch (Exception ignored) { }
         out = null;
+        raw = null;
     }
     private void delete(Uri u) {
         try { DocumentsContract.deleteDocument(a.getContentResolver(), u); } catch (Exception ignored) { }

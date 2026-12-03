@@ -23,7 +23,7 @@ Each topic is documented in exactly one file, listed here; every other file link
 
 ## apps/app-store: aGoldenHub, its page and three platforms (a folder, not a workspace)
 
-- [apps/app-store/README.md](../../apps/app-store/README.md): the four workspaces side by side.
+- [apps/app-store/README.md](../../apps/app-store/README.md): the four workspaces side by side; the recorded feature tours of every app (`docs/tours/*.mp4`) and what they found.
 
 ## apps/app-store/windows (`@agoldenhub/app-store-windows`) and apps/app-store/linux-appimage (`@agoldenhub/app-store-linux-appimage`): the desktop apps
 
@@ -65,7 +65,6 @@ Each topic is documented in exactly one file, listed here; every other file link
 - [packages/desktop-kit/README.md](../../packages/desktop-kit/README.md): what `@agoldenhub/desktop-kit` holds (the main-process code every aGolden desktop app shares), its exports, what belongs in it, commands.
 - [packages/desktop-kit/docs/architecture.md](../../packages/desktop-kit/docs/architecture.md): its folders and layer rules, each module and what an app passes in.
 - [packages/page/README.md](../../packages/page/README.md): what `@agoldenhub/page` holds (storage, host call transport, theme and text-size state, first paint) and what belongs in it.
-- [packages/electron/README.md](../../packages/electron/README.md): what `@agoldenhub/electron` holds (the main-process code every desktop app shares: trust checks, file helpers, one copy, the app's own file, window hardening, the data folder, serving the page), what belongs in it.
 - [packages/page-parts/README.md](../../packages/page-parts/README.md): what `@agoldenhub/page-parts` holds (screen parts every page shows that talk to the host: the danger zone, the tray switches, the start setup), what belongs in it.
 - [packages/types/README.md](../../packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
 - [packages/svelte-components/README.md](../../packages/svelte-components/README.md): using the component library, what belongs in it, commands.

@@ -8,7 +8,7 @@
  * The other shared files (shell/danger.ts, platform/single.ts, shell/tray.ts) use it. */
 import path from 'node:path';
 import { app } from 'electron';
-import { isFile, isRecord, readJson } from '../base/index.js';
+import { isFile, isRecord, LNX, readJson } from '../base/index.js';
 const KEYS = [
 	'PORTABLE_EXECUTABLE_FILE',
 	'PORTABLE_EXECUTABLE_DIR',
@@ -59,6 +59,9 @@ export const appimage = async (): Promise<string> => {
 	return f;
 };
 export const file = async (): Promise<string> => (await portable()) || (await appimage());
+/** this app's own file as Uninstall sees it: the AppImage, the portable .exe, or a built (unzipped) .exe; '' from source */
+export const ownFile = async (): Promise<string> =>
+	LNX ? appimage() : (await portable()) || (app.isPackaged ? process.execPath : '');
 export const clean = (): void => {
 	for (const k of KEYS) delete process.env[k];
 };

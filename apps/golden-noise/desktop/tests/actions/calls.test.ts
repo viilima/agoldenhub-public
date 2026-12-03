@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const { root } = await vi.hoisted(async () => {
 	const { tempDir } = await import('../support/fixtures.js');
@@ -96,25 +96,59 @@ describe('saving a file', () => {
 	});
 });
 
-describe('httpPost', () => {
-	test('only to the Claude API', async () => {
-		expect(await call('httpPost', { url: 'https://example.com/', headers: {}, body: '' })).toEqual({
-			error: 'not-allowed'
-		});
+describe('claudeKey', () => {
+	test('keeps the key (trimmed) in the vault and only says whether there is one', async () => {
+		expect(await call('claudeKey', { key: ' sk ' })).toEqual({ has: true, safe: true });
+		expect(M.vaultSet).toHaveBeenCalledWith('agn.spkKey', 'sk');
+		const answer = await call('claudeKey', {});
+		expect(answer).toEqual({ has: true });
+		expect(JSON.stringify(answer)).not.toContain('v:agn.spkKey'); // the key never goes to the page
+		expect(M.vaultSet).toHaveBeenCalledTimes(1);
+	});
+	test('none kept: has false; a failed write is write', async () => {
+		M.vaultGet.mockResolvedValueOnce('');
+		expect(await call('claudeKey', {})).toEqual({ has: false });
+		M.vaultSet.mockRejectedValueOnce(new Error('EACCES'));
+		expect(await call('claudeKey', { key: 'x' })).toEqual({ error: 'write' });
+	});
+	test('the old vaultGet / vaultSet / httpPost calls are gone', async () => {
+		for (const name of ['vaultGet', 'vaultSet', 'httpPost'])
+			expect(await call(name, { key: 'agn.spkKey' })).toEqual({ error: 'Not found' });
 	});
 });
 
-describe('vault', () => {
-	test('vaultGet answers the value, vaultSet whether it is kept encrypted', async () => {
-		expect(await call('vaultGet', { key: 'agn.spkKey' })).toEqual({ value: 'v:agn.spkKey' });
-		expect(await call('vaultSet', { key: 'agn.spkKey', value: 'sk' })).toEqual({ safe: true });
-		expect(M.vaultSet).toHaveBeenCalledWith('agn.spkKey', 'sk');
+describe('claude', () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
 	});
-	test('no key: nothing read, nothing written; a failed write is write', async () => {
-		expect(await call('vaultGet', { key: 7 })).toEqual({ value: '' });
-		expect(await call('vaultSet', { value: 'x' })).toEqual({ error: 'write' });
-		M.vaultSet.mockRejectedValueOnce(new Error('EACCES'));
-		expect(await call('vaultSet', { key: 'k', value: 'x' })).toEqual({ error: 'write' });
+	test('sends the request to the Messages API with the kept key; answers status and JSON', async () => {
+		const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(() =>
+			Promise.resolve(new Response('{"content":[]}', { status: 200 }))
+		);
+		vi.stubGlobal('fetch', fetch);
+		expect(await call('claude', { request: { model: 'm' } })).toEqual({
+			status: 200,
+			answer: { content: [] }
+		});
+		const [url, init] = fetch.mock.calls[0] ?? [];
+		expect(url).toBe('https://api.anthropic.com/v1/messages');
+		expect(init?.headers).toMatchObject({ 'x-api-key': 'v:agn.spkKey' });
+		expect(init?.body).toBe('{"model":"m"}');
+	});
+	test('no key, no request, a request too long: refused without asking', async () => {
+		const fetch = vi.fn();
+		vi.stubGlobal('fetch', fetch);
+		M.vaultGet.mockResolvedValueOnce('');
+		expect(await call('claude', { request: {} })).toEqual({ error: 'no-key' });
+		expect(await call('claude', { request: 'x' })).toEqual({ error: 'not-allowed' });
+		expect(await call('claude', { request: { t: 'x'.repeat(200_001) } })).toEqual({
+			error: 'too-long'
+		});
+		expect(fetch).not.toHaveBeenCalled();
+	});
+	test('an answer that is not JSON: answer null', async () => {
+		vi.stubGlobal('fetch', () => Promise.resolve(new Response('<html>', { status: 502 })));
+		expect(await call('claude', { request: {} })).toEqual({ status: 502, answer: null });
 	});
 });
 

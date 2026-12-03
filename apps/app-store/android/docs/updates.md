@@ -11,7 +11,7 @@ How the Android app installs APKs, uses root, and checks for updates in the back
 [MainActivity](../app/src/main/java/com/agolden/hub/MainActivity.java) `install(key, all)`:
 
 1. Without "install unknown apps" permission, open that settings screen and fail with a hint to tap again.
-2. Take the APK URL from the cached GitHub answer (a check must have run). Download it with the build's token, if any; the redirect to GitHub's file host is followed without the token.
+2. Take the APK URL, SHA-256 and size from the cached GitHub answer (a check must have run; an answer without a SHA-256 is refused). Download it with the build's token, if any; the redirect to GitHub's file host must be https and is followed without the token. The APK is used only when its size and SHA-256 match (`Hub.download`), also for root installs.
 3. Stream it into a `PackageInstaller` session (`setRequireUserAction(NOT_REQUIRED)` on Android 12+, so updates of apps this app installed need no prompt), reporting `hubProgress` as it goes, then commit.
 4. Wait up to 3 minutes for the session result broadcast, or for the package's `lastUpdateTime` to change (in case the broadcast is lost), so "Update all" installs one app at a time. aGoldenHub's own update doesn't wait: Android restarts it.
 

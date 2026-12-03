@@ -37,6 +37,10 @@ public class MainActivity extends Activity {
     private final ExecutorService bg = Executors.newFixedThreadPool(3);
     private BroadcastReceiver installReceiver;
     private String installAction;
+    /** where the app's own page lives: only a page from there may use HUBA */
+    private static final String OWN = "file:///android_asset/";
+    /** the page shown now (set when it starts loading, before any of its scripts run) */
+    private volatile String pageUrl = "";
 
     @Override
     protected void onCreate(Bundle b) {
@@ -45,6 +49,8 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFF000000);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setAllowFileAccess(false);       // the app's own assets still load (file:///android_asset/)
+        web.getSettings().setAllowContentAccess(false);
         web.addJavascriptInterface(new Danger(this, web), "AGDanger");      // Settings → Danger zone (reset / uninstall)
         web.addJavascriptInterface(new Bridge(), "HUBA");
         // the page says which theme is on (Dark, Light, AMOLED) and its background colour: the phone's bars match it
@@ -53,9 +59,12 @@ public class MainActivity extends Activity {
         }, "agAndroid");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-                if ("file".equals(r.getUrl().getScheme())) return false;
+                if (Danger.isOwnUrl(r.getUrl().toString()) && r.getUrl().toString().startsWith(OWN)) return false;
                 openLink(r.getUrl().toString());
                 return true;
+            }
+            @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                pageUrl = url == null ? "" : url;
             }
             @Override public void onPageFinished(WebView v, String url) {
                 ready = true;
@@ -96,15 +105,19 @@ public class MainActivity extends Activity {
     private class Bridge {
         @JavascriptInterface
         public void call(String name, String args, int id) {
+            // only the app's own page (a link it opens goes to the browser anyway): nothing else may install or uninstall
+            if (!(Danger.isOwnUrl(pageUrl) && pageUrl.startsWith(OWN))) { Hub.log("HUBA call from another page refused: " + pageUrl); return; }
             bg.execute(() -> {
                 boolean ok = true;
                 String out;
                 try {
-                    JSONObject r = handle(name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
+                    JSONObject r = handle(name == null ? "" : name, new JSONObject(args == null || args.isEmpty() ? "{}" : args));
                     out = r == null ? "{}" : r.toString();
-                } catch (Exception e) {
+                } catch (Throwable e) {          // an Error too: the page's call must always be answered
                     ok = false;
-                    out = "{\"error\":" + JSONObject.quote(e.getMessage() == null ? "Something went wrong." : e.getMessage()) + "}";
+                    String m = e instanceof Exception ? e.getMessage() : null;
+                    if (!(e instanceof Exception)) Hub.log("call " + name + " failed: " + e);
+                    out = "{\"error\":" + JSONObject.quote(m == null ? "Something went wrong." : m) + "}";
                 }
                 js("window.hubDone(" + id + "," + ok + "," + JSONObject.quote(out) + ")");
             });
@@ -138,9 +151,13 @@ public class MainActivity extends Activity {
             case "log":                            // an error the page couldn't show (src/lib/report.ts): to logcat
                 android.util.Log.w("aGoldenHub", "page error: " + a.optString("text"));
                 return new JSONObject();
-            case "link":
-                if (a.optString("url").startsWith("http")) { final String u = a.optString("url"); runOnUiThread(() -> openLink(u)); }
+            case "link": {                         // web links only (http / https), parsed, not by prefix
+                final String u = a.optString("url");
+                String sc = Uri.parse(u).getScheme();
+                if (("https".equalsIgnoreCase(sc) || "http".equalsIgnoreCase(sc)) && Uri.parse(u).getHost() != null) runOnUiThread(() -> openLink(u));
+                else throw new Exception("That isn't a web link.");
                 return new JSONObject();
+            }
             case "open": {
                 String[] app = Hub.find(this, a.optString("key"));
                 if (app == null) throw new Exception("Unknown app.");
@@ -183,11 +200,15 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("asked", true);
             }
             case "changes": {         // ✨ What's new: the commit messages between two versions
-                String repo = Hub.repoSlug(a.optString("repo")), from = a.optString("from").replaceAll("[^\\w.]", ""), to = a.optString("to").replaceAll("[^\\w.]", "");
-                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + repo + "/compare/v" + from + "...v" + to).openConnection();
+                String repo = a.optString("repo"), from = a.optString("from").replaceAll("[^\\w.]", ""), to = a.optString("to").replaceAll("[^\\w.]", "");
+                boolean known = false;          // only the repos of the apps in the list (the token can see them)
+                for (String[] ap : Hub.apps(this)) if (ap[4].equals(repo)) known = true;
+                if (!known || from.isEmpty() || to.isEmpty()) throw new Exception("Unknown app.");
+                java.net.HttpURLConnection h = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/" + Hub.repoSlug(repo) + "/compare/v" + from + "...v" + to).openConnection();
+                h.setInstanceFollowRedirects(false);
                 if (!BuildConfig.UPDATE_TOKEN.isEmpty()) h.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN); h.setRequestProperty("Accept", "application/vnd.github+json");
                 h.setConnectTimeout(15000); h.setReadTimeout(20000);
-                if (h.getResponseCode() != 200) throw new Exception("GitHub answered " + h.getResponseCode());
+                if (h.getResponseCode() != 200) throw new Exception(Hub.failMessage(h, h.getResponseCode()));
                 org.json.JSONArray cs = new JSONObject(Hub.readAll(h.getInputStream())).optJSONArray("commits"), out = new org.json.JSONArray();
                 for (int i = 0; cs != null && i < cs.length(); i++) {
                     String m = cs.getJSONObject(i).getJSONObject("commit").optString("message");

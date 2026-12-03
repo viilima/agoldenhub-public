@@ -5,6 +5,7 @@ import fsSync, { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFile, spawn, type ExecFileOptions, type SpawnOptions } from 'node:child_process';
+import { recover, recoverSync, writeFileAtomic } from './atomic.js';
 
 export {
 	asBoolean,
@@ -26,6 +27,13 @@ export {
 	isWebUrl
 } from './security.js';
 export type { CallArgs, CallTable } from './security.js';
+export {
+	recover,
+	recoverSync,
+	writeFileAtomic,
+	writeFileAtomicSync,
+	type WriteOptions
+} from './atomic.js';
 
 /**
  * The page's bridge (window.HUBW over 'hub', window.trayOpt over 'tray-opt'): the preload every app's window loads,
@@ -49,13 +57,20 @@ export const LNX = process.platform === 'linux';
 export const fill = (text: string, ...values: string[]): string =>
 	text.replace(/\{(\d)\}/g, (_m, n: string) => values[Number(n) - 1] ?? '');
 
-/** a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON) */
-export const readJson = async (file: string): Promise<unknown> =>
-	JSON.parse(await fs.readFile(file, 'utf8'));
+/**
+ * a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON). A
+ * file a crash left moved aside by writeFileAtomic is put back first (recover(), as in readJsonKept).
+ */
+export const readJson = async (file: string): Promise<unknown> => {
+	await recover(file);
+	return JSON.parse(await fs.readFile(file, 'utf8'));
+};
 
 /** the same, for the few places that must finish before they return (see where it is used) */
-export const readJsonSync = (file: string): unknown =>
-	JSON.parse(fsSync.readFileSync(file, 'utf8'));
+export const readJsonSync = (file: string): unknown => {
+	recoverSync(file);
+	return JSON.parse(fsSync.readFileSync(file, 'utf8'));
+};
 
 /** is there a file (not a folder) at this path? false for '', null and anything that can't be read */
 export const isFile = async (p: string | null | undefined): Promise<boolean> => {
@@ -85,37 +100,95 @@ export const exists = async (p: string): Promise<boolean> => {
 	}
 };
 
+const codeOf = (e: unknown): string =>
+	e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : '';
+
+/** what readJsonKept found: the value, nothing (no file yet), or a file that wasn't JSON (set aside at `setAside`) */
+export type KeptJson =
+	| { ok: true; value: unknown; fromBackup?: boolean }
+	| { ok: false; missing: true }
+	| { ok: false; missing: false; setAside: string; error: string };
+
 /**
- * Writes a file whole or not at all: beside it first, then renamed over it, so a kill in the middle can't leave half a
- * file. Makes its folder when it's missing.
+ * Reads a file the app keeps (its settings, its vault) without ever losing it: a file that isn't JSON (cut off, or
+ * damaged) is renamed to `<file>.bad-<time>` (kept for a look, never overwritten) and its last good copy
+ * (`<file>.bak`, see keepBackup) is read instead when there is one. The caller then starts from defaults knowing why.
  */
-export async function writeFileAtomic(file: string, data: string): Promise<void> {
-	await fs.mkdir(path.dirname(file), { recursive: true });
-	const tmp = `${file}.tmp`;
-	await fs.writeFile(tmp, data);
+export async function readJsonKept(file: string): Promise<KeptJson> {
+	let text: string;
+	await recover(file);
 	try {
-		await fs.rename(tmp, file);
+		text = await fs.readFile(file, 'utf8');
+	} catch (e) {
+		if (codeOf(e) === 'ENOENT') return backupOr(file, { ok: false, missing: true });
+		throw e;
+	}
+	try {
+		return { ok: true, value: JSON.parse(text) };
+	} catch (e) {
+		const setAside = `${file}.bad-${Date.now()}`;
+		await fs.rename(file, setAside).catch(() => {});
+		return backupOr(file, {
+			ok: false,
+			missing: false,
+			setAside,
+			error: e instanceof Error ? e.message : String(e)
+		});
+	}
+}
+async function backupOr(file: string, otherwise: KeptJson): Promise<KeptJson> {
+	try {
+		return {
+			ok: true,
+			value: JSON.parse(await fs.readFile(`${file}.bak`, 'utf8')),
+			fromBackup: true
+		};
 	} catch {
-		// Windows can refuse the rename while something (an antivirus scan) holds the file: write it directly then
-		await fs.writeFile(file, data);
-		await fs.rm(tmp, { force: true });
+		return otherwise;
+	}
+}
+/** readJsonKept for the few places that must finish before they return */
+export function readJsonKeptSync(file: string): KeptJson {
+	let text: string;
+	const backup = (otherwise: KeptJson): KeptJson => {
+		try {
+			return {
+				ok: true,
+				value: JSON.parse(fsSync.readFileSync(`${file}.bak`, 'utf8')),
+				fromBackup: true
+			};
+		} catch {
+			return otherwise;
+		}
+	};
+	recoverSync(file);
+	try {
+		text = fsSync.readFileSync(file, 'utf8');
+	} catch (e) {
+		if (codeOf(e) === 'ENOENT') return backup({ ok: false, missing: true });
+		throw e;
+	}
+	try {
+		return { ok: true, value: JSON.parse(text) };
+	} catch (e) {
+		const setAside = `${file}.bad-${Date.now()}`;
+		try {
+			fsSync.renameSync(file, setAside);
+		} catch {}
+		return backup({
+			ok: false,
+			missing: false,
+			setAside,
+			error: e instanceof Error ? e.message : String(e)
+		});
 	}
 }
 
-/**
- * writeFileAtomic for the moments nothing async can finish (a window closing, Windows shutting down). Its own temporary
- * name, so it never shares one with an async write still on its way.
- */
-export function writeFileAtomicSync(file: string, data: string): void {
-	fsSync.mkdirSync(path.dirname(file), { recursive: true });
-	const tmp = `${file}.sync.tmp`;
-	fsSync.writeFileSync(tmp, data);
+/** Keeps a copy of a file that was just read fine as `<file>.bak`: what readJsonKept falls back to. Never rejects. */
+export async function keepBackup(file: string): Promise<void> {
 	try {
-		fsSync.renameSync(tmp, file);
-	} catch {
-		fsSync.writeFileSync(file, data);
-		fsSync.rmSync(tmp, { force: true });
-	}
+		await writeFileAtomic(`${file}.bak`, await fs.readFile(file));
+	} catch {}
 }
 
 /**

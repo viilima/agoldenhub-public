@@ -14,7 +14,8 @@
 			"default": "./src/index.ts"
 		},
 		"./theme.css": "./src/theme.css",
-		"./page.css": "./src/page.css"
+		"./page.css": "./src/page.css",
+		"./testing/jsdom-dialog": "./src/testing/jsdom-dialog.ts"
 	},
 	"scripts": {
 		"typecheck": "svelte-check --tsconfig ./tsconfig.json",

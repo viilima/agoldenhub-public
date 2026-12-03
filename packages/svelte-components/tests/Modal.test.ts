@@ -17,10 +17,11 @@ afterEach(() => {
 });
 
 describe('Modal', () => {
-	test('is a modal dialog named by its title', () => {
+	test('is a native dialog, open as a modal, named by its title', () => {
 		open();
 		const dialog = screen.getByRole('dialog', { name: 'Delete it?' });
-		expect(dialog).toHaveAttribute('aria-modal', 'true');
+		expect(dialog).toBeInstanceOf(HTMLDialogElement);
+		expect(dialog).toHaveAttribute('open');
 		expect(dialog).not.toHaveAttribute('id');
 		expect(screen.getByRole('heading', { name: 'Delete it?' })).toBeInTheDocument();
 		expect(dialog).toContainElement(screen.getByText('It goes for good.'));
@@ -64,21 +65,40 @@ describe('Modal', () => {
 		document.body.removeEventListener('keydown', elsewhere);
 	});
 
-	test('Escape is caught even from a field inside the box, and is not typed', () => {
+	test('Escape from a field inside the box closes it too', async () => {
 		const { onclose } = open({ actions: html('<input aria-label="Name" />') });
-		const field = screen.getByRole('textbox', { name: 'Name' });
-		const fieldSaw = vi.fn();
-		field.addEventListener('keydown', fieldSaw);
-		const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-		field.dispatchEvent(event);
+		screen.getByRole('textbox', { name: 'Name' }).focus();
+		await userEvent.keyboard('{Escape}');
 		expect(onclose).toHaveBeenCalledOnce();
-		expect(fieldSaw).not.toHaveBeenCalled();
-		expect(event.defaultPrevented).toBe(true);
+	});
+
+	test('Escape goes through the cancel event, which it prevents: the owner closes it by no longer rendering it', () => {
+		const { onclose } = open();
+		const cancel = new Event('cancel', { cancelable: true });
+		screen.getByRole('dialog').dispatchEvent(cancel);
+		expect(onclose).toHaveBeenCalledOnce();
+		expect(cancel.defaultPrevented).toBe(true);
+		expect(screen.getByRole('dialog')).toHaveAttribute('open');
+	});
+
+	test('a close the browser makes on its own (Esc without cancel) calls onclose', () => {
+		const { onclose } = open();
+		screen.getByRole('dialog').dispatchEvent(new Event('close'));
+		expect(onclose).toHaveBeenCalledOnce();
+	});
+
+	test('going away closes the dialog without calling onclose', async () => {
+		const { onclose, unmount } = open();
+		const dialog = screen.getByRole('dialog');
+		unmount();
+		await new Promise((done) => setTimeout(done));
+		expect(dialog).not.toHaveAttribute('open');
+		expect(onclose).not.toHaveBeenCalled();
 	});
 
 	test('other keys do not close it', async () => {
 		const { onclose } = open();
-		await userEvent.keyboard('{Enter}a{Tab}');
+		await userEvent.keyboard('a{ArrowDown}{Tab}');
 		expect(onclose).not.toHaveBeenCalled();
 	});
 
@@ -91,14 +111,13 @@ describe('Modal', () => {
 		expect(onclose).toHaveBeenCalledOnce();
 	});
 
-	test('the focus goes back to what had it before, once closed', () => {
+	test('the focus moves inside on open and goes back to what had it before, once closed', () => {
 		const before = document.createElement('button');
 		before.textContent = 'Open';
 		document.body.append(before);
 		before.focus();
 		const { unmount } = open();
-		screen.getByRole('button', { name: 'Close' }).focus();
-		expect(before).not.toHaveFocus();
+		expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
 		unmount();
 		expect(before).toHaveFocus();
 	});
@@ -134,7 +153,6 @@ describe('Modal', () => {
 
 	test('the action buttons are reachable with Tab, after the ✕', async () => {
 		open({ actions: html('<button type="button">Yes</button>') });
-		await userEvent.tab();
 		expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
 		await userEvent.tab();
 		expect(screen.getByRole('button', { name: 'Yes' })).toHaveFocus();
@@ -150,10 +168,8 @@ describe('Modal', () => {
 		}).not.toThrow();
 	});
 
-	// Two modals listen for Escape on the document; stopPropagation() does not stop the other listener on the same
-	// node (stopImmediatePropagation would), so one Escape closes both: a Dialog over the UpdateLog would take the
-	// log away with it (src/Modal.svelte:17-22).
-	test.fails('with a modal over another, Escape closes only the top one', async () => {
+	// only the top dialog of the top layer gets cancel: a Dialog over the UpdateLog closes alone
+	test('with a modal over another, Escape closes only the top one', async () => {
 		const under = open();
 		const over = open();
 		await userEvent.keyboard('{Escape}');
@@ -161,7 +177,5 @@ describe('Modal', () => {
 		expect(under.onclose).not.toHaveBeenCalled();
 	});
 
-	// Not promised by components.md, but expected of role="dialog" + aria-modal: focus moves into the box on open and
-	// Tab stays inside it. Today the focus stays where it was, behind the backdrop.
-	test.todo('moves the focus into the dialog when it opens and keeps Tab inside it');
+	// that Tab stays inside and the page behind is inert jsdom cannot show: the e2e tests check it in real browsers
 });

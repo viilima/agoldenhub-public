@@ -1,17 +1,17 @@
 /* The Danger zone at the bottom of Settings (above Updates): "Reset the app", "Uninstall" and "Uninstall
  * and delete its settings", so an app can be removed without anything else installed.
  * Wired by tray.ts (the same window.trayOpt channel).
- * Each one is pressed 3 times on the page, then THIS file asks once more in a Windows/Linux pop-up, so nothing on the page
+ * Each one is pressed 3 times on the page, then THIS file asks once more in the app's own pop-up, so nothing on the page
  * can do it by itself. What it can, the app removes itself; what only works once it has closed (its own .exe, its
  * settings folder in use) is done by one plain, visible command window after it quits (remove.ts). Uninstall deletes
  * only the app's own .exe (wherever it is) and its own install folder (%LOCALAPPDATA%\Programs\aGolden…), never any
  * other folder. Files you saved with the app (Documents\<app> or the folder you picked) are never deleted here. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { app, BrowserWindow, dialog } from 'electron';
+import { app, BrowserWindow } from 'electron';
 
 import { fill as t, isDir, LNX } from '../base/index.js';
-import { self } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
+import { box, self, type BoxOptions } from '../platform/index.js'; // this app's own file, checked (never one inherited from the app that opened it)
 import { homeDoneText, homePlan, homeUninstallText, savedFiles } from './danger-home.js';
 import {
 	afterQuit,
@@ -19,6 +19,7 @@ import {
 	cleanupNow,
 	cmdPathsOk,
 	ownFolder,
+	plain,
 	softFolder,
 	unzipped,
 	type Unzipped
@@ -26,12 +27,33 @@ import {
 
 /** what a trayOpt({ __x: key, v }) extension answers (shell/tray.ts) */
 export type Extension = (value: unknown, sender: Electron.WebContents) => unknown;
-const exe = async (): Promise<string> =>
-	LNX ? self.appimage() : (await self.portable()) || (app.isPackaged ? process.execPath : '');
 const dataDirs = async (): Promise<string[]> => {
 	const d = app.getPath('userData');
 	return (await isDir(d)) ? [d] : [];
 };
+
+/** the title of the command window that finishes Reset / Uninstall after the app closes (remove.ts) */
+const resetTitle = (name: string): string => t('Resetting {1}...', name);
+const removeTitle = (name: string): string => t('Removing {1}...', name);
+/**
+ * Windows: the command window that opens after the app closes, said before anything happens, by the title it shows.
+ * Linux has none (a hidden sh does it).
+ */
+function cmdNote(name: string, reset: boolean): string {
+	if (LNX) return '';
+	const note = reset
+		? t(
+				"A small black command window titled \"{2}\" will open for a few seconds after {1} closes; that's normal. It's Windows' own command prompt, started by {1}: it waits for {1} to close, deletes its settings folder ({1} can't delete it while using it), opens {1} again, and closes by itself.",
+				name,
+				plain(resetTitle(name))
+			)
+		: t(
+				"A small black command window titled \"{2}\" will open for a few seconds after {1} closes; that's normal. It's Windows' own command prompt, started by {1}: it waits for {1} to close, deletes what {1} can't delete while running, says it's done, and closes by itself.",
+				name,
+				plain(removeTitle(name))
+			);
+	return `\n\n${note}`;
+}
 
 /** the question and its button for each danger-zone action */
 interface DangerText {
@@ -58,20 +80,21 @@ async function texts(
 				'Every setting goes back to how it was on the first start, and what it keeps in its settings folder (sign-ins, lists, history) is deleted:'
 			)}\n${data}\n\n${t(
 				'Files you saved with it (in its Files folder, or the folder you picked) stay.'
-			)} ${t('{1} closes and opens again.', name)}`,
+			)} ${t('{1} closes and opens again.', name)}${cmdNote(name, true)}`,
 			y: t('Yes, reset it')
 		},
 		uninstall: {
 			q: t('Uninstall {1}?', name),
-			d: home
-				? homeUninstallText(name, home, own, gone)
-				: `${
-						W
-							? t('{1} closes and is deleted from this PC:', name)
-							: t('{1} closes and is deleted from this computer:', name)
-					}\n${file}\n\n${gone} ${t('Its settings stay in case you install it again.')} ${t(
-						'Files you saved with it (in its Files folder, or the folder you picked) stay.'
-					)}`,
+			d:
+				(home
+					? homeUninstallText(name, home, own, gone)
+					: `${
+							W
+								? t('{1} closes and is deleted from this PC:', name)
+								: t('{1} closes and is deleted from this computer:', name)
+						}\n${file}\n\n${gone} ${t('Its settings stay in case you install it again.')} ${t(
+							'Files you saved with it (in its Files folder, or the folder you picked) stay.'
+						)}`) + cmdNote(name, false),
 			y: t('Yes, uninstall it')
 		},
 		uninstallAll: {
@@ -82,7 +105,7 @@ async function texts(
 					: t('{1} closes and is deleted from this computer:', name)
 			}\n${file}\n\n${t('Its settings folder is deleted too:')}\n${data}\n\n${gone} ${t(
 				'Files you saved with it (in its Files folder, or the folder you picked) stay.'
-			)}`,
+			)}${cmdNote(name, false)}`,
 			y: t('Yes, uninstall and delete')
 		}
 	};
@@ -147,7 +170,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 	try {
 		name = trayApi.appName() || name;
 	} catch {}
-	const file = await exe();
+	const file = await self.ownFile();
 	const home = await homeDir();
 	if (v === 'info')
 		return {
@@ -187,7 +210,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		};
 	const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
 	const kept = home && action === 'uninstall' ? savedFiles(home) : null;
-	const ask: Electron.MessageBoxOptions = {
+	const ask: BoxOptions = {
 		type: 'warning',
 		title: T.q,
 		message: T.q,
@@ -207,20 +230,20 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 				}
 			: {})
 	};
-	const r = await (w ? dialog.showMessageBox(w, ask) : dialog.showMessageBox(ask));
+	const r = await box(w, ask); // the app's own pop-up, in its theme
 	if (r.response !== 0) return { ok: false, cancelled: true };
 	try {
 		await opts.onGone?.();
 	} catch {}
 	if (action === 'reset') {
-		afterQuit(t('Resetting {1}...', name), '', await dataDirs(), file || process.execPath, '');
+		afterQuit(resetTitle(name), '', await dataDirs(), file || process.execPath, '');
 	} else if (home) {
 		// everything in the app's folder except its Files (unless the box was ticked); the folder itself only if it ends up empty
 		const alsoFiles = r.checkboxChecked,
 			plan = homePlan(home, file, await dataDirs(), alsoFiles);
 		await cleanupNow(file, !plan.inHome);
 		afterQuitFiles(
-			t('Removing {1}...', name),
+			removeTitle(name),
 			plan.files,
 			plan.dirs,
 			home,
@@ -243,7 +266,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 		}
 		await cleanupNow(file);
 		afterQuit(
-			t('Removing {1}...', name),
+			removeTitle(name),
 			LNX ? '' : file,
 			(own ? [own] : []).concat(v === 'uninstallAll' ? await dataDirs() : []),
 			'',

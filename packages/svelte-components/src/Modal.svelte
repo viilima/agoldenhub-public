@@ -14,36 +14,42 @@
 
 	let { title, onclose, wide = false, children, actions }: Props = $props();
 	const titleId = $props.id();
+	// set while the modal goes away, so the dialog's own close event does not call onclose again
+	let leaving = false;
 
-	function onkeydowncapture(event: KeyboardEvent) {
-		if (event.key !== 'Escape') return;
-		event.preventDefault();
-		event.stopPropagation();
-		onclose();
-	}
-
-	// gives the focus back to whatever had it before the pop-up
-	function restoreFocus() {
+	// the native modal dialog: the page behind turns inert, Tab stays inside, Esc fires `cancel`, the focus moves in.
+	// On the way out the focus goes back to whatever had it before (the dialog may already be off the page by then).
+	function showModal(dialog: HTMLDialogElement) {
 		const before = document.activeElement;
+		dialog.showModal();
 		return () => {
+			leaving = true;
+			if (dialog.open) dialog.close();
 			if (before instanceof HTMLElement || before instanceof SVGElement) before.focus();
 		};
 	}
 </script>
 
-<svelte:document {onkeydowncapture} />
-
-<div
-	class="backdrop"
-	role="dialog"
-	aria-modal="true"
+<dialog
 	aria-labelledby={titleId}
-	tabindex="-1"
-	{@attach restoreFocus}
+	{@attach showModal}
+	oncancel={(event) => {
+		// the owner closes it by no longer rendering it
+		event.preventDefault();
+		onclose();
+	}}
+	onclose={() => {
+		// Chromium closes without `cancel` after a second Esc with no click in between
+		if (!leaving) onclose();
+	}}
+	onkeydown={(event) => {
+		// Esc is this dialog's: page-wide Esc handlers (closing a tile, clearing the search) don't see it
+		if (event.key === 'Escape') event.stopPropagation();
+	}}
 	onclick={(event) => {
+		// the dialog has no padding, so only a click on ::backdrop lands on the dialog itself
 		if (event.target === event.currentTarget) onclose();
 	}}
-	onkeydown={() => {}}
 >
 	<div class={['box', { wide }]}>
 		<Button class="close" title="Close (Esc)" aria-label="Close" onclick={onclose}>✕</Button>
@@ -51,18 +57,21 @@
 		<div class="body">{@render children()}</div>
 		{#if actions}<div class="actions">{@render actions()}</div>{/if}
 	</div>
-</div>
+</dialog>
 
 <style>
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: 90;
+	/* only a frame for .box: the browser centres it in the top layer */
+	dialog {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: inherit;
+		max-width: none;
+		max-height: none;
+		overflow: visible;
+	}
+	dialog::backdrop {
 		background: rgba(0, 0, 0, 0.6);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 16px;
 	}
 	.box {
 		position: relative;
@@ -71,13 +80,13 @@
 		border: 1px solid var(--gold);
 		border-radius: 16px;
 		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
-		width: min(560px, 100%);
+		width: min(560px, 100vw - 32px);
 		max-height: 88vh;
 		overflow: auto;
 		padding: 22px 20px 18px;
 	}
 	.wide {
-		width: min(900px, 100%);
+		width: min(900px, 100vw - 32px);
 	}
 	h2 {
 		margin: 0 34px 12px 0;

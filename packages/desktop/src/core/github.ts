@@ -1,5 +1,11 @@
 import { net } from 'electron';
-import { asRelease, failMessage } from '@agoldenhub/desktop-kit/core';
+import {
+	asRelease,
+	failMessage,
+	githubGet,
+	githubHeaders,
+	retryAfterMs
+} from '@agoldenhub/desktop-kit/core';
 import { errorMessage, errorName, OSN, sleep, state } from '../base/index.js';
 import type { Latest } from '../base/index.js';
 import { APPS } from './catalog.js';
@@ -15,23 +21,20 @@ export function repoSlug(repo: string): string {
 }
 /** how old GitHub's answers may get before a background check asks again */
 export const CHECK_EVERY = 3 * 3600 * 1000;
-const gh = (accept: string): Record<string, string> => ({
-	Accept: accept,
-	...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-	'User-Agent': `aGoldenHub-${OSN}`,
-	'X-GitHub-Api-Version': '2022-11-28'
-});
+const gh = (accept: string): Record<string, string> =>
+	githubHeaders(`aGoldenHub-${OSN}`, state.token, accept);
 /** GET api.github.com/repos/<owner>/<repo>/<path> as JSON (15 s limit); `extra` adds request headers */
 export const ghFetch = (
 	repo: string,
 	path: string,
 	extra?: Record<string, string>
 ): Promise<Response> =>
-	net.fetch(`https://api.github.com/repos/${repoSlug(repo)}/${path}`, {
-		headers: { ...gh('application/vnd.github+json'), ...extra },
-		signal: AbortSignal.timeout(15000)
-	});
+	githubGet(repoSlug(repo), path, { ...gh('application/vnd.github+json'), ...extra }, (url, init) =>
+		net.fetch(url, init)
+	);
 
+/** the longest wait GitHub may ask for before the one more ask (ms) */
+const MAX_RETRY_WAIT = 10_000;
 let latestBusy: Promise<void> | null = null;
 function fetchLatest(): Promise<void> {
 	return (
@@ -64,11 +67,20 @@ async function fetchLatestNow(): Promise<void> {
 				let res: Response;
 				try {
 					res = await ask();
-					if (res.status >= 500 || res.status === 429) throw new TypeError('retry');
 				} catch (e) {
 					if (errorName(e) !== 'TimeoutError' && errorName(e) !== 'TypeError') throw e;
 					await sleep(1200);
 					res = await ask();
+				}
+				// busy (5xx) or "too many at once" (429): asked once more, after the wait GitHub asked for when it is short;
+				// a longer one (or the hourly limit used up) is said as it is instead of asking again too soon
+				if (res.status >= 500 || res.status === 429) {
+					const wait = retryAfterMs(res);
+					const used = res.headers.get('x-ratelimit-remaining') === '0';
+					if (!used && (wait === null || wait <= MAX_RETRY_WAIT)) {
+						await sleep(wait ?? 1200);
+						res = await ask();
+					}
 				}
 				if (res.status === 304) {
 					const kept = Object.assign({}, prev, { at: Date.now() });

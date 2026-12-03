@@ -132,3 +132,46 @@ describe('execProgram', () => {
 		expect(await linux.autostartRemoveFor(odd)).toBe(1);
 	});
 });
+
+test('startsFile matches the program of an Exec= line, not a file whose name only contains it', () => {
+	const text = '[Desktop Entry]\nName=X\nExec="/x/App.AppImage" --hidden\n';
+	expect(linux.startsFile(text, '/x/App.AppImage')).toBe(true);
+	expect(linux.startsFile(text, '/x/App')).toBe(false);
+	expect(linux.startsFile('Exec=/y/Other.AppImage', '/x/App.AppImage')).toBe(false);
+});
+
+describe.runIf(process.platform === 'linux')(
+	'RESTART_SCRIPT (an update starting its new AppImage)',
+	() => {
+		/** a stand-in AppImage: a shell script; runs RESTART_SCRIPT on it with a 2 s wait and resolves once it has ended */
+		const restart = (body: string): Promise<string> => {
+			const dir = fs.mkdtempSync(path.join(root, 'restart-'));
+			const app = path.join(dir, 'X.AppImage');
+			fs.writeFileSync(app, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+			fs.writeFileSync(`${app}.old`, '#!/bin/sh\necho old >"$0.ran"\n', { mode: 0o755 });
+			return new Promise((done) => {
+				spawn('/bin/sh', ['-c', linux.RESTART_SCRIPT, app, '2']).on('exit', () => {
+					done(app);
+				});
+			});
+		};
+		test('a new copy that says it started keeps its place, and the .old is removed', async () => {
+			const app = await restart('touch "$0.ok"; sleep 1');
+			expect(fs.existsSync(`${app}.old`)).toBe(false);
+			expect(fs.existsSync(`${app}.ok`)).toBe(false);
+			expect(fs.readFileSync(app, 'utf8')).toContain('touch');
+		}, 15000);
+		test('one that quits without saying so is replaced by the .old, which is started', async () => {
+			const app = await restart('exit 1');
+			expect(fs.readFileSync(app, 'utf8')).toContain('echo old');
+			expect(fs.existsSync(`${app}.old`)).toBe(false);
+			await vi.waitFor(() => {
+				expect(fs.existsSync(`${app}.ran`)).toBe(true);
+			});
+		}, 15000);
+		test('one that hangs is ended after the wait and the .old put back', async () => {
+			const app = await restart('sleep 30');
+			expect(fs.readFileSync(app, 'utf8')).toContain('echo old');
+		}, 15000);
+	}
+);

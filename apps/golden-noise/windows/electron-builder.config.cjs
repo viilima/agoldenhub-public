@@ -1,7 +1,7 @@
 /* Build time only: electron-builder settings for aGoldenNoise's portable .exe. desktopBase() is what every desktop app
  * shares (packages/desktop/electron-builder.base.cjs). */
 'use strict';
-const { desktopBase } = require('@agoldenhub/desktop/electron-builder');
+const { afterPack, desktopBase } = require('@agoldenhub/desktop/electron-builder');
 
 /** the app's icons, in its main process's package (apps/golden-noise/desktop/icons) */
 const icon = (/** @type {string} */ name) =>
@@ -25,6 +25,8 @@ module.exports = {
 			'!node_modules/@agoldenhub/golden-noise-desktop/icons/icon.ico'
 		]
 	}),
+	// writes resources/app-files.json, the list the Danger zone's Uninstall of an unzipped copy deletes from
+	afterPack,
 	win: { target: [{ target: 'portable', arch: ['x64'] }], icon: icon('icon.ico') },
 	portable: { artifactName: 'aGoldenNoise.exe', unpackDirName: 'aGoldenNoise' }
 };

@@ -1,8 +1,9 @@
 /* aGoldenNoise updating itself from its own GitHub releases (REPO): the newest release's file for this system (ASSET),
  * downloaded, checked against the SHA-256 GitHub lists for it, and put in place of the downloaded .exe / AppImage once
  * this copy has quit (the kit's fetchChecked and replaceSelf). Error codes the page explains: network, http-<status>,
- * not-portable (run from source or an unzipped copy), no-asset (the release has no file for this system yet, or GitHub
- * gave no SHA-256), write (the disk). */
+ * bad-answer (GitHub's answer isn't a release), not-portable (run from source or an unzipped copy), no-asset (the
+ * release has no file for this system yet, or GitHub gave no SHA-256), checksum (the download isn't the file GitHub
+ * lists), write (the disk). */
 import { compareVersions } from '@agoldenhub/types';
 import { latestRelease, type ReleaseFile } from '@agoldenhub/desktop-kit/core';
 import { ChecksumError, fetchChecked, replaceSelf } from '@agoldenhub/desktop-kit/actions';
@@ -29,6 +30,9 @@ const DISK = new Set([
 	'EEXIST'
 ]);
 
+const isNotRelease = (e: unknown): boolean =>
+	e instanceof Error && e.message === 'GitHub gave an answer that is not a release.';
+
 /** what the last check found (updateInstall installs it) */
 let found: ReleaseFile | null = null;
 
@@ -42,8 +46,9 @@ export async function updateCheck(current: string): Promise<UpdateAnswer> {
 			latest: file.version,
 			current
 		};
-	} catch {
-		return { error: 'network' };
+	} catch (e) {
+		// GitHub reached, but its answer isn't a release (asRelease, or a body that isn't JSON): not the connection
+		return { error: e instanceof SyntaxError || isNotRelease(e) ? 'bad-answer' : 'network' };
 	}
 }
 
@@ -70,6 +75,7 @@ async function install(quit: () => void): Promise<UpdateAnswer> {
 		const f = await fetchChecked(release.url, release.sha, {
 			name: APP_NAME,
 			fileName: ASSET,
+			...(release.size ? { size: release.size } : {}),
 			headers: await ghHeaders('application/octet-stream'),
 			onPercent: (pct) => {
 				void tellPage('updateProgress', pct);
@@ -84,8 +90,8 @@ async function install(quit: () => void): Promise<UpdateAnswer> {
 			logFile: ''
 		});
 	} catch (e) {
-		// a file that isn't the one GitHub lists is a bad download: trying again is the way out, as for the network
-		if (e instanceof ChecksumError) return { error: 'network' };
+		// a file that isn't the one GitHub lists: said as such (not "the network"), it is never used
+		if (e instanceof ChecksumError) return { error: 'checksum' };
 		// replaceSelf's own refusals (a % in the folder's name, the script didn't start) are about where it is
 		if (e instanceof Error && e.message.startsWith(APP_NAME)) return { error: 'write' };
 		return { error: DISK.has(errorCode(e)) ? 'write' : 'network' };
