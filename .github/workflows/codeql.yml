@@ -12,13 +12,11 @@
 name: 'CodeQL Advanced'
 
 on:
+  # Only release branches (release/v<version>, packaging.md#releases) and by hand:
+  # a scan per push to main and a weekly one cost runner minutes for little gain.
   workflow_dispatch:
   push:
-    branches: ['main']
-  # pull_request:
-  #   branches: ['main']
-  schedule:
-    - cron: '19 20 * * 2'
+    branches: ['release/**']
 
 jobs:
   analyze:
