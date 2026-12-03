@@ -104,7 +104,7 @@ To change one later: `gh api "repos/$R/rulesets"` lists their ids, `gh api -X PU
 
 Three workflows, all using [.github/actions/setup](../../../.github/actions/setup/action.yml): Node 26, turbo's remote cache on Vercel signed in by OIDC ([monorepo.md → Caching](../../../docs/monorepo.md#caching)), and `node_modules` restored from the Actions cache by OS and `package-lock.json` hash (so an unchanged lock skips `npm clean-install`; off on Windows, where workspace links are junctions).
 
-[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every push to a pull request into `main` or `release/**`, by hand, from release-branch.yml, and as the first job of release.yml. A new push cancels the pull request's older run. Its jobs run side by side:
+[.github/workflows/ci.yml](../../../.github/workflows/ci.yml) (**CI**) runs on every push to a pull request into `main`, `release/**` or `migration/**` (long-running branches such as `migration/nix`, [nix.md](../../../docs/nix.md#branches)), by hand, from release-branch.yml, and as the first job of release.yml. A new push cancels the pull request's older run. Its jobs run side by side:
 
 - **rules** (not on `main`): `node --test '.github/tests/*.test.mjs'`, `version.mjs`, `release.mjs pr <base> <head>` ([Releases](#releases)).
 - **check**: `npm run check-format` first (seconds), `tsc -p tsconfig.json` for the root scripts, then `turbo run lint typecheck test` as one turbo run, so the three share their `^build` tasks and run in parallel, each restored from the remote cache when unchanged.

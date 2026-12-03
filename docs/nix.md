@@ -29,7 +29,7 @@ Steps, each a pull request into the `migration/nix` branch:
 
 ### Branches
 
-All migration work lands on one branch, `migration/nix`, through pull requests from short branches (`migration/nix-<step>`) based on it. CI runs on each. When the migration is done, `migration/nix` is rebased onto `main` and merges through one pull request with a passing **CI ok**.
+All migration work lands on one branch, `migration/nix`, through pull requests from short branches (`migration/nix-<step>`) based on it. CI runs on pull requests into `migration/**` as into `main`. When the migration is done, `migration/nix` is rebased onto `main` and merges through one pull request with a passing **CI ok**.
 
 ### If per-package hooks become necessary: dream2nix
 

@@ -4,7 +4,7 @@ name: CI
 # requires. packages/desktop/docs/packaging.md#ci
 on:
   pull_request:
-    branches: ['main', 'release/**']
+    branches: ['main', 'release/**', 'migration/**']
   workflow_call:
   workflow_dispatch:
 permissions:
