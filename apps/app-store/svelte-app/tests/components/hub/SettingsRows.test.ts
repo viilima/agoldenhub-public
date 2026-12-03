@@ -67,7 +67,11 @@ describe('which rows each system has', () => {
 
 	test('Android: "Update my apps automatically" only with root installs on', () => {
 		showing(hubInfo({ platform: 'android' }));
-		expect(titles()).toEqual(['Tell me about updates', 'Install without asking (root)']);
+		expect(titles()).toEqual([
+			'Tell me about updates',
+			'Update log',
+			'Install without asking (root)'
+		]);
 	});
 
 	test('Android with root installs on', () => {
@@ -156,7 +160,14 @@ describe('Install new apps in (Windows)', () => {
 	});
 });
 
-describe('Update log (desktop)', () => {
+describe('Update log', () => {
+	test('Android answers { text }', async () => {
+		showing(hubInfo({ platform: 'android' }));
+		host.handlers.updateLog = () => ({ text: 'page error: x' });
+		await userEvent.click(screen.getByRole('button', { name: 'Show the update log' }));
+		expect(overlays.updateLog).toEqual({ text: 'page error: x' });
+	});
+
 	test('"Show the update log" opens it with its text', async () => {
 		showing(hubInfo({ platform: 'linux' }));
 		host.handlers.updateLog = () => 'Updated: A.';

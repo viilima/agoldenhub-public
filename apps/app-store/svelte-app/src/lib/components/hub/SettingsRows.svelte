@@ -11,7 +11,7 @@
 	const platform = $derived(info.platform);
 
 	const UPDATE_LOG_HINT =
-		'What each update and "Update all" did (kept on this PC), to see why one didn\'t go through.';
+		'What each update and "Update all" did (kept on this device), to see why one didn\'t go through.';
 	const NOTIFY_HINT: Record<'windows' | 'linux' | 'other', string> = {
 		windows:
 			'aGoldenHub checks GitHub for new versions by itself every few hours and shows a Windows notification. It checks only while aGoldenHub is running: open, in the tray (if a tray switch is on), or started hidden by Start with Windows. Off: it only checks when you press Check for updates.',
@@ -34,7 +34,7 @@
 		platform === 'windows' || platform === 'linux' ? NOTIFY_HINT[platform] : NOTIFY_HINT.other,
 		'notify'
 	)}
-	{#if isDesktop(platform)}
+	{#if isDesktop(platform) || platform === 'android'}
 		<SettingRow line title="Update log" hint={UPDATE_LOG_HINT}>
 			<span class="buttons">
 				<Button variant="mini" onclick={showUpdateLog}>Show the update log</Button><Button

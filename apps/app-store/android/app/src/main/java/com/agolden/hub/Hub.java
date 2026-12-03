@@ -52,7 +52,10 @@ final class Hub {
     static final java.util.regex.Pattern REPO = java.util.regex.Pattern.compile("[A-Za-z0-9._-]+");
 
     static String[] find(Context c, String key) { for (String[] a : apps(c)) if (a[0].equals(key)) return a; return null; }
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("hub", Context.MODE_PRIVATE); }
+    static SharedPreferences prefs(Context c) {
+        if (logFile == null) logFile = new java.io.File(c.getApplicationContext().getFilesDir(), "update-log.txt");   // every way in (the page, the check, the job) reads prefs first
+        return c.getSharedPreferences("hub", Context.MODE_PRIVATE);
+    }
 
     static int cmp(String a, String b) {
         String[] x = a.replaceFirst("^v", "").split("\\."), y = b.replaceFirst("^v", "").split("\\.");
@@ -166,8 +169,59 @@ final class Hub {
         try { return c.getPackageManager().getPackageInfo(pkg, 0).lastUpdateTime; } catch (Exception e) { return 0; }
     }
 
-    /** Kept on this device only (nothing is sent anywhere). */
-    static void log(final String line) { android.util.Log.i("hub", line); }
+    /** the update log (files/update-log.txt), set by the first prefs(); null before that (lines then go to logcat only) */
+    static volatile java.io.File logFile;
+    private static final Object LOG_LOCK = new Object();
+    /** A line in the update log, with its time, and in logcat. Kept on this device only (nothing is sent anywhere); the
+     *  last 500 lines are kept. Never throws: a line that can't be written is in logcat all the same. */
+    static void log(final String line) {
+        android.util.Log.i("hub", line);
+        final java.io.File f = logFile;
+        if (f == null) return;
+        String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+        synchronized (LOG_LOCK) {
+            try {
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f, true)) {
+                    o.write((stamp + "  " + line.replace('\n', ' ').replace('\r', ' ') + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                if (f.length() > 64 * 1024) {
+                    String[] all = readLog(f).split("\n");
+                    if (all.length > 560) {
+                        StringBuilder kept = new StringBuilder();
+                        for (int i = all.length - 500; i < all.length; i++) kept.append(all[i]).append('\n');
+                        java.io.File t = new java.io.File(f.getPath() + ".tmp");
+                        try (java.io.FileOutputStream o = new java.io.FileOutputStream(t)) {
+                            o.write(kept.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            o.getFD().sync();
+                        }
+                        if (!t.renameTo(f)) t.delete();
+                    }
+                }
+            } catch (Exception e) { android.util.Log.w("hub", "update log: " + e); }
+        }
+    }
+    /** the update log's text, "" when there is none */
+    static String readLog(java.io.File f) {
+        try (InputStream in = new java.io.FileInputStream(f)) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+            return b.toString("UTF-8");
+        } catch (Exception e) { return ""; }
+    }
+    /** the "updateLog" call: { clear } deletes it, { note } adds a summary line, {} answers { text } (its last 500 lines) */
+    static JSONObject updateLog(JSONObject a) throws Exception {
+        java.io.File f = logFile;
+        JSONObject out = new JSONObject();
+        if (f == null) return out.put("text", "");
+        if (a.optBoolean("clear")) {
+            synchronized (LOG_LOCK) { if (f.exists() && !f.delete()) throw new Exception("The log couldn't be cleared."); }
+            return out;
+        }
+        String note = a.optString("note");
+        if (!note.isEmpty()) { log("summary: " + note); return out; }
+        synchronized (LOG_LOCK) { return out.put("text", readLog(f)); }
+    }
 
     /** Installs an APK with root: no prompt, also for a first install. Returns "" when it worked, or why it didn't.
      *  Never waits forever: after 2 minutes the command is stopped, and what Android says about the app decides. */

@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Hub.prefs(this);                                   // sets the update log's file before the first line
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
         web.getSettings().setJavaScriptEnabled(true);
@@ -148,9 +149,11 @@ public class MainActivity extends Activity {
                     if (!on) Hub.prefs(this).edit().putBoolean("auto", false).apply();
                 }
                 return new JSONObject();
-            case "log":                            // an error the page couldn't show (src/lib/report.ts): to logcat
-                android.util.Log.w("aGoldenHub", "page error: " + a.optString("text"));
+            case "log":                            // an error the page couldn't show (src/lib/report.ts): to the update log
+                Hub.log("page error: " + a.optString("text"));
                 return new JSONObject();
+            case "updateLog":                      // Settings → Update log: show, clear, or "Update all"'s summary
+                return Hub.updateLog(a);
             case "link": {                         // web links only (http / https), parsed, not by prefix
                 final String u = a.optString("url");
                 String sc = Uri.parse(u).getScheme();

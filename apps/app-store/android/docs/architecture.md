@@ -31,3 +31,7 @@ The Activity calls the page's functions with `evaluateJavascript`: `hubRefresh()
 Everything lives in the `hub` SharedPreferences: `notify` ("Tell me about updates"), `root` (installs through `su`; turning it on runs `su id` first and fails if root is refused), `auto` (update automatically; needs `root`, cleared when `root` goes off), `latest` / `checkedAt` (GitHub cache), `told_<key>` (versions already announced). The page's own preferences live in the WebView's `localStorage` ([state.md](../../svelte-app/docs/state.md)).
 
 How installs, background checks and auto-update work: [updates.md](updates.md).
+
+## Update log
+
+`Hub.log(line)` writes a timed line to `files/update-log.txt` (the last 500 lines are kept, trimmed through a synced temporary file) and to logcat. Its file is set by the first `Hub.prefs(context)`, which every way in calls (the page, `CheckReceiver`, `UpdateJob`). The page's `log` call (an error it couldn't show) and `updateLog` call (`{}` → `{ text }`, `{ note }`, `{ clear }`) use it; Settings shows it as on desktop. Nothing in it leaves the device.

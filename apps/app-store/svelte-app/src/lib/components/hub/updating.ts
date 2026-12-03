@@ -1,7 +1,7 @@
 // Installing, "Update all", checking for updates, and the log of what they did.
 import { checkButton, checkScreen, hub, overlays, toast, updates } from '#lib/state/index.js';
 import type { AppsLine } from '#lib/state/hub-overlays.svelte.js';
-import { asString, errorMessage, sleep } from '@agoldenhub/types';
+import { asString, errorMessage, prop, sleep } from '@agoldenhub/types';
 import { type AppEntry, type InstallResult } from '#lib/contract/index.js';
 import { writeJson } from '@agoldenhub/page';
 import { pressButton, loadStatus } from './actions.js';
@@ -201,9 +201,9 @@ export async function clearUpdateLog(): Promise<void> {
 export async function showUpdateLog(): Promise<void> {
 	let text: string;
 	try {
-		// the desktop app answers with the log's text; "" (nothing logged yet) comes back as an empty object
+		// the desktop app answers with the log's text ("" comes back as an empty object), Android with { text }
 		const answer = await call('updateLog', {});
-		text = typeof answer === 'string' ? answer : '';
+		text = typeof answer === 'string' ? answer : asString(prop(answer, 'text'));
 	} catch (e) {
 		text = errorMessage(e);
 	}
