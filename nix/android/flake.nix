@@ -27,6 +27,15 @@
         abiVersions = [ "x86_64" ];
       };
       sdk = "${android.androidsdk}/libexec/android-sdk";
+      # `try-app`: a menu to pick an app, then build it, run it on a device and check it (try-app.sh)
+      try-app = pkgs.writeShellApplication {
+        name = "try-app";
+        runtimeInputs = [
+          pkgs.gum
+          pkgs.git
+        ];
+        text = builtins.readFile ./try-app.sh;
+      };
     in
     {
       devShells.${system}.default = pkgs.mkShell {
@@ -35,6 +44,7 @@
           pkgs.gradle_8
           android.androidsdk
           pkgs.nodejs_26
+          try-app
         ];
         ANDROID_HOME = sdk;
         ANDROID_SDK_ROOT = sdk;
@@ -43,7 +53,7 @@
         GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${sdk}/build-tools/34.0.0/aapt2";
         shellHook = ''
           export PATH="${sdk}/emulator:${sdk}/platform-tools:${sdk}/cmdline-tools/latest/bin:$PATH"
-          echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME"
+          echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME. Try an app: try-app"
         '';
       };
     };

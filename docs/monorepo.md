@@ -73,6 +73,16 @@ Two ways to run the tests, following Turborepo's [hybrid approach](https://turbo
 
 The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`) so `@agoldenhub/types`, `@agoldenhub/desktop-kit` and `@agoldenhub/electron` are built (other packages' tests import their `out/`) and `svelte-kit sync` has run first. A root task's inputs are the whole repository, so `//#vitest:run` misses the cache on any change. A new workspace with a `vitest.config.ts` under `apps/*/*` or `packages/*` is picked up without changing the root config.
 
+## Vitest defaults
+
+Every workspace's `vitest.config.ts` sets the same four options (projects loaded from a file inherit nothing from the root config, so each one repeats them):
+
+- `fsModuleCache: true`: transformed modules (Svelte components, TypeScript) are kept on disk in `node_modules/.vitest-cache` and reused by the next run and by other processes, so a warm run skips almost all transform work. `npx vitest --clearCache` empties it.
+- `restoreMocks: true`: every `vi.spyOn` spy is restored before each test, so a spy can't leak into the next test. (Vitest 5 already clears mock call history before each test: `clearMocks` defaults to `true`.)
+- `unstubGlobals: true`, `unstubEnvs: true`: globals and env vars set with `vi.stubGlobal` / `vi.stubEnv` are put back before each test.
+
+A test that wants a spy or stub to last across tests creates it in `beforeEach`.
+
 ## Coverage
 
 `npm run coverage` (`turbo run vitest:coverage`, the root script `vitest run --coverage`) runs the same single Vitest process as `npm run test` with V8 coverage ([@vitest/coverage-v8](https://vitest.dev/guide/coverage)) and writes the report to the root `coverage/` (git- and Prettier-ignored):
@@ -81,9 +91,9 @@ The root scripts go through turbo root tasks (`//#vitest:run`, `//#vitest:watch`
 - `coverage/coverage-summary.json`: statements, branches, functions and lines per file and in total, for scripts and CI.
 - the terminal prints the totals (`text-summary`).
 
-The settings are in the root [vitest.config.mjs](../vitest.config.mjs), not in the workspaces' `vitest.config.ts`: with Vitest projects only the root config's `coverage` options apply. It counts every `.ts` and `.svelte` file under `packages/*/src/` and `apps/*/*/src/` (without `*.d.ts`), so a file no test imports shows at 0%. Barrels and type-only files have no statements and don't change the numbers. The report is written even when a test fails; the run still fails.
+The settings are in the root [vitest.config.mjs](../vitest.config.mjs), not in the workspaces' `vitest.config.ts`: with Vitest projects only the root config's `coverage` options apply. It counts every `.ts` and `.svelte` file under `packages/*/src/` and `apps/*/*/src/` (without `*.d.ts`), so a file no test imports shows at 0%. The root config has the Svelte plugin only so that `.svelte` files no test imports (such as `+error.svelte`) are compiled and counted; without it coverage can't parse them and drops them from the report. Barrels and type-only files have no statements and don't change the numbers. The report is written even when a test fails; the run still fails.
 
-There are no thresholds yet: once the baseline is known, `coverage.thresholds` in the root config will make the run fail when coverage drops.
+`coverage.thresholds` in the root config fails the run when coverage drops below about a point under the measured baseline (statements 86, branches 77, functions 87, lines 87; measured 87.4 / 78.2 / 88.8 / 88.0). Raise them when coverage grows, never lower them to make a run pass.
 
 ## Benchmarks
 
@@ -134,17 +144,22 @@ The badge row at the top of [README.md](../README.md):
 
 ## Test parallelism
 
-Vitest already runs test files in parallel (`forks` pool, one worker per CPU core) and that is [the biggest speed factor](https://vitest.dev/guide/parallelism); keep it. Nothing here needs more: `test.concurrent` only helps tests that wait on I/O, timers or the network, and these are synchronous, and no test shares an external resource that would need `fileParallelism: false`. Per-file isolation costs the most (~350 ms worker start per file); `isolate: false` would save about a second but lets module state leak between files, so it stays off.
+Vitest already runs test files in parallel (one worker per CPU core: the default `forks` pool, `threads` in the page's project, see its `vitest.config.ts`) and that is [the biggest speed factor](https://vitest.dev/guide/parallelism); keep it. Nothing here needs more: `test.concurrent` only helps tests that wait on I/O, timers or the network, and these are synchronous, and no test shares an external resource that would need `fileParallelism: false`. Per-file isolation costs the most (~350 ms worker start per file); `isolate: false` would save about a second but lets module state leak between files, so it stays off.
 
 ## Pre-commit hook
 
-[/.config/git-hooks/pre-commit](../.config/git-hooks/pre-commit) runs before every commit:
+Three hooks in [.config/git-hooks/](../.config/git-hooks/) keep a commit from ever failing CI's `npm run check-format`:
 
-1. Prettier on the staged files. A file staged whole is formatted and staged again, so the commit holds the formatted text. A file only partly staged is checked, not written (staging it again would add the hunks left out on purpose): if it isn't formatted, the commit stops; run `npm run format` and stage it again. Files Prettier doesn't know are skipped.
-2. `tsc -p tsconfig.json` for the root `*.mjs` files.
-3. `turbo run lint typecheck test --affected`: lint, typecheck and tests of the workspaces changed since `main`, one cached turbo task each (their `^build` first).
+- **pre-commit**:
+  1. `node .config/git-hooks/format.mjs staged`: Prettier formats the staged content of each staged file (read from the index, so only what is committed) and restages it. The working-tree copy is formatted too; unstaged hunks of a partly staged file stay unstaged. Files Prettier skips in `prettier .` (`.gitignore`, `.prettierignore`, no parser) are left alone. A file Prettier can't parse stops the commit.
+  2. `tsc -p tsconfig.json` for the root `*.mjs` files, `.github/*.mjs`, `.config/git-hooks/*.mjs` and each page's `vite.config.mjs`.
+  3. `turbo run lint typecheck test --affected`: lint, typecheck and tests of the workspaces changed since `main` (each workspace's own `test` script, cached per workspace), after their dependencies are built; failing tasks' logs only.
+- **pre-merge-commit**: runs pre-commit, which a merge without conflicts would skip.
+- **pre-push**: `node .config/git-hooks/format.mjs pushed` checks, at each pushed tip, every file the commits not yet on the remote touched (all files on a first push to a remote with nothing yet) and refuses the push if one is unformatted. It catches what pre-commit never saw: `--no-verify` commits, rebases, cherry-picks.
 
-`npm install` turns it on: the root `prepare` script sets `git config core.hooksPath .config/git-hooks` (shared by all worktrees of the clone). `git commit --no-verify` skips it once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
+`git commit <paths>` (commit only those paths) commits the formatted files but leaves the unformatted text in the index; `git add` them to tidy up.
+
+`npm install` turns them on: the root `prepare` script sets `git config core.hooksPath .config/git-hooks` (shared by all worktrees of the clone). Each worktree needs its own `npm install`: the hooks load Prettier from its `node_modules`. `git commit --no-verify` / `git push --no-verify` skips them once. CI runs the same checks over the whole repo ([packaging.md → CI](../packages/desktop/docs/packaging.md#ci)).
 
 ## Environment variables
 
@@ -160,7 +175,7 @@ On GitHub Actions every job that runs turbo (`ci.yml`'s `check`, `build.yml`'s `
 
 Setup, once: on the Vercel team, create an OIDC policy that trusts this GitHub repository ([Vercel: OIDC for external CI/CD](https://vercel.com/docs/oidc)); in the GitHub repository settings, add the Actions variable `TURBO_TEAM` (the team's slug or ID). Without them the step fails.
 
-The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files and `apps/app-store/svelte-app/vite.config.mjs`.
+The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outside turbo, for the root `*.mjs` files, the hook script `.config/git-hooks/format.mjs` and `apps/app-store/svelte-app/vite.config.mjs`.
 
 ## Adding a workspace
 

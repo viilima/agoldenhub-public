@@ -8,6 +8,7 @@
 	"include": [
 		"*.mjs",
 		".github/*.mjs",
+		".config/git-hooks/*.mjs",
 		"turbo/generators/*.ts",
 		"apps/app-store/svelte-app/vite.config.mjs",
 		"apps/golden-timer/svelte-app/vite.config.mjs",

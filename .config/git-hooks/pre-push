@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Prettier over the files the pushed commits touched, at the pushed tip, as CI's `npm run check-format`: catches what pre-commit can't see
+# (`--no-verify`, rebases, cherry-picks). docs/monorepo.md#pre-commit-hook. Skip once with `git push --no-verify`.
+exec node .config/git-hooks/format.mjs pushed
