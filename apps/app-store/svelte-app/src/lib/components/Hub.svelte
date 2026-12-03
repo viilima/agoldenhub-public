@@ -5,7 +5,6 @@
 	import {
 		PullToCheck,
 		UpdateLog,
-		inView,
 		pollRunning,
 		prepareHub,
 		runHub
@@ -30,7 +29,6 @@
 </script>
 
 <svelte:window onfocus={() => pollRunning()} />
-<svelte:document onvisibilitychange={() => inView() && pollRunning()} />
 
 <!-- what a tab shows instead when something in it throws while rendering: the rest of the window keeps working
 	 (the error goes to the host's log: src/lib/report.ts) -->

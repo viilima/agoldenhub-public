@@ -1,6 +1,6 @@
 // The hub bar's state: shown or not (`ag-hubbar`: "1" / "0", off until turned on, as in every aGolden app), and which
 // of the other apps it shows. One instance per page.
-import { isFrench, read, write } from '@agoldenhub/page';
+import { isFrench, read, whileVisible, write } from '@agoldenhub/page';
 import { BAR_APPS, type BarApp } from './apps.js';
 
 export const BAR_KEY = 'ag-hubbar';
@@ -42,11 +42,8 @@ export class HubBar {
 
 	/** goes through the apps every ROLL_MS while the page shows; returns what stops it */
 	start(): () => void {
-		const timer = setInterval(() => {
-			if (!document.hidden) this.next();
-		}, ROLL_MS);
-		return () => {
-			clearInterval(timer);
-		};
+		return whileVisible(ROLL_MS, () => {
+			this.next();
+		});
 	}
 }

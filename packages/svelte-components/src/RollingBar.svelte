@@ -10,6 +10,7 @@
 <script lang="ts">
 	// A slim bar fixed at the bottom of the window that shows one item at a time, fading to the next every few seconds,
 	// with one action and a close button. A spacer of the same height keeps the page's end visible above it.
+	import { whileVisible } from '@agoldenhub/page';
 	import { onMount } from 'svelte';
 
 	interface Props {
@@ -35,7 +36,8 @@
 		at = Math.floor(Math.random() * Math.max(1, items.length));
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let fade: ReturnType<typeof setTimeout> | undefined;
-		const timer = setInterval(() => {
+		// it rests while the page is hidden
+		const stop = whileVisible(every, () => {
 			fading = !reduced;
 			fade = setTimeout(
 				() => {
@@ -44,9 +46,9 @@
 				},
 				reduced ? 0 : 350
 			);
-		}, every);
+		});
 		return () => {
-			clearInterval(timer);
+			stop();
 			clearTimeout(fade);
 		};
 	});

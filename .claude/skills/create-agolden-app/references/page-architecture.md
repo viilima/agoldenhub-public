@@ -115,7 +115,7 @@ A bug fixed during the work gets a test that fails without the fix.
 The whole page is one `index.html` opened from disk, on phones too. There is no network, so the costs are parse time and work per frame.
 
 - **Time comes from timestamps.** A running timer stores when it ends; what is left is `endsAt - now`. Counting down by subtracting a second per tick drifts, and stops while the page sleeps.
-- **One clock.** A single `now` in state, advanced by one interval, drives every countdown; it runs only while something is counting and the page is visible (`visibilitychange`). No interval per timer, none at rest.
+- **One clock.** A single `now` in state, advanced by one interval, drives every countdown; it runs only while something is counting and the page is visible (`whileVisible` from @agoldenhub/page). No interval per timer, none at rest.
 - **One-shot delays** use `Timer` from `@agoldenhub/types` (starting it again replaces the pending one), so nothing fires twice.
 - **Saving is batched**: write a whole value through the storage helpers a moment after the last change, not on every keystroke.
 - **Long lists** (a log that grows for years) render a window of them (the newest days, then "show more"), with keyed `{#each}`.

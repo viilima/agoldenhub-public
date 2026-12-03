@@ -1,7 +1,7 @@
 // What the log page's buttons do: change entries through `timerLog`, categories through `categories`, and say what
 // happened. Plus the midnight archive, started once by startLog().
+import { whileVisible } from '@agoldenhub/page';
 import { cryptoRandom } from '@agoldenhub/types';
-import { on } from 'svelte/events';
 import { categories, isDone, timerLog } from '#lib/state/index.js';
 import { logView } from './logView.svelte.js';
 import {
@@ -38,15 +38,13 @@ export function startLog(): () => void {
 	const now = Date.now();
 	if (timerLog.entries.some((e) => 'keep' in e)) timerLog.editAll((e) => withoutKeep(e, now));
 	autoArchive(now);
-	const check = (): void => {
-		if (!document.hidden) autoArchive();
-	};
-	const interval = setInterval(check, ARCHIVE_CHECK_MS);
-	const stop = on(document, 'visibilitychange', check);
-	return () => {
-		clearInterval(interval);
-		stop();
-	};
+	return whileVisible(
+		ARCHIVE_CHECK_MS,
+		() => {
+			autoArchive();
+		},
+		{ onShow: true }
+	);
 }
 
 export function archiveAllFinished(): void {
