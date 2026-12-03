@@ -90,6 +90,32 @@ function invalidateScan(forget = false): void {
 	scan.at = 0;
 	if (forget) scan.map = null;
 }
+/**
+ * Whether a file found by name in Desktop / Downloads / Documents is really a program of its kind (a Windows .exe starts
+ * with "MZ", an AppImage is an ELF file with "AI" and its type at byte 8): a renamed zip, a half download or a text file
+ * of that name is never taken for the app (and so never run or written over by an update).
+ */
+async function looksLikeApp(file: string): Promise<boolean> {
+	let fh: fs.FileHandle | null = null;
+	try {
+		fh = await fs.open(file, 'r');
+		const b = Buffer.alloc(11);
+		const { bytesRead } = await fh.read(b, 0, 11, 0);
+		if (/\.exe$/i.test(file)) return bytesRead >= 2 && b.toString('latin1', 0, 2) === 'MZ';
+		if (/\.appimage$/i.test(file))
+			return (
+				bytesRead === 11 &&
+				b.toString('latin1', 0, 4) === '\x7fELF' &&
+				b.toString('latin1', 8, 10) === 'AI' &&
+				(b[10] === 1 || b[10] === 2)
+			);
+		return false;
+	} catch {
+		return false;
+	} finally {
+		await fh?.close().catch(() => {});
+	}
+}
 async function scanFolders(): Promise<Record<string, string>> {
 	if (scan.map && Date.now() - scan.at < 5 * 60000) return scan.map;
 	if (scan.busy) return scan.busy;
@@ -103,12 +129,14 @@ async function scanFolders(): Promise<Record<string, string>> {
 			} catch {
 				return;
 			}
-			const subs: string[] = [];
+			const subs: string[] = [],
+				hits: { n: string; p: string }[] = [];
 			for (const d of list) {
 				const n = d.name.toLowerCase();
-				if (d.isFile() && want.has(n) && !map[n]) map[n] = path.join(dir, d.name);
+				if (d.isFile() && want.has(n)) hits.push({ n, p: path.join(dir, d.name) });
 				else if (deeper && d.isDirectory()) subs.push(path.join(dir, d.name));
 			}
+			for (const h of hits) if (!map[h.n] && (await looksLikeApp(h.p))) map[h.n] = h.p;
 			await Promise.all(subs.map((x) => look(x, false)));
 		};
 		const where = (name: 'desktop' | 'downloads' | 'documents'): string => {
@@ -186,5 +214,6 @@ export {
 	findExeAnywhere,
 	installRoot,
 	invalidateScan,
-	lockDown
+	lockDown,
+	looksLikeApp
 };

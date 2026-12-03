@@ -48,6 +48,8 @@ const put = (file: string, text = 'x'): string => {
 	fs.writeFileSync(file, text);
 	return file;
 };
+/** the first bytes of a real AppImage (type 2): what a file found by searching must start with */
+const APPIMAGE = '\x7fELF\x02\x01\x01\x00AI\x02 rest of it';
 
 describe('fileSig', () => {
 	test('is size:modified time, and changes when the file does', async () => {
@@ -112,13 +114,27 @@ describe('finding an app', () => {
 		expect(await L.exeOf(timer)).toBe('aGoldenTimer.AppImage');
 	});
 	test('findExeAnywhere also looks one folder deep in Downloads, ignoring the case of the name', async () => {
-		const there = put(path.join(root, 'downloads', 'apps', 'AGOLDENTIMER.APPIMAGE'));
+		const there = put(path.join(root, 'downloads', 'apps', 'AGOLDENTIMER.APPIMAGE'), APPIMAGE);
 		expect(await L.findExe(timer)).toBe(''); // no search yet
 		expect(await L.findExeAnywhere(timer)).toBe(there);
 		expect(await L.findExe(timer)).toBe(there); // the last search counts from here on
 	});
+	test('a file of that name that is not a program is never taken for the app', async () => {
+		L.invalidateScan(true);
+		put(path.join(root, 'downloads', 'aGoldenTimer.AppImage'), 'PK\x03\x04 a zip, renamed');
+		expect(await L.findExeAnywhere(timer)).toBe('');
+	});
+	test('looksLikeApp: an .exe starts with MZ, an AppImage is ELF with its AI mark', async () => {
+		expect(await L.looksLikeApp(put(path.join(root, 'k', 'a.exe'), 'MZ\x90'))).toBe(true);
+		expect(await L.looksLikeApp(put(path.join(root, 'k', 'b.exe'), 'ZM'))).toBe(false);
+		expect(await L.looksLikeApp(put(path.join(root, 'k', 'c.AppImage'), APPIMAGE))).toBe(true);
+		expect(await L.looksLikeApp(put(path.join(root, 'k', 'd.AppImage'), '\x7fELF plain'))).toBe(
+			false
+		);
+		expect(await L.looksLikeApp(path.join(root, 'k', 'none.exe'))).toBe(false);
+	});
 	test('the search is reused for 5 minutes, but a file that went is never given', async () => {
-		const there = put(path.join(root, 'downloads', 'aGoldenTimer.AppImage'));
+		const there = put(path.join(root, 'downloads', 'aGoldenTimer.AppImage'), APPIMAGE);
 		expect(await L.findExeAnywhere(timer)).toBe(there);
 		fs.rmSync(there);
 		expect(await L.findExeAnywhere(timer)).toBe('');
