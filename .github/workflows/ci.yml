@@ -18,7 +18,7 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  GRADLE_VERSION: '9.9.2' # the Gradle the Android Gradle plugin needs (also release.yml and nix/android)
+  GRADLE_VERSION: '8.9' # the Gradle the Android Gradle plugin needs (also release.yml and nix/android)
 jobs:
   # the release rules (.github/release.mjs pr): a version change only from release/v<version> into main, a valid
   # branch name, a new version and its CHANGELOG section. Skipped on main itself (release.yml checks it there).
