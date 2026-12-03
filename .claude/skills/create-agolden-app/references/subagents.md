@@ -36,7 +36,7 @@ A helper starts from zero. Give it, in this order:
 
 ```
 Goal: build the "<feature>" feature of the <Title> app's page: <what the user sees and can do, 2-4 lines>.
-Repository rules: read CLAUDE.md. Working branch: app/<name> (already checked out; do not switch, commit or push).
+Repository rules: read CLAUDE.md (and the docs/claude/ files it points to). Working branch: app/<name> (already checked out; do not switch, commit or push).
 Follow: .claude/skills/create-agolden-app/references/page-architecture.md, and the finished example
   apps/<name>/svelte-app/src/lib/components/<example>/ with its tests.
 You own (create and edit only these): apps/<name>/svelte-app/src/lib/components/<feature>/**,
@@ -72,7 +72,7 @@ For Phase 9, a fresh helper that has seen none of the building is worth more tha
 
 ```
 Review these files using .claude/skills/typescript-code-review/SKILL.md: <output of the git diff --name-only command>
-Context: read CLAUDE.md; its conventions override the skill where they differ (the skill's React/Express sections
+Context: read CLAUDE.md and docs/claude/conventions.md; its conventions override the skill where they differ (the skill's React/Express sections
   and its references/ files do not apply here). Read-only: change nothing.
 Return the skill's report format, every finding with file:line, why it matters, and the fix.
 ```
