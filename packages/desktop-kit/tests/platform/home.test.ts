@@ -85,3 +85,91 @@ describe('listFiles', () => {
 		expect(Object.fromEntries(home.listFiles(d))).toEqual({ 'a.txt': 3, 'sub/b.txt': 2 });
 	});
 });
+
+describe('moveInto', () => {
+	const at = (...p: string[]): string => path.join(root, 'move', ...p);
+	const write = (file: string, text = 'x'): void => {
+		fs.mkdirSync(path.dirname(file), { recursive: true });
+		fs.writeFileSync(file, text);
+	};
+	/** what aGoldenTimer asks for: byte-for-byte checks, a failed copy cleared */
+	const strict = { bytes: true, clear: true };
+	beforeEach(() => {
+		vi.restoreAllMocks();
+		fs.rmSync(at(), { recursive: true, force: true });
+	});
+
+	test('the old folder is moved in once, checked, noted, then removed; caches stay behind', () => {
+		write(at('old', 'Local Storage', 'leveldb', '000003.log'), 'timers');
+		write(at('old', 'Preferences'), '{}');
+		write(at('old', 'Cache', 'data_0'), 'cache');
+		write(at('old', 'SingletonLock'));
+		expect(
+			home.moveInto([at('old')], at('new'), { ...strict, at: new Date('2026-12-02T00:00:00Z') })
+		).toBe(at('new'));
+		expect(fs.readFileSync(at('new', 'Local Storage', 'leveldb', '000003.log'), 'utf8')).toBe(
+			'timers'
+		);
+		expect(fs.existsSync(at('new', 'Cache'))).toBe(false);
+		expect(fs.existsSync(at('new', 'SingletonLock'))).toBe(false);
+		expect(fs.readFileSync(at('new', home.NOTE), 'utf8')).toContain(
+			`from ${at('old')} on 2026-12-02T00:00:00.000Z`
+		);
+		expect(fs.existsSync(at('old'))).toBe(false);
+	});
+
+	test('nothing to move: the new folder is made and used', () => {
+		expect(home.moveInto([at('missing')], at('new'))).toBe(at('new'));
+		expect(fs.statSync(at('new')).isDirectory()).toBe(true);
+	});
+
+	test('a copy that fails keeps the old folder in use for this run', () => {
+		write(at('old', 'Preferences'), '{}');
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce(() => {
+			throw new Error('disk full');
+		});
+		expect(home.moveInto([at('old')], at('new'))).toBe(at('old'));
+		expect(fs.existsSync(at('old', 'Preferences'))).toBe(true);
+		expect(fs.existsSync(at('new', home.NOTE))).toBe(false);
+	});
+
+	test('with clear, a copy that stops half way is cleared, and the next start moves everything', () => {
+		write(at('old', 'Preferences'), '{}');
+		write(at('old', 'Local Storage', 'leveldb', '000003.log'), 'timers');
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			write(path.join(String(dest), 'Preferences'), '{}');
+			throw new Error('file locked');
+		});
+		expect(home.moveInto([at('old')], at('new'), strict)).toBe(at('old'));
+		expect(fs.readdirSync(at('new'))).toEqual([]);
+		expect(home.moveInto([at('old')], at('new'), strict)).toBe(at('new'));
+		expect(fs.readFileSync(at('new', 'Local Storage', 'leveldb', '000003.log'), 'utf8')).toBe(
+			'timers'
+		);
+		expect(fs.existsSync(at('old'))).toBe(false);
+	});
+
+	test('without clear, a half copy stays and the old folder keeps being used', () => {
+		write(at('old', 'Preferences'), '{}');
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			write(path.join(String(dest), 'Preferences'), '{}');
+			throw new Error('file locked');
+		});
+		expect(home.moveInto([at('old')], at('new'))).toBe(at('old'));
+		expect(fs.readdirSync(at('new'))).toEqual(['Preferences']);
+	});
+
+	test('with bytes, a copied file of the right size but other bytes keeps the old folder', () => {
+		write(at('old', 'Preferences'), 'abc');
+		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
+			write(path.join(String(dest), 'Preferences'), 'xyz');
+		});
+		expect(home.moveInto([at('old')], at('new'), strict)).toBe(at('old'));
+		expect(fs.readFileSync(at('old', 'Preferences'), 'utf8')).toBe('abc');
+	});
+
+	test("a new folder that can't be made gives ''", () => {
+		write(at('file'));
+		expect(home.moveInto([], at('file', 'Settings'))).toBe('');
+	});
+});

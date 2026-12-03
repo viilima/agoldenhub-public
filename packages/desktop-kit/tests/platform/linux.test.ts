@@ -132,3 +132,10 @@ describe('execProgram', () => {
 		expect(await linux.autostartRemoveFor(odd)).toBe(1);
 	});
 });
+
+test('startsFile matches the program of an Exec= line, not a file whose name only contains it', () => {
+	const text = '[Desktop Entry]\nName=X\nExec="/x/App.AppImage" --hidden\n';
+	expect(linux.startsFile(text, '/x/App.AppImage')).toBe(true);
+	expect(linux.startsFile(text, '/x/App')).toBe(false);
+	expect(linux.startsFile('Exec=/y/Other.AppImage', '/x/App.AppImage')).toBe(false);
+});

@@ -5,12 +5,16 @@ export { download, redirectTarget, type DownloadOptions } from './download.js';
 export {
 	asRelease,
 	failMessage,
+	githubGet,
+	githubHeaders,
 	isAsset,
 	latestRelease,
 	releaseFile,
+	type Fetcher,
 	type GhAsset,
 	type GhRelease,
 	type ReleaseFile
 } from './github.js';
 export { canEncrypt, vaultGet, vaultSet } from './vault.js';
 export { pageRun, type PageWindow } from './page.js';
+export { isPageHost, servedFile, servePage } from './serve.js';

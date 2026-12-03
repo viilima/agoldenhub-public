@@ -17,7 +17,7 @@
 		"lint": "eslint ."
 	},
 	"dependencies": {
-		"@agoldenhub/electron": "*",
+		"@agoldenhub/desktop-kit": "*",
 		"@agoldenhub/types": "*"
 	},
 	"peerDependencies": {
