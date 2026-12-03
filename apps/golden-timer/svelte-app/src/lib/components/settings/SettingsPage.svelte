@@ -2,9 +2,8 @@
 	// The Settings tab: one card per group, in the order the start setup goes through them, then the start setup itself,
 	// aGoldenHub and the danger zone. The host's rows show only when it offers them (each card says which).
 	import { findDangerBridge, isFrench } from '@agoldenhub/page';
-	import { SetupCard } from '@agoldenhub/page-parts';
-	import { DangerZone, dangerTexts } from '@agoldenhub/svelte-components';
-	import { walkthrough } from '#lib/components/setup/index.js';
+	import { DangerZone, dangerTexts, SetupCard } from '@agoldenhub/svelte-components';
+	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import DisplayCard from './DisplayCard.svelte';
 	import HubBarSettings from './HubBarSettings.svelte';
 	import LogCard from './LogCard.svelte';
@@ -28,7 +27,7 @@
 		<WindowCard />
 	{/if}
 	<DisplayCard />
-	<SetupCard {walkthrough} />
+	<SetupCard {walkthrough} texts={setupTexts} />
 	<HubBarSettings />
 	<DangerZone bridge={dangerBridge} texts={dangerWords} />
 </div>

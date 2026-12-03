@@ -54,3 +54,11 @@ test('A− / A+ change the text size; the percentage goes back to 100%', async (
 	expect(textSize.zoom).toBe(1);
 	expect(percent).toHaveTextContent('100%');
 });
+
+test('French words when asked, the same keys as English', async () => {
+	const { displayTexts } = await import('../src/display-texts.js');
+	render(DisplayCard, { props: { texts: displayTexts(true) } });
+	expect(screen.getByText('Taille du texte')).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Sombre' })).toBeInTheDocument();
+	expect(Object.keys(displayTexts(true))).toEqual(Object.keys(displayTexts(false)));
+});

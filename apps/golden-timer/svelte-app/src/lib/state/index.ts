@@ -2,7 +2,6 @@
 export { textSize, theme } from '@agoldenhub/page';
 export { TICK_MS, clock } from './clock.svelte.js';
 export { TABS, type TabName, tabs } from './tabs.svelte.js';
-export { hubBar } from './hubBar.js';
 export { logPrefs } from './logPrefs.svelte.js';
 export { categories, timerLog } from './timerLog.svelte.js';
 export {

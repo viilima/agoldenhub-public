@@ -20,8 +20,9 @@ export type SetupStep = {
 export interface WalkthroughOptions {
 	/** the localStorage key that remembers the setup was done (also given to `paintSetupWait` in the page's boot) */
 	doneKey: string;
-	/** the groups of settings, in the order Settings shows them; the ones not ready at a start are left out */
-	steps: readonly SetupStep[];
+	/** the groups of settings, in the order Settings shows them; the ones not ready at a start are left out. A function
+	 * is read at each start (for steps that import the module holding the walkthrough) */
+	steps: readonly SetupStep[] | (() => readonly SetupStep[]);
 	/** the app's Back key: takes a handler (it answers true when it dealt with the key), returns what removes it */
 	onBack?: (handler: () => boolean) => () => void;
 	/** true once it is known that the steps that wait (`ready` false) will get nothing to show (no host to answer) */
@@ -52,15 +53,19 @@ export class Walkthrough {
 	/** every step has something to show, or it is known that some never will (read in an effect: it follows both) */
 	get canOpen(): boolean {
 		return (
-			this.#options.steps.every((step) => !step.ready || step.ready()) ||
-			!!this.#options.noAnswer?.()
+			this.#steps().every((step) => !step.ready || step.ready()) || !!this.#options.noAnswer?.()
 		);
+	}
+
+	#steps(): readonly SetupStep[] {
+		const steps = this.#options.steps;
+		return typeof steps === 'function' ? steps() : steps;
 	}
 
 	/** Returns whether the setup is on screen. */
 	start({ afterClose }: { afterClose?: () => void } = {}): boolean {
 		if (this.isOpen) return true;
-		this.steps = this.#options.steps.filter((step) => !step.ready || step.ready());
+		this.steps = this.#steps().filter((step) => !step.ready || step.ready());
 		this.index = 0;
 		this.#afterClose = afterClose;
 		this.isOpen = true; // the page shows SetupScreen

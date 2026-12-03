@@ -1,7 +1,9 @@
 <script lang="ts">
 	// aGoldenNoise's screen: the update line, the Make and Settings tabs, the toast, the start setup.
-	import { textSize, updates } from '@agoldenhub/page';
+	import { isFrench, textSize, updates } from '@agoldenhub/page';
 	import {
+		HubBar,
+		hubTexts,
 		PullToRefresh,
 		SetupScreen,
 		Tabs,
@@ -11,7 +13,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { call, hasHost } from '#lib/bridge.js';
 	import { history, soundChanged as keepInHistory } from '#lib/components/history/index.js';
-	import { HubBar } from '#lib/components/hub/index.js';
+	import { OTHER_APPS } from '#lib/components/hub/index.js';
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
 	import { holdToSpeakers } from '#lib/components/sound/index.js';
@@ -93,7 +95,7 @@
 	<SettingsTab />
 	<VersionFooter />
 </main>
-<HubBar />
+<HubBar apps={OTHER_APPS} texts={hubTexts(isFrench)} />
 <Toast message={toast.message} shown={toast.shown} />
 <TextSizeToast visible={textSize.toastVisible} percent={textSize.percent} />
 {#if hostInfo.platform === 'android'}

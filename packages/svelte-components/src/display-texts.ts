@@ -1,6 +1,8 @@
+// The words of Settings → Display (DisplayCard), in English and French (the app picks the language).
 import type { ThemeName } from '@agoldenhub/page';
 
 const ENGLISH = {
+	heading: 'Display',
 	textSize: 'Text size',
 	textSizeHint:
 		'Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.',
@@ -13,6 +15,7 @@ const ENGLISH = {
 };
 
 const FRENCH: DisplayTexts = {
+	heading: 'Affichage',
 	textSize: 'Taille du texte',
 	textSizeHint:
 		'Cliquez sur le pourcentage pour revenir à 100 %. Sur un PC, Ctrl + molette la change aussi.',

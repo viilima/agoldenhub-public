@@ -7,13 +7,15 @@
 		Card,
 		DangerZone,
 		DisplayCard,
+		HubCard,
+		hubTexts,
 		SetupCard,
 		TrayRows,
 		dangerTexts,
 		trayTexts
 	} from '@agoldenhub/svelte-components';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
-	import { HubCard } from '#lib/components/hub/index.js';
+	import { OTHER_APPS } from '#lib/components/hub/index.js';
 	import { SpeakerSettings } from '#lib/components/speakers/index.js';
 	import { UpdatesSettings } from '#lib/components/updates/index.js';
 	import { isFrench, tabs } from '#lib/state/index.js';
@@ -28,7 +30,7 @@
 	<DisplayCard>
 		<TrayRows trayOpt={window.trayOpt} texts={trayTexts(isFrench)} />
 	</DisplayCard>
-	<HubCard />
+	<HubCard apps={OTHER_APPS} texts={hubTexts(isFrench)} />
 	<Card>
 		<DangerZone bridge={dangerBridge} texts={dangerWords} />
 	</Card>

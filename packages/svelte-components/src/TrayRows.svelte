@@ -50,9 +50,11 @@
 		texts?: TrayTexts;
 		/** after a switch changed (the hub asks for its status again) */
 		onchange?: () => void;
+		/** a change the desktop app didn't take (the call failed) is undone, so the switch shows what it still does */
+		undoRefused?: boolean;
 	}
 
-	let { trayOpt, texts = trayTexts(false), onchange }: Props = $props();
+	let { trayOpt, texts = trayTexts(false), onchange, undoRefused = false }: Props = $props();
 
 	onMount(() => {
 		if (trayOpt) void read(trayOpt);
@@ -70,10 +72,14 @@
 	);
 
 	async function change(key: TrayKey, on: boolean): Promise<void> {
+		// a row only shows once the app said whether it is on (start: null hides it)
+		const was = tray[key] === true;
 		tray[key] = on;
 		try {
 			takeTray(await trayOpt?.({ [key]: on }));
-		} catch {}
+		} catch {
+			if (undoRefused) tray[key] = was;
+		}
 		onchange?.();
 	}
 </script>

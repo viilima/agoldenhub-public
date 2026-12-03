@@ -43,7 +43,7 @@ Read the two package docs once at the start; they are short and they are the cat
 
 ## What exists today
 
-Packages (use directly): everything exported by [@agoldenhub/page-parts](../../../../packages/page-parts/README.md) (TrayRows, the Start setup), by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (DangerZone with `findDangerBridge` from @agoldenhub/page, Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
+Packages (use directly): everything exported by [@agoldenhub/svelte-components](../../../../packages/svelte-components/src/index.ts) (DangerZone with `findDangerBridge` from @agoldenhub/page, TrayRows, DisplayCard, HubCard and HubBar with `otherApps` from @agoldenhub/page, the Start setup: Walkthrough, SetupCard, SetupScreen, Button, Card, Modal, ProgressBar, PullToRefresh, SegmentedControl, SettingRow, Spinner, Switch, Tabs, Toast, `PressToConfirm`, `theme.css`) and by [@agoldenhub/types](../../../../packages/types/src/index.ts) (`isRecord`, `prop`, `asString`, `asNumber`, `asBoolean`, `asStrings`, `errorMessage`, `compareVersions`, `tidyVersion`, `sleep`, `Timer`). The lists change; trust the two `index.ts` files over this paragraph.
 
 Inside the hub's page, generic in nature and therefore the first candidates to **move** when a second app needs them (check each is still there, and still app-free, before relying on this list):
 
