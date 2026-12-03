@@ -5,8 +5,8 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { cmdSafe, LNX, sha256File, spawnDetached, sys32 } from '../base/index.js';
-import { download } from '../core/index.js';
+import { cmdSafe, LNX, spawnDetached, sys32 } from '../base/index.js';
+import { ChecksumError, download, isGitHubHost } from '../core/index.js';
 import { linux } from '../platform/index.js';
 
 /** the downloaded, checked file: in a folder of its own (`tmpDir`), and how to remove both again */
@@ -91,18 +91,15 @@ export function updateScript(f: Fetched, self: string, logFile: string, tag: str
 	];
 }
 
-/** the download isn't the file GitHub lists (or GitHub listed no SHA-256): it is never used */
-export class ChecksumError extends Error {
-	constructor(message: string) {
-		super(message);
-		this.name = 'ChecksumError';
-	}
-}
+export { ChecksumError };
+
+/** a SHA-256 as GitHub lists it once "sha256:" is taken off */
+const isSha256 = (s: string): boolean => /^[0-9a-f]{64}$/i.test(s);
 
 /**
  * Downloads `url` into a new folder only this user can write to (never a fixed name in a shared temp folder) as
- * `fileName`, and keeps it only when its SHA-256 is `sha`. A file without a listed SHA-256 is refused: it would replace
- * the running app.
+ * `fileName`, and keeps it only when it is exactly the file GitHub lists: SHA-256 `sha` and, when given, `size` bytes,
+ * from a GitHub host (every redirect included). A file without a listed SHA-256 is refused.
  */
 export async function fetchChecked(
 	url: string,
@@ -110,11 +107,14 @@ export async function fetchChecked(
 	o: {
 		name: string;
 		fileName: string;
+		size?: number;
 		headers?: Record<string, string>;
 		onPercent?: (pct: number) => void;
+		/** the hosts the file may come from (default: GitHub's) */
+		allowHost?: (host: string) => boolean;
 	}
 ): Promise<Fetched> {
-	if (!sha)
+	if (!isSha256(sha))
 		throw new ChecksumError(
 			"GitHub didn't give this file's SHA-256, so it isn't installed. Try again in a minute."
 		);
@@ -123,13 +123,11 @@ export async function fetchChecked(
 	const drop = (): Promise<void> => fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
 	try {
 		await download(url, tmp, {
+			expect: { sha, ...(o.size ? { size: o.size } : {}) },
+			allowHost: o.allowHost ?? isGitHubHost,
 			...(o.headers ? { headers: o.headers } : {}),
 			...(o.onPercent ? { onPercent: o.onPercent } : {})
 		});
-		if ((await sha256File(tmp)) !== sha.toLowerCase())
-			throw new ChecksumError(
-				"The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again."
-			);
 	} catch (e) {
 		await drop();
 		throw e;

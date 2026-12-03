@@ -111,14 +111,20 @@ export async function end(): Promise<SaveAnswer> {
 	current = null;
 	// a flush on its way finishes first: closing under it would cut the file short
 	await s.busy;
+	// a file that didn't reach the disk isn't "saved": a USB key pulled out next would hold a cut-off file. Only a disk
+	// that can't sync at all (EINVAL, ENOTSUP: some network and virtual file systems) is taken at its word.
+	let synced: SaveAnswer = {};
 	try {
 		await s.fh.sync();
-	} catch {}
+	} catch (e) {
+		if (!['EINVAL', 'ENOTSUP'].includes(errorCode(e))) synced = { error: writeErrorCode(e) };
+	}
 	try {
 		await s.fh.close();
 	} catch {
 		return { error: 'write' };
 	}
+	if ('error' in synced) return synced;
 	last = s.file;
 	return { path: s.file };
 }
@@ -135,16 +141,20 @@ export async function cancel(): Promise<SaveAnswer> {
 	return {};
 }
 
-/** The app is quitting with a file half written: closed and deleted now (synchronous: the process ends next). */
+/**
+ * The app is quitting with a file half written: deleted now (synchronous: the process ends next, and closes the file).
+ * Its FileHandle isn't closed by hand here: closing its descriptor behind its back makes the handle close it a second
+ * time later (EBADF), possibly a descriptor reused meanwhile. Node opens files so they can be deleted while open
+ * (Windows too).
+ */
 export function abandonSync(): void {
 	const s = current;
 	if (!s) return;
 	current = null;
 	s.stop = true;
 	try {
-		fsSync.closeSync(s.fh.fd);
-	} catch {}
-	try {
 		fsSync.unlinkSync(s.file);
 	} catch {}
+	// let the handle close itself, out of the way of anything still running
+	void s.fh.close().catch(() => {});
 }

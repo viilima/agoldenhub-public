@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { tempDir } from '../support/fixtures.js';
 import * as save from '../../src/core/save.js';
 
@@ -56,6 +56,29 @@ describe('writing a file', () => {
 	});
 	test('a folder that cannot be written: open', async () => {
 		expect(await save.begin(path.join(root, 'missing', 'x.mp3'))).toEqual({ error: 'open' });
+	});
+	test('a file that did not reach the disk is not "saved": the sync error is the answer', async () => {
+		// FileHandle's prototype: what save's handle is
+		const probe = await fs.promises.open(path.join(root, 'probe'), 'w');
+		const proto = Object.getPrototypeOf(probe) as { sync: () => Promise<void> };
+		await probe.close();
+		const sync = vi
+			.spyOn(proto, 'sync')
+			.mockRejectedValueOnce(Object.assign(new Error('io'), { code: 'EIO' }))
+			.mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }))
+			.mockRejectedValueOnce(Object.assign(new Error('no sync here'), { code: 'EINVAL' }));
+		try {
+			for (const want of [{ error: 'write' }, { error: 'full' }, { path: file }]) {
+				await save.begin(file);
+				save.append(bytes('a'));
+				await save.flush(1, () => {});
+				expect(await save.end()).toEqual(want);
+			}
+			// the failed ones were never "the file written last"
+			expect(save.saving()).toBe(false);
+		} finally {
+			sync.mockRestore();
+		}
 	});
 	test('nothing open: append, flush and end refuse', async () => {
 		expect(save.append(bytes('a'))).toEqual({ error: 'write' });

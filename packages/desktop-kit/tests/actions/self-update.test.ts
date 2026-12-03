@@ -13,12 +13,34 @@ const M = vi.hoisted(() => ({
 	place: vi.fn(() => Promise.resolve()),
 	restartInto: vi.fn(() => Promise.resolve()),
 	spawnDetached: vi.fn(() => true),
-	download: vi.fn((_url: string, dest: string): Promise<void> => {
-		fs.writeFileSync(dest, 'release');
-		return Promise.resolve();
-	})
+	/** the options fetchChecked gave the last download */
+	opts: null as null | {
+		expect?: { sha?: string; size?: number };
+		allowHost?: (h: string) => boolean;
+	},
+	download: vi.fn()
 }));
-vi.mock('../../src/core/index.js', () => ({ download: M.download }));
+vi.mock('../../src/core/index.js', async () => {
+	const real = await vi.importActual<typeof import('../../src/core/download.js')>(
+		'../../src/core/download.js'
+	);
+	// the real download checks the SHA-256 on the way in: this one writes "release" and checks it the same way
+	M.download.mockImplementation(
+		(_url: string, dest: string, o: NonNullable<typeof M.opts>): Promise<void> => {
+			M.opts = o;
+			const sha = crypto.createHash('sha256').update('release').digest('hex');
+			if (o.expect?.sha && o.expect.sha.toLowerCase() !== sha)
+				return Promise.reject(new real.ChecksumError('mismatch'));
+			fs.writeFileSync(dest, 'release');
+			return Promise.resolve();
+		}
+	);
+	return {
+		download: M.download,
+		ChecksumError: real.ChecksumError,
+		isGitHubHost: real.isGitHubHost
+	};
+});
 vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
 vi.mock('../../src/base/index.js', async (load) => ({
 	...(await load<typeof import('../../src/base/index.js')>()),
@@ -149,11 +171,23 @@ describe('fetchChecked', () => {
 			before
 		);
 	});
-	test('no SHA-256 listed: not even downloaded', async () => {
+	test('no SHA-256 listed, or one that is not 64 hex digits: not even downloaded', async () => {
 		M.download.mockClear();
-		await expect(
-			fetchChecked('https://x/f', '', { name: 'aGoldenZ', fileName: 'z' })
-		).rejects.toBeInstanceOf(ChecksumError);
+		for (const sha of ['', 'abc', 'zz'.repeat(32)])
+			await expect(
+				fetchChecked('https://x/f', sha, { name: 'aGoldenZ', fileName: 'z' })
+			).rejects.toBeInstanceOf(ChecksumError);
 		expect(M.download).not.toHaveBeenCalled();
+	});
+	test('asks the download for the size and GitHub hosts only', async () => {
+		const f = await fetchChecked('https://x/f', RIGHT, {
+			name: 'aGoldenW',
+			fileName: 'w',
+			size: 7
+		});
+		await f.drop();
+		expect(M.opts?.expect).toEqual({ sha: RIGHT, size: 7 });
+		expect(M.opts?.allowHost?.('objects.githubusercontent.com')).toBe(true);
+		expect(M.opts?.allowHost?.('evil.example')).toBe(false);
 	});
 });
