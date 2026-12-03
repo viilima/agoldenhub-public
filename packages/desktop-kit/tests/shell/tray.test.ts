@@ -350,3 +350,26 @@ describe('quitting and the X', () => {
 		expect(on.w.hidden).toBe(true);
 	});
 });
+
+describe('lastResortIcon (an app without its own tray icon)', () => {
+	test('a tray switch alone makes no icon; hiding the window into the tray makes one then', async () => {
+		fs.rmSync(userData, { recursive: true, force: true });
+		fs.mkdirSync(userData, { recursive: true });
+		fs.writeFileSync(trayJson, JSON.stringify({ close: true }));
+		vi.resetModules();
+		M.handlers.clear();
+		const tray = await import('../../src/shell/tray.js');
+		await tray.prepare();
+		const w = new FakeWindow();
+		// eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- a stand-in: no Electron in tests
+		tray.attach(w as unknown as Electron.BrowserWindow, {
+			name: 'aGoldenX',
+			pageUrl: PAGE_URL,
+			icon: '',
+			lastResortIcon: true
+		});
+		expect(M.trays).toHaveLength(0);
+		expect(tray.close()).toBe(true);
+		expect(M.trays).toHaveLength(1);
+	});
+});

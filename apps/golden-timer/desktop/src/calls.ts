@@ -2,7 +2,12 @@
 // apps/golden-timer/svelte-app/docs/host-bridge.md. Only the page itself may call (isTrustedSender), through
 // createRouter (own entries only, arguments a plain object, a failure becomes { error }).
 import { app, type BrowserWindow, ipcMain, type Rectangle } from 'electron';
-import { argBool, type CallTable, createRouter, isTrustedSender } from '@agoldenhub/electron';
+import {
+	argBool,
+	type CallTable,
+	createRouter,
+	isTrustedSender
+} from '@agoldenhub/desktop-kit/base';
 
 /** what the window looked like before an alarm raised it (null while not raised) */
 interface Before {

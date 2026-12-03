@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { app } from 'electron';
 import { asString, prop } from '@agoldenhub/types';
+import { githubHeaders } from '@agoldenhub/desktop-kit/core';
 import { APP_NAME, LNX, readJson } from '../base/index.js';
 
 let token: Promise<string> | null = null;
@@ -16,11 +17,5 @@ const loadToken = (): Promise<string> =>
 export async function ghHeaders(
 	accept = 'application/vnd.github+json'
 ): Promise<Record<string, string>> {
-	const t = await loadToken();
-	return {
-		Accept: accept,
-		...(t ? { Authorization: `Bearer ${t}` } : {}),
-		'User-Agent': `${APP_NAME}-${LNX ? 'Linux' : 'Windows'}`,
-		'X-GitHub-Api-Version': '2022-11-28'
-	};
+	return githubHeaders(`${APP_NAME}-${LNX ? 'Linux' : 'Windows'}`, await loadToken(), accept);
 }

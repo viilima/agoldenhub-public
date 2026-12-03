@@ -2,22 +2,20 @@
 // (../windows, ../linux-appimage) calls start(). Importing any other file does nothing by itself.
 import path from 'node:path';
 import os from 'node:os';
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
+import { isTrustedSender } from '@agoldenhub/desktop-kit/base';
+import { claim, file as ownFile, setupHome } from '@agoldenhub/desktop-kit/platform';
+import { servePage } from '@agoldenhub/desktop-kit/core';
 import {
-	attachTray,
-	claim,
-	closeToTray,
-	file as ownFile,
-	guardWindow,
-	isTrustedSender,
+	attach as attachTray,
+	close as closeToTray,
 	noSpellcheck,
 	okToQuit,
-	prepareTray,
-	servePage,
+	prepare as prepareTray,
+	secureWindow,
 	textSizeKeys,
-	trayWritten,
-	useHome
-} from '@agoldenhub/electron';
+	trayWritten
+} from '@agoldenhub/desktop-kit/shell';
 import { asString, errorMessage } from '@agoldenhub/types';
 import { registerCalls } from './calls.js';
 import { bringOverWindows, linuxDone, linuxItems, pageHost, windowsPlaces } from './old-data.js';
@@ -42,7 +40,7 @@ function showWindow(): void {
 }
 
 function createWindow(pageUrl: string): void {
-	win = new BrowserWindow({
+	win = secureWindow({
 		width: 1100,
 		height: 860,
 		minWidth: 460,
@@ -51,11 +49,9 @@ function createWindow(pageUrl: string): void {
 		autoHideMenuBar: true,
 		backgroundColor: '#14161a',
 		icon: ICON,
+		pageUrl,
+		preload: PRELOAD,
 		webPreferences: {
-			preload: PRELOAD,
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
 			// timers keep counting and alarms ring while the window is minimized or hidden
 			backgroundThrottling: false,
 			// a finished timer rings without the page being touched first
@@ -64,10 +60,9 @@ function createWindow(pageUrl: string): void {
 	});
 	const w = win;
 	w.removeMenu();
-	guardWindow(w, pageUrl);
 	// its place and size, and the Settings switches "Minimize / Close to the system tray", "Ask before quitting" and the
-	// danger zone (window.trayOpt)
-	attachTray(w, { pageUrl, icon: ICON, name: APP });
+	// danger zone (window.trayOpt); its tray icon only appears when the window is hidden into it
+	attachTray(w, { pageUrl, icon: ICON, name: APP, lastResortIcon: true });
 	// the X: only "Close to the system tray" decides (off: it quits, after "Ask before quitting" when that is on)
 	w.on('close', (e) => {
 		if (quitting) return;
@@ -119,7 +114,8 @@ async function bringOver(): Promise<void> {
 /** Starts the app. Returns false when another copy already runs (this one then leaves). */
 export function start(): boolean {
 	// ~/aGolden/aGoldenTimer/Settings, where 1.3 kept everything: before the claim, which writes there
-	useHome(APP);
+	// (the move checks every file byte for byte)
+	setupHome({ name: APP, bytes: true });
 	if (!claim(app, APP)) return false;
 	noSpellcheck();
 	textSizeKeys();
