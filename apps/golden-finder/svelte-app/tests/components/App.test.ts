@@ -32,7 +32,7 @@ afterEach(() => {
 
 test('the screen shows the product name', async () => {
 	await show();
-	expect(screen.getByRole('heading', { name: 'aGoldenFinder' })).toBeInTheDocument();
+	expect(document.querySelector('.name-bar')).toHaveTextContent('aGoldenFinder');
 });
 
 test('Find is shown first; History and Settings switch the tab', async () => {

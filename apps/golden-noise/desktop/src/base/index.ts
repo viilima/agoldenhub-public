@@ -26,7 +26,7 @@ export const APP_ID = 'ca.sirgoldentaco.agoldennoise.public';
 /** where its releases are (owner/name), and the file each system downloads from one */
 export const REPO = 'SirGoldenTaco/agoldennoise-public';
 export const ASSET = LNX ? 'aGoldenNoise.AppImage' : 'aGoldenNoise.exe';
-/** the only address httpPost sends to (the Claude API, for the speaker lookup) */
+/** the only address the claude call sends to (the Claude API, for the speaker lookup) */
 export const HTTP_ALLOWED = 'https://api.anthropic.com/';
 
 /** this package's folder (node_modules/@agoldenhub/golden-noise-desktop in the asar when packaged) */

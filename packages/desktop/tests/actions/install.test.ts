@@ -13,20 +13,34 @@ const { root, home } = await vi.hoisted(async () => {
 const M = vi.hoisted(() => ({
 	findApp: vi.fn(),
 	findExe: vi.fn<() => Promise<string>>(),
-	download: vi.fn<(key: string, url: string, dest: string) => Promise<void>>(),
+	download:
+		vi.fn<
+			(
+				key: string,
+				url: string,
+				dest: string,
+				expect: { sha: string; size?: number }
+			) => Promise<void>
+		>(),
 	closeApp: vi.fn<(exe: string) => Promise<boolean>>(),
+	askClose: vi.fn<(exe: string) => Promise<boolean>>(),
+	isRunning: vi.fn<(exe: string) => Promise<boolean>>(),
+	confirm: vi.fn<() => Promise<{ response: number }>>(),
 	launch: vi.fn<(file: string) => Promise<void>>(),
 	shortcut: vi.fn<() => Promise<void>>()
 }));
 vi.mock('electron', async () => (await import('../support/fixtures.js')).electronStub(root));
 vi.mock('../../src/base/index.js', async (load) => ({
 	...(await load<typeof import('../../src/base/index.js')>()),
-	LNX: true
+	LNX: true,
+	sleep: () => Promise.resolve()
 }));
 vi.mock('../../src/core/index.js', async (load) => ({
 	...(await load<typeof import('../../src/core/index.js')>()),
 	findApp: M.findApp,
 	findExe: M.findExe,
+	isRunning: M.isRunning,
+	confirmBox: M.confirm,
 	ulog: () => {}
 }));
 vi.mock('../../src/platform/index.js', async (load) => {
@@ -36,7 +50,7 @@ vi.mock('../../src/platform/index.js', async (load) => {
 vi.mock('../../src/actions/download.js', () => ({ download: M.download, progress: () => {} }));
 vi.mock('../../src/actions/processes.js', () => ({
 	closeApp: M.closeApp,
-	askClose: () => Promise.resolve(false)
+	askClose: M.askClose
 }));
 vi.mock('../../src/actions/system.js', () => ({ startMenuShortcut: M.shortcut }));
 
@@ -62,10 +76,20 @@ beforeEach(() => {
 	M.findApp.mockImplementation((k: string) => app(k));
 	M.findExe.mockResolvedValue('');
 	M.closeApp.mockResolvedValue(false);
+	M.askClose.mockResolvedValue(true);
+	M.isRunning.mockResolvedValue(false);
+	M.confirm.mockResolvedValue({ response: 1 });
 	M.launch.mockResolvedValue();
 	M.shortcut.mockResolvedValue();
-	// the stand-in download writes the release file where it is asked to
-	M.download.mockImplementation((_k, _u, dest) => fs.promises.writeFile(dest, BODY));
+	// the stand-in download writes the release file where it is asked to, and (as the real one does on the way in)
+	// refuses it, leaving nothing, when it isn't the SHA-256 asked for
+	M.download.mockImplementation(async (_k, _u, dest, want) => {
+		if (want.sha !== SHA)
+			throw new Error(
+				"The download didn't match the SHA-256 GitHub lists for it, so it wasn't used. Try again."
+			);
+		await fs.promises.writeFile(dest, BODY);
+	});
 	D.latest = {};
 	D.paths = {};
 	D.installedVer = {};
@@ -80,11 +104,13 @@ afterAll(async () => {
 describe('install', () => {
 	test('two asks for the same app at once share one install', async () => {
 		let release: () => void = () => {};
-		D.latest['timer'] = { url: 'https://x/timer', version: '1.0.0', sha: 'f' };
+		D.latest['timer'] = { url: 'https://x/timer', version: '1.0.0', sha: SHA };
 		M.download.mockImplementation(
 			() =>
-				new Promise<void>((r) => {
-					release = r;
+				new Promise<void>((_r, no) => {
+					release = () => {
+						no(new Error('stopped'));
+					};
 				})
 		);
 		const a = install('timer', false);
@@ -94,7 +120,7 @@ describe('install', () => {
 			expect(M.download).toHaveBeenCalledTimes(1);
 		});
 		release();
-		await expect(a).rejects.toThrow(/SHA-256/); // the stub wrote nothing, so the check fails
+		await expect(a).rejects.toThrow('stopped');
 		// once it has ended, the next ask starts a new one
 		M.download.mockRejectedValueOnce(new Error('again'));
 		await expect(install('timer', false)).rejects.toThrow('again');
@@ -104,10 +130,22 @@ describe('install', () => {
 		await expect(install('hub', false)).rejects.toThrow(/SHA-256/);
 		expect(M.download).not.toHaveBeenCalled();
 	});
-	test('another app without a SHA-256 is still installed (logged as unchecked)', async () => {
-		D.latest['timer'] = { url: 'https://x/timer', version: '1.0.0' };
+	test('no app is installed without a SHA-256, or with one that is not 64 hex digits', async () => {
+		for (const sha of [undefined, '', 'f', SHA.toUpperCase()]) {
+			D.latest['timer'] = {
+				url: 'https://x/timer',
+				version: '1.0.0',
+				...(sha === undefined ? {} : { sha })
+			};
+			await expect(install('timer', false)).rejects.toThrow(/SHA-256/);
+		}
+		expect(M.download).not.toHaveBeenCalled();
+		expect(fs.existsSync(usual('timer'))).toBe(false);
+	});
+	test('the download is asked for the listed SHA-256 and size', async () => {
+		D.latest['timer'] = { url: 'https://x/timer', version: '1.0.0', sha: SHA, size: BODY.length };
 		await install('timer', false);
-		expect(fs.readFileSync(usual('timer'))).toEqual(BODY);
+		expect(M.download.mock.calls[0]?.[3]).toEqual({ sha: SHA, size: BODY.length });
 	});
 	test('an app with no file for this system is refused before anything is downloaded', async () => {
 		M.findApp.mockReturnValue(undefined);
@@ -186,12 +224,32 @@ describe('an update (Linux)', () => {
 		expect(r.note).toBe('timer is updated to 1.3.');
 		expect(M.launch).not.toHaveBeenCalled();
 	});
-	test('an app that was open is closed first and opened again afterwards', async () => {
-		M.closeApp.mockResolvedValue(true);
+	test('an open app is asked to close the normal way, never force closed when it does, and reopened', async () => {
+		M.isRunning.mockResolvedValueOnce(true).mockResolvedValue(false);
 		const r = await install('timer', false);
-		expect(M.closeApp).toHaveBeenCalledWith('Timer.AppImage');
+		expect(M.askClose).toHaveBeenCalledWith('Timer.AppImage');
+		expect(M.confirm).not.toHaveBeenCalled();
+		expect(M.closeApp).not.toHaveBeenCalled();
 		expect(M.launch).toHaveBeenCalledWith(elsewhere);
 		expect(r.note).toBe('timer is updated to 1.3. It was open, so it was closed and reopened.');
+	});
+	test('one that stays open is force closed only when you say so', async () => {
+		M.isRunning.mockResolvedValue(true);
+		M.confirm.mockResolvedValue({ response: 0 });
+		const r = await install('timer', false);
+		expect(M.confirm).toHaveBeenCalledTimes(1);
+		expect(M.closeApp).toHaveBeenCalledWith('Timer.AppImage');
+		expect(fs.readFileSync(elsewhere)).toEqual(BODY);
+		expect(r.note).toMatch(/closed and reopened/);
+	});
+	test('"Not now" leaves it open and unchanged, and drops the download', async () => {
+		M.isRunning.mockResolvedValue(true);
+		const r = await install('timer', false);
+		expect(r).toEqual({ skipped: true, note: "timer is still open, so it wasn't updated" });
+		expect(M.closeApp).not.toHaveBeenCalled();
+		expect(fs.readFileSync(elsewhere, 'utf8')).toBe('old');
+		expect(fs.existsSync(downloadedTo()[0] ?? '')).toBe(false);
+		expect(D.installedVer).toEqual({});
 	});
 });
 

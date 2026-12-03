@@ -1,82 +1,64 @@
 <script lang="ts">
-	// The top of the window: the app's name and version, and what the last update check said (with Update to vX). In
-	// a plain browser (no host) only the name.
-	import { isFrench } from '@agoldenhub/page';
-	import { Button, updatesTexts } from '@agoldenhub/svelte-components';
-	import { updateLineTexts } from './texts.js';
+	// The top of the window: the name bar (icon, name, version, system) with Check for updates or Update to vX, and
+	// under it what the last check said. In a plain browser (no host) the name bar only.
+	import { NameBar, type NameBarButton } from '@agoldenhub/svelte-components';
 	import type { Updater } from './updater.svelte.js';
 
 	let {
 		updater,
 		appName,
+		icon,
 		version,
-		hasHost
+		hasHost,
+		android = false
 	}: {
 		updater: Updater;
-		/** "aGoldenNoise": shown as a<b>Golden</b>Noise */
+		/** "aGoldenNoise": the name bar shows it as a<b>Golden</b>Noise */
 		appName: string;
+		/** the app's icon, 24 px (an imported file) */
+		icon: string;
 		/** the installed version ('' in a plain browser) */
 		version: string;
 		/** inside the app (not a plain browser) */
 		hasHost: boolean;
+		/** on a phone, which pulls down to check */
+		android?: boolean;
 	} = $props();
-	const words = updatesTexts(isFrench);
-	const texts = $derived(updateLineTexts(appName));
-	/** the name around its gold "Golden" */
-	const name = $derived(
-		appName.startsWith('aGolden') ? ['a', 'Golden', appName.slice(7)] : [appName, '', '']
-	);
+
+	/** what follows "aGolden" in the name bar */
+	const name = $derived(appName.replace(/^aGolden/, ''));
+	const shown = $derived(version.replace(/\.0$/, ''));
+	const button = $derived.by((): NameBarButton | null => {
+		// a plain browser can't update
+		if (!hasHost) return null;
+		if (updater.latest)
+			return {
+				label: updater.texts.updateTo(updater.latest),
+				gold: true,
+				disabled: updater.busy,
+				onclick: () => void updater.install()
+			};
+		// a phone pulls down to check: its button shows only while a check runs or says how it went
+		if (android && updater.checkButton.resting) return null;
+		return {
+			label: updater.checkButton.label,
+			disabled: updater.checkButton.busy || updater.busy,
+			faded: updater.checkButton.faded,
+			onclick: () => void updater.checkFromButton()
+		};
+	});
 </script>
 
-<header>
-	<h1>
-		{name[0]}{#if name[1]}<b>{name[1]}</b>{/if}{name[2]}
-	</h1>
-	{#if version}<span class="v">v{version.replace(/\.0$/, '')}</span>{/if}
-	<span class="gap"></span>
-	{#if hasHost}
-		<span class="msg" role="status">{updater.message}</span>
-		{#if updater.latest}
-			<Button
-				variant="gold"
-				size="small"
-				disabled={updater.busy}
-				onclick={() => void updater.install()}
-			>
-				{texts.updateTo(updater.latest)}
-			</Button>
-		{:else}
-			<Button size="small" disabled={updater.busy} onclick={() => void updater.check()}>
-				{words.check}
-			</Button>
-		{/if}
-	{/if}
-</header>
+<NameBar {name} {icon} version={shown} {button} />
+{#if hasHost}
+	<p class="msg" role="status">{updater.message}</p>
+{/if}
 
 <style>
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
-		margin-bottom: 12px;
-	}
-	h1 {
-		margin: 0;
-		font-size: 1.4rem;
-		font-weight: 700;
-	}
-	h1 b {
-		color: var(--gold);
-	}
-	.v {
-		color: var(--muted);
-		font-size: 0.85rem;
-	}
-	.gap {
-		flex: 1;
-	}
 	.msg {
+		margin: 0 0 12px;
+		min-height: 1.2em;
+		text-align: center;
 		font-size: 0.85rem;
 		color: var(--muted);
 	}

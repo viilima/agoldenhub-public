@@ -3,8 +3,10 @@
 
 export {
 	ChecksumError,
+	confirmStarted,
 	fetchChecked,
 	replaceSelf,
+	START_WAIT,
 	updateScript,
 	type Fetched,
 	type ReplaceOptions

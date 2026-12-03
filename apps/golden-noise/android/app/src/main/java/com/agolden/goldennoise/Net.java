@@ -9,35 +9,45 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Iterator;
 
-/* httpPost (host-bridge.md): the speaker lookup asks Claude from here, because the page opens from the APK's assets
- * and can't always reach the API itself. Only https://api.anthropic.com/. Ported from the released aGoldenNoise's
- * MainActivity.httpPost. */
+/* claude (host-bridge.md): the speaker lookup asks Claude from here, with the key only this app holds (Vault, under
+ * CLAUDE_KEY), because the page opens from the APK's assets and can't always reach the API itself, and so the key
+ * never reaches the page. Only https://api.anthropic.com/v1/messages. Ported from the released aGoldenNoise's
+ * MainActivity.httpPost. Twin: apps/golden-noise/desktop/src/core/claude.ts. */
 final class Net {
-    static final String CLAUDE = "https://api.anthropic.com/";
+    static final String MESSAGES = "https://api.anthropic.com/v1/messages";
+    /** the Vault entry: the released app's name for it */
+    static final String CLAUDE_KEY = "agn.spkKey";
+    /** a request longer than this isn't sent */
+    static final int MAX_REQUEST = 200_000;
 
     private Net() { }
 
-    /** POSTs `body` with `headers`; {status, body} whatever the status. "not-allowed" for any other address, "network" when it can't get there. */
-    static JSONObject postToClaude(String url, JSONObject headers, String body) throws Exception {
-        if (url == null || !url.startsWith(CLAUDE)) throw new Exception("not-allowed");
+    /** POSTs one Messages API request with `key`; {status, answer} whatever the status (answer: the JSON, or null).
+     *  "no-key" without a key, "too-long" for a request over MAX_REQUEST, "network" when it can't get there. */
+    static JSONObject askClaude(String key, JSONObject request) throws Exception {
+        if (key == null || key.isEmpty()) throw new Exception("no-key");
+        byte[] data = request.toString().getBytes(StandardCharsets.UTF_8);
+        if (data.length > MAX_REQUEST) throw new Exception("too-long");
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
+            c = (HttpURLConnection) new URL(MESSAGES).openConnection();
             c.setInstanceFollowRedirects(false);           // the key in the headers goes nowhere else
             c.setRequestMethod("POST");
             c.setConnectTimeout(20000);
             c.setReadTimeout(180000);                       // a web search turn can take minutes
             c.setDoOutput(true);
-            if (headers != null)
-                for (Iterator<String> it = headers.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, headers.optString(k)); }
-            byte[] data = (body == null ? "" : body).getBytes(StandardCharsets.UTF_8);
+            c.setRequestProperty("content-type", "application/json");
+            c.setRequestProperty("x-api-key", key);
+            c.setRequestProperty("anthropic-version", "2023-06-01");
             c.setFixedLengthStreamingMode(data.length);
             try (OutputStream o = c.getOutputStream()) { o.write(data); }
             int status = c.getResponseCode();
             InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
-            return new JSONObject().put("status", status).put("body", in == null ? "" : readAll(in));
+            String text = in == null ? "" : readAll(in);
+            Object answer = JSONObject.NULL;
+            try { answer = new JSONObject(text); } catch (Exception ignored) { }
+            return new JSONObject().put("status", status).put("answer", answer);
         } catch (IOException e) {
             throw new Exception("network");
         } finally {

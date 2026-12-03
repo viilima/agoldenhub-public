@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Pre-push checks: docs/monorepo.md#pre-push-hook. Skip once with `git push --no-verify` (CI still checks).
+# Git passes one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+set -euo pipefail
+
+zero=0000000000000000000000000000000000000000
+check=false
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+	[ "$local_sha" = "$zero" ] && continue # deleting a remote branch: nothing to check
+	case "$remote_ref" in
+	refs/heads/main)
+		echo "pre-push: main changes only through pull requests (CI must pass first). Push a branch and open one;" >&2
+		echo "          to release, push release/v<MAJOR>.<MINOR>.<PATCH> (packaging.md#releases)." >&2
+		exit 1
+		;;
+	refs/heads/release/*)
+		# only release/vX.Y.Z, and only a version above every release
+		version=$(node .github/release.mjs branch "${remote_ref#refs/heads/}")
+		node .github/release.mjs newer "$version" > /dev/null
+		;;
+	refs/tags/v*)
+		echo "pre-push: release tags are made by the Release workflow, not pushed (packaging.md#releases)." >&2
+		exit 1
+		;;
+	esac
+	check=true
+done
+$check || exit 0
+
+# the same checks CI's "check" job runs, narrowed to what changed since main (turbo restores the rest from cache)
+npx prettier --check --cache --log-level=warn . || {
+	echo "pre-push: the files above aren't formatted: npm run format, commit, push again." >&2
+	exit 1
+}
+npx tsc -p tsconfig.json
+npx turbo run lint typecheck test --affected --output-logs=errors-only --log-order=grouped

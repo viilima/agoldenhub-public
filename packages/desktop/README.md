@@ -4,7 +4,7 @@ The Windows and Linux app's code: an Electron main process around the page from 
 
 It doesn't run or package on its own. Two apps do, each with a three-line `main.ts` that calls `clean()` then `start()` from here, and their own electron-builder target:
 
-- [apps/app-store/windows](../../apps/app-store/windows/README.md): the portable `aGoldenHub.exe` (plus the Windows helper program and `afterPack`)
+- [apps/app-store/windows](../../apps/app-store/windows/README.md): the portable `aGoldenHub.exe` (plus the Windows helper program)
 - [apps/app-store/linux-appimage](../../apps/app-store/linux-appimage/README.md): `aGoldenHub.AppImage`
 
 The code still checks `process.platform` where Windows and Linux differ ([architecture](docs/architecture.md)); the apps differ only in packaging.
@@ -26,7 +26,7 @@ The code still checks `process.platform` where Windows and Linux differ ([archit
 | `npm run test -w @agoldenhub/desktop`              | Vitest in Node (no Electron); tests live in `tests/`                                                                                                                                                                                                                                                                                  |
 | `npx agoldenhub-start <app>` (repo root)           | builds and runs `apps/<app>`'s desktop shell for this system (`<app>-windows` on Windows, `<app>-linux-appimage` elsewhere) through turbo's `start` task. A bin of this package ([scripts/start.mjs](scripts/start.mjs), which also exports `desktopWorkspace(app, platform)`); the root `npm start` is `agoldenhub-start app-store`. |
 
-Running and packaging: `npm start`, `npm run dist`, `npm run dist:linux` at the root ([CLAUDE.md](../../CLAUDE.md#using-the-monorepo)).
+Running and packaging: `npm start`, `npm run dist`, `npm run dist:linux` at the root ([commands.md](../../docs/claude/commands.md)).
 
 Generated, git-ignored: `out/`, `page/`.
 

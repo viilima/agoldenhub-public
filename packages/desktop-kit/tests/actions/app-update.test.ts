@@ -66,6 +66,14 @@ describe('updateCheck', () => {
 		M.latestRelease.mockRejectedValueOnce(new TypeError('fetch failed'));
 		expect(await updateCheck('1')).toEqual({ error: 'network' });
 	});
+	test('an answer that is not a release (or not JSON) is bad-answer, not network', async () => {
+		M.latestRelease.mockRejectedValueOnce(new SyntaxError('Unexpected token <'));
+		expect(await updateCheck('1')).toEqual({ error: 'bad-answer' });
+		M.latestRelease.mockRejectedValueOnce(
+			new Error('GitHub gave an answer that is not a release.')
+		);
+		expect(await updateCheck('1')).toEqual({ error: 'bad-answer' });
+	});
 });
 
 describe('updateInstall', () => {
@@ -113,12 +121,12 @@ describe('updateInstall', () => {
 		await updateCheck('1.6.0');
 		expect(await updateInstall(() => {})).toEqual({ error: 'no-asset' });
 	});
-	test('a bad download is network; the disk refusing is write; nothing quits', async () => {
+	test('a file that is not the listed one is checksum; the disk refusing is write; nothing quits', async () => {
 		M.latestRelease.mockResolvedValue(release('1.7.0'));
 		await updateCheck('1.6.0');
 		const quit = vi.fn();
 		M.fetchChecked.mockRejectedValueOnce(new ChecksumError('no match'));
-		expect(await updateInstall(quit)).toEqual({ error: 'network' });
+		expect(await updateInstall(quit)).toEqual({ error: 'checksum' });
 		M.fetchChecked.mockRejectedValueOnce(Object.assign(new Error('full'), { code: 'ENOSPC' }));
 		expect(await updateInstall(quit)).toEqual({ error: 'write' });
 		M.fetchChecked.mockResolvedValueOnce(fetched);

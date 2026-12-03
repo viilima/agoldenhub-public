@@ -49,6 +49,17 @@ test('the code follows the sound', async () => {
 	});
 });
 
+test('without a clipboard, Copy code selects the code in its field to copy by hand', async () => {
+	vi.stubGlobal('navigator', {});
+	const { field } = await show();
+	await fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
+	await vi.waitFor(() => {
+		expect(document.activeElement).toBe(field);
+	});
+	const input = field as HTMLInputElement;
+	expect([input.selectionStart, input.selectionEnd]).toEqual([0, DEFAULT_CODE.length]);
+});
+
 test('Copy code copies the code shown', async () => {
 	const writeText = vi.fn(() => Promise.resolve());
 	vi.stubGlobal('navigator', { clipboard: { writeText } });
