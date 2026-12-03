@@ -113,6 +113,16 @@ describe.runIf(process.platform === 'linux')('running programs (/proc)', () => {
 			child.kill();
 		}
 	});
+	test('an empty name closes nothing', async () => {
+		// mocked, so a mistake here signals no real process
+		const kill = vi.spyOn(process, 'kill').mockImplementation(() => true);
+		try {
+			expect(await linux.end('', true)).toBe(false);
+			expect(kill).not.toHaveBeenCalled();
+		} finally {
+			kill.mockRestore();
+		}
+	});
 });
 
 describe('execProgram', () => {
