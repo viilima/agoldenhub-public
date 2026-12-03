@@ -4,7 +4,17 @@
 //                `alarm`: the id of the alarm whose countdown it is, in ff.alarms)
 //   ff.tpresets  [{ id, label, cat, dur }]: the saved presets
 //   ff.tform     { tH, tM, tS, cat, kind }: the New timer card (h/m/s as the inputs held them, as text)
-import { asNumber, asString, isRecord } from '@agoldenhub/types';
+import {
+	type Saved,
+	savedFrom,
+	savedListById,
+	savedNumber,
+	savedObject,
+	savedPick,
+	savedRecord,
+	savedText
+} from '@agoldenhub/page';
+import * as v from 'valibot';
 import { MAX_MS } from '#lib/state/index.js';
 import { CUSTOM_CATEGORY, DEFAULT_FORM, type Kind, KINDS } from './presets.js';
 
@@ -28,42 +38,32 @@ export interface ActiveTimer {
 	readonly alarm?: string;
 }
 
-function parseTimer(value: unknown): ActiveTimer | null {
-	if (!isRecord(value)) return null;
-	const id = asString(value['id']);
-	const state = STATES.find((s) => s === value['state']);
-	const alarm = asString(value['alarm']);
-	// an alarm's countdown may be days long (to its next day); a custom timer is at most 24 h
-	const dur = alarm ? asNumber(value['dur']) : Math.min(MAX_MS, asNumber(value['dur']));
-	const endAt = asNumber(value['endAt']);
-	if (!id || !state || dur <= 0) return null;
-	if (state === 'running' && endAt <= 0) return null;
-	const timer: ActiveTimer = {
-		id,
-		label: asString(value['label']),
-		cat: asString(value['cat']) || CUSTOM_CATEGORY,
-		dur,
-		endAt,
-		remain: Math.max(0, asNumber(value['remain'])),
-		state
-	};
-	return alarm ? { ...timer, alarm } : timer;
-}
+const ActiveTimerSchema: Saved<ActiveTimer> = v.pipe(
+	savedRecord,
+	v.object({
+		id: v.pipe(v.string(), v.nonEmpty()),
+		label: savedText(),
+		cat: savedText(),
+		dur: savedNumber(),
+		endAt: savedNumber(),
+		remain: savedNumber(),
+		state: v.picklist(STATES),
+		alarm: savedText()
+	}),
+	v.transform(({ alarm, ...timer }) => ({
+		...timer,
+		cat: timer.cat || CUSTOM_CATEGORY,
+		// an alarm's countdown may be days long (to its next day); a custom timer is at most 24 h
+		dur: alarm ? timer.dur : Math.min(MAX_MS, timer.dur),
+		remain: Math.max(0, timer.remain),
+		...(alarm ? { alarm } : {})
+	})),
+	v.check((timer) => timer.dur > 0 && (timer.state !== 'running' || timer.endAt > 0))
+);
 
 /** the timers in ff.tactive (the alarms' countdowns too), those that make no sense dropped */
-export function parseActive(value: unknown): ActiveTimer[] {
-	if (!Array.isArray(value)) return [];
-	const items: readonly unknown[] = value;
-	const seen = new Set<string>();
-	const out: ActiveTimer[] = [];
-	for (const item of items) {
-		const timer = parseTimer(item);
-		if (!timer || seen.has(timer.id)) continue;
-		seen.add(timer.id);
-		out.push(timer);
-	}
-	return out;
-}
+export const parseActive = (value: unknown): ActiveTimer[] =>
+	v.parse(savedListById(ActiveTimerSchema), value);
 
 /** what ff.tactive becomes: each timer in the earlier app's shape (`alarm` only on an alarm's countdown) */
 export function activeToSave(timers: readonly ActiveTimer[]): ActiveTimer[] {
@@ -83,26 +83,24 @@ export interface Preset {
 	readonly dur: number;
 }
 
-export function parsePresets(value: unknown): Preset[] {
-	if (!Array.isArray(value)) return [];
-	const items: readonly unknown[] = value;
-	const seen = new Set<string>();
-	const out: Preset[] = [];
-	for (const item of items) {
-		if (!isRecord(item)) continue;
-		const id = asString(item['id']);
-		const dur = Math.min(MAX_MS, asNumber(item['dur']));
-		if (!id || dur <= 0 || seen.has(id)) continue;
-		seen.add(id);
-		out.push({
-			id,
-			label: asString(item['label']),
-			cat: asString(item['cat']) || CUSTOM_CATEGORY,
-			dur
-		});
-	}
-	return out;
-}
+const PresetSchema: Saved<Preset> = v.pipe(
+	savedRecord,
+	v.object({
+		id: v.pipe(v.string(), v.nonEmpty()),
+		label: savedText(),
+		cat: savedText(),
+		dur: savedNumber()
+	}),
+	v.transform((preset) => ({
+		...preset,
+		cat: preset.cat || CUSTOM_CATEGORY,
+		dur: Math.min(MAX_MS, preset.dur)
+	})),
+	v.check((preset) => preset.dur > 0)
+);
+
+export const parsePresets = (value: unknown): Preset[] =>
+	v.parse(savedListById(PresetSchema), value);
 
 /** the New timer card as saved: h/m/s as text, `cat` '' when none was saved */
 export interface SavedForm {
@@ -114,16 +112,19 @@ export interface SavedForm {
 }
 
 /** a number field as the input held it: text, or a number written by something else */
-const field = (value: unknown, fallback: string): string =>
-	typeof value === 'string' ? value : typeof value === 'number' ? String(value) : fallback;
+const field = (fallback: string): Saved<string> =>
+	savedFrom(
+		(value) =>
+			typeof value === 'string' ? value : typeof value === 'number' ? String(value) : fallback,
+		fallback
+	);
 
-export function parseForm(value: unknown): SavedForm {
-	const saved = isRecord(value) ? value : {};
-	return {
-		tH: field(saved['tH'], DEFAULT_FORM.tH),
-		tM: field(saved['tM'], DEFAULT_FORM.tM),
-		tS: field(saved['tS'], DEFAULT_FORM.tS),
-		cat: asString(saved['cat']),
-		kind: KINDS.find((k) => k === saved['kind']) ?? DEFAULT_FORM.kind
-	};
-}
+const FormSchema: Saved<SavedForm> = savedObject({
+	tH: field(DEFAULT_FORM.tH),
+	tM: field(DEFAULT_FORM.tM),
+	tS: field(DEFAULT_FORM.tS),
+	cat: savedText(),
+	kind: savedPick(KINDS, DEFAULT_FORM.kind)
+});
+
+export const parseForm = (value: unknown): SavedForm => v.parse(FormSchema, value);

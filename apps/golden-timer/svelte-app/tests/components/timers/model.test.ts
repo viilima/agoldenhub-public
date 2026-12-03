@@ -10,7 +10,6 @@ import {
 	leftPercent,
 	lengthMs,
 	newAlarmTimer,
-	newId,
 	newTimer,
 	nextEnd,
 	pauseTimer,
@@ -269,9 +268,4 @@ describe('shownEnd', () => {
 		expect(shownEnd({ start: at(10, 0), pausedMs: 5000 }, 60_000, at(10, 1, 5))).toBe(at(10, 2));
 		expect(shownEnd(undefined, 60_000, at(10, 1))).toBe(at(10, 1));
 	});
-});
-
-test('newId: the time in base 36 and five letters', () => {
-	expect(newId(NOW, () => 0)).toBe(`${NOW.toString(36)}00000`);
-	expect(newId(NOW, () => 0.999)).toMatch(/z{5}$/);
 });

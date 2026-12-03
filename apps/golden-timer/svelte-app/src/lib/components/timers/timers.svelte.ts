@@ -3,7 +3,7 @@
 // rings when the app starts. One one-shot timer waits for the soonest end; time's up does the ringing.
 // The alarms' countdowns live in the same list (and in ff.tactive, which only this module writes): Alarms arms them
 // (`syncAlarms`) and hears back through the hooks it connects (`connectAlarms`) when one rings, is missed or cancelled.
-import { readJson, writeJson } from '@agoldenhub/page';
+import { newId, readJson, writeJson } from '@agoldenhub/page';
 import { cryptoRandom, Timer } from '@agoldenhub/types';
 import {
 	ACTIVE_KEY,
@@ -28,7 +28,6 @@ import {
 	kindCategory,
 	lengthMs,
 	newAlarmTimer,
-	newId,
 	newTimer,
 	nextEnd,
 	pauseTimer,

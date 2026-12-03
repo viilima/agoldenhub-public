@@ -1,6 +1,8 @@
 // What the coin and dice feature keeps on this device, in the keys and shapes the earlier aGoldenTimer wrote, and the
 // parsers that turn a stored value (unknown: older app, broken storage, nothing) into a valid one. Never throws.
-import { asNumber, asString, isRecord } from '@agoldenhub/types';
+import { type Saved, savedFrom, savedList, savedNumber, savedRecord } from '@agoldenhub/page';
+import { asString, isRecord } from '@agoldenhub/types';
+import * as v from 'valibot';
 import {
 	COIN,
 	COIN_LOG_MAX,
@@ -73,71 +75,113 @@ export const emptyCoin = (): CoinSave => ({ h: 0, t: 0, hist: [], log: [] });
 export const emptyDice = (): DiceSave => ({ sides: COIN, picks: {}, log: [] });
 
 const isSide = (value: unknown): value is Side => value === 'H' || value === 'T';
-const count = (value: unknown): number => Math.max(0, Math.floor(asNumber(value)));
+/** a whole number of flips, 0 or more */
+const Count: Saved<number> = v.fallback(
+	v.pipe(
+		savedNumber(),
+		v.transform((n) => Math.max(0, Math.floor(n)))
+	),
+	0
+);
+const Time = v.pipe(v.number(), v.finite());
+/** the newest `max` items of a stored list that `item` reads */
+const newest = <T>(item: Saved<T>, max: number): Saved<T[]> =>
+	v.fallback(
+		v.pipe(
+			savedList(item),
+			v.transform((items) => items.slice(-max))
+		),
+		() => []
+	);
 
-function parseTally(value: unknown): Tally | undefined {
-	return isRecord(value) ? { h: count(value['h']), t: count(value['t']) } : undefined;
-}
+const TallySchema: Saved<Tally> = v.pipe(savedRecord, v.object({ h: Count, t: Count }));
 
-function parseCoinFlip(value: unknown): CoinFlip | null {
-	if (!isRecord(value) || !isSide(value['r'])) return null;
-	const t = asNumber(value['t'], NaN);
-	if (Number.isNaN(t)) return null;
-	return value['timer'] === true ? { r: value['r'], t, timer: true } : { r: value['r'], t };
-}
+const CoinFlipSchema: Saved<CoinFlip> = v.pipe(
+	savedRecord,
+	v.object({ r: v.custom<Side>(isSide), t: Time, timer: v.optional(v.unknown()) }),
+	v.transform(({ r, t, timer }) => (timer === true ? { r, t, timer: true as const } : { r, t }))
+);
 
-export function parseCoin(value: unknown): CoinSave {
-	if (!isRecord(value)) return emptyCoin();
-	const hist = Array.isArray(value['hist']) ? value['hist'].filter(isSide).slice(-HIST_MAX) : [];
-	const log = Array.isArray(value['log'])
-		? value['log']
-				.map(parseCoinFlip)
-				.filter((flip) => flip !== null)
-				.slice(-COIN_LOG_MAX)
-		: [];
-	const coin: CoinSave = { h: count(value['h']), t: count(value['t']), hist, log };
-	const own = parseTally(value['own']);
-	if (own) coin.own = own;
-	const resetAt = asNumber(value['resetAt'], NaN);
-	if (!Number.isNaN(resetAt)) coin.resetAt = resetAt;
-	return coin;
-}
+const CoinSchema: Saved<CoinSave> = v.fallback(
+	v.pipe(
+		savedRecord,
+		v.object({
+			h: Count,
+			t: Count,
+			hist: v.fallback(
+				v.pipe(
+					v.array(v.unknown()),
+					v.transform((hist) => hist.filter(isSide).slice(-HIST_MAX))
+				),
+				() => []
+			),
+			log: newest(CoinFlipSchema, COIN_LOG_MAX),
+			own: v.optional(v.unknown()),
+			resetAt: v.optional(v.unknown())
+		}),
+		v.transform(({ own, resetAt, ...counts }) => {
+			const coin: CoinSave = counts;
+			const tally = v.safeParse(TallySchema, own);
+			if (tally.success) coin.own = tally.output;
+			const reset = v.safeParse(Time, resetAt);
+			if (reset.success) coin.resetAt = reset.output;
+			return coin;
+		})
+	),
+	emptyCoin
+);
+
+export const parseCoin = (value: unknown): CoinSave => v.parse(CoinSchema, value);
 
 export const isSides = (value: unknown): value is Sides => SIDES.some((sides) => sides === value);
 const isDieSize = (value: unknown): value is DieSize => isSides(value) && value !== COIN;
 
-function parseDieRoll(value: unknown): DieRoll | null {
-	if (!isRecord(value)) return null;
-	const d = value['d'];
-	const n = value['n'];
-	const t = asNumber(value['t'], NaN);
-	if (!isDieSize(d) || typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > d) return null;
-	if (Number.isNaN(t)) return null;
-	const roll: DieRoll = { d, n, t };
-	if (value['hit'] === true) roll.hit = true;
-	if (value['timer'] === true) roll.timer = true;
-	return roll;
-}
+const DieRollSchema: Saved<DieRoll> = v.pipe(
+	savedRecord,
+	v.object({
+		d: v.custom<DieSize>(isDieSize),
+		n: v.pipe(v.number(), v.integer(), v.minValue(1)),
+		t: Time,
+		hit: v.optional(v.unknown()),
+		timer: v.optional(v.unknown())
+	}),
+	v.check(({ d, n }) => n <= d),
+	v.transform(({ hit, timer, ...roll }) => {
+		const out: DieRoll = roll;
+		if (hit === true) out.hit = true;
+		if (timer === true) out.timer = true;
+		return out;
+	})
+);
 
-export function parseDice(value: unknown): DiceSave {
-	if (!isRecord(value)) return emptyDice();
-	const sides = Number(value['sides']);
-	const picks: Record<string, number> = {};
-	const savedPicks = value['picks'];
-	if (isRecord(savedPicks)) {
-		for (const [size, pick] of Object.entries(savedPicks)) {
-			const n = Number(pick);
-			if (isDieSize(Number(size)) && Number.isInteger(n) && n >= 0) picks[size] = n;
-		}
-	}
-	const log = Array.isArray(value['log'])
-		? value['log']
-				.map(parseDieRoll)
-				.filter((roll) => roll !== null)
-				.slice(-DICE_LOG_MAX)
-		: [];
-	return { sides: isSides(sides) ? sides : COIN, picks, log };
-}
+const DiceSchema: Saved<DiceSave> = v.fallback(
+	v.pipe(
+		savedRecord,
+		v.object({
+			// a number, or what Number() makes of it ("6")
+			sides: savedFrom((value) => {
+				const sides = Number(value);
+				return isSides(sides) ? sides : COIN;
+			}, COIN),
+			picks: savedFrom(
+				(value) => {
+					const picks: Record<string, number> = {};
+					if (isRecord(value))
+						for (const [size, pick] of Object.entries(value)) {
+							const n = Number(pick);
+							if (isDieSize(Number(size)) && Number.isInteger(n) && n >= 0) picks[size] = n;
+						}
+					return picks;
+				},
+				() => ({})
+			),
+			log: newest(DieRollSchema, DICE_LOG_MAX)
+		})
+	),
+	emptyDice
+);
+
+export const parseDice = (value: unknown): DiceSave => v.parse(DiceSchema, value);
 
 export function parseCall(value: unknown): Call {
 	return isSide(value) ? value : '';

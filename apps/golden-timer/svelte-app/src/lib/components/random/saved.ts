@@ -6,7 +6,16 @@
 //   ff.auto       boolean: start the timer when you win your call
 //   ff.autoOffV2  true once ff.auto was turned off for everyone (winning a call used to start the timer by default)
 //   ff.rnd        { state, endAt, remain, total, log, owner, rounds } while it runs or is paused, else null
-import { asNumber, asString, isRecord } from '@agoldenhub/types';
+import {
+	type Saved,
+	savedNumber,
+	savedNumberText,
+	savedObject,
+	savedRecord,
+	savedText,
+	savedTrue
+} from '@agoldenhub/page';
+import * as v from 'valibot';
 import { normalize } from './model.js';
 import { DEFAULT_RANGE } from './presets.js';
 
@@ -24,31 +33,29 @@ export interface RangeSettings {
 	readonly repeat: boolean;
 }
 
-/** a number, or a number written as text (an input's value); else undefined */
-function numberish(value: unknown): number | undefined {
-	const number =
-		typeof value === 'number'
-			? value
-			: typeof value === 'string' && value.trim() !== ''
-				? Number(value)
-				: NaN;
-	return Number.isFinite(number) ? number : undefined;
-}
+const RangeSchema: Saved<RangeSettings> = v.pipe(
+	savedObject({
+		minM: savedNumberText(DEFAULT_RANGE.minM),
+		minS: savedNumberText(DEFAULT_RANGE.minS),
+		maxM: savedNumberText(DEFAULT_RANGE.maxM),
+		maxS: savedNumberText(DEFAULT_RANGE.maxS),
+		repeat: savedTrue
+	}),
+	v.transform(({ minM, minS, maxM, maxS, repeat }) => {
+		const shortest = normalize(minM, minS);
+		const longest = normalize(maxM, maxS);
+		return {
+			minM: shortest.minutes,
+			minS: shortest.seconds,
+			maxM: longest.minutes,
+			maxS: longest.seconds,
+			repeat
+		};
+	})
+);
 
 /** each part the stored one or its default; minutes and seconds tidied (90 s → 1 min 30 s) */
-export function parseRange(saved: unknown): RangeSettings {
-	const part = (key: keyof typeof DEFAULT_RANGE): number =>
-		numberish(isRecord(saved) ? saved[key] : undefined) ?? DEFAULT_RANGE[key];
-	const shortest = normalize(part('minM'), part('minS'));
-	const longest = normalize(part('maxM'), part('maxS'));
-	return {
-		minM: shortest.minutes,
-		minS: shortest.seconds,
-		maxM: longest.minutes,
-		maxS: longest.seconds,
-		repeat: isRecord(saved) && saved['repeat'] === true
-	};
-}
+export const parseRange = (saved: unknown): RangeSettings => v.parse(RangeSchema, saved);
 
 /** the shape the earlier app wrote: the numbers as text, and `hide` with them */
 export function rangeToSave(range: RangeSettings, hide: boolean): Record<string, unknown> {
@@ -80,26 +87,30 @@ export interface SavedRun {
 	readonly rounds: number;
 }
 
+const RunSchema: Saved<SavedRun> = v.pipe(
+	savedRecord,
+	v.object({
+		state: v.picklist(['running', 'paused']),
+		endAt: savedNumber(),
+		remain: savedNumber(),
+		total: savedNumber(),
+		log: savedText(),
+		owner: savedText(),
+		rounds: savedNumber()
+	}),
+	v.check(
+		({ state, endAt, remain, total }) => total > 0 && (state === 'running' ? endAt > 0 : remain > 0)
+	),
+	v.transform((run) => ({
+		...run,
+		log: run.log || null,
+		owner: run.owner || null,
+		rounds: Math.max(0, Math.floor(run.rounds))
+	}))
+);
+
 /** a running or paused timer, or null (nothing running, or something that makes no sense) */
 export function parseRun(saved: unknown): SavedRun | null {
-	if (!isRecord(saved)) return null;
-	const state = saved['state'];
-	if (state !== 'running' && state !== 'paused') return null;
-	const total = asNumber(saved['total']);
-	const endAt = asNumber(saved['endAt']);
-	const remain = asNumber(saved['remain']);
-	if (total <= 0) return null;
-	if (state === 'running' && endAt <= 0) return null;
-	if (state === 'paused' && remain <= 0) return null;
-	const log = asString(saved['log']);
-	const owner = asString(saved['owner']);
-	return {
-		state,
-		endAt,
-		remain,
-		total,
-		log: log || null,
-		owner: owner || null,
-		rounds: Math.max(0, Math.floor(asNumber(saved['rounds'])))
-	};
+	const run = v.safeParse(RunSchema, saved);
+	return run.success ? run.output : null;
 }

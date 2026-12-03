@@ -18,6 +18,5 @@ export {
 	LOG_CAP,
 	type LogEntry,
 	MAX_MS,
-	newId,
 	PRESETS_KEY
 } from './timer-data.js';

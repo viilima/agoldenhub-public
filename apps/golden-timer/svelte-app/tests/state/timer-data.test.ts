@@ -10,7 +10,6 @@ import {
 	type LogEntry,
 	migrateCategories,
 	newEntry,
-	newId,
 	parseCategories,
 	parseEntry,
 	parseLog,
@@ -197,8 +196,4 @@ describe('categories', () => {
 		expect(categoryById(cats, 'gone').id).toBe('custom');
 		expect(categoryColor(cats, 'x')).toBe(CATEGORY_COLORS[11 % CATEGORY_COLORS.length]);
 	});
-});
-
-test('a new id: the time in base 36, then five random letters', () => {
-	expect(newId(T0, () => 0.5)).toBe(`${T0.toString(36)}iiiii`);
 });

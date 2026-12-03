@@ -35,6 +35,7 @@
 	"dependencies": {
 		"@agoldenhub/page": "*",
 		"@agoldenhub/svelte-components": "*",
-		"@agoldenhub/types": "*"
+		"@agoldenhub/types": "*",
+		"valibot": "*"
 	}
 }

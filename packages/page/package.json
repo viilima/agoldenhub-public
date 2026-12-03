@@ -1,7 +1,7 @@
 {
 	"name": "@agoldenhub/page",
 	"private": true,
-	"description": "What every aGolden page needs and that is not a component: device storage, the host call transport, theme and text-size state, the first paint",
+	"description": "What every aGolden page needs and that is not a component: device storage and reading saved data back (valibot), the host call transport, theme and text-size state, the first paint",
 	"type": "module",
 	"sideEffects": false,
 	"svelte": "./src/index.ts",
@@ -18,7 +18,8 @@
 		"test": "vitest run"
 	},
 	"dependencies": {
-		"@agoldenhub/types": "*"
+		"@agoldenhub/types": "*",
+		"valibot": "*"
 	},
 	"peerDependencies": {
 		"svelte": "*"

@@ -141,3 +141,32 @@ describe('ff.call, ff.sound', () => {
 		expect(parseSound(null)).toBe('');
 	});
 });
+
+describe('malformed parts fall back one by one', () => {
+	test('a coin whose history and log are not lists keeps its counts', () => {
+		expect(parseCoin({ h: 2, t: 1, hist: 'HT', log: { r: 'H', t: 1 } })).toEqual({
+			h: 2,
+			t: 1,
+			hist: [],
+			log: []
+		});
+	});
+
+	test('a list as the coin, or as `own`, is not one', () => {
+		expect(parseCoin([{ h: 1 }])).toEqual({ h: 0, t: 0, hist: [], log: [] });
+		expect(parseCoin({ own: [1, 2] })).not.toHaveProperty('own');
+	});
+
+	test('rolls that are not objects, or name no die, are dropped', () => {
+		expect(
+			parseDice({
+				sides: 6,
+				log: ['x', null, [6, 1, 1], { d: 2, n: 1, t: 1 }, { d: 6, n: 1, t: 1 }]
+			}).log
+		).toEqual([{ d: 6, n: 1, t: 1 }]);
+	});
+
+	test('picks that are a list are none', () => {
+		expect(parseDice({ picks: [3, 3] }).picks).toEqual({});
+	});
+});

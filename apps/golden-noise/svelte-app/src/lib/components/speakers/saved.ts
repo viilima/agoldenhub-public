@@ -1,6 +1,17 @@
 // My speakers as stored in `agn.s` (`spk`, `spkOn`, `spkKeep`, `spkLock`, `spkModel`, `safeBass`), checked field by
 // field. Specs typed by hand came from <input>s, so numbers may be strings.
-import { asBoolean, asString, asStrings, isRecord } from '@agoldenhub/types';
+import {
+	type Saved,
+	savedBoolean,
+	savedFrom,
+	savedList,
+	savedObject,
+	savedRecord,
+	savedText,
+	savedTrue
+} from '@agoldenhub/page';
+import { asStrings, isRecord } from '@agoldenhub/types';
+import * as v from 'valibot';
 import {
 	DEFAULT_MODEL,
 	LIMITED_KEYS,
@@ -46,32 +57,49 @@ export function num(value: unknown): number | null {
 
 const CONFIDENCE = ['high', 'medium', 'low'] as const;
 
+const Num: Saved<number | null> = savedFrom(num, null);
+const clipped = (max: number): Saved<string> =>
+	v.fallback(
+		v.pipe(
+			savedText(),
+			v.transform((text) => text.slice(0, max))
+		),
+		''
+	);
+
+const SpeakerSchema: Saved<Speaker> = v.pipe(
+	savedRecord,
+	v.object({
+		id: v.pipe(v.string(), v.nonEmpty()),
+		name: clipped(NAME_MAX),
+		kind: savedFrom((kind) => (kind === 'active' || kind === 'passive' ? kind : null), null),
+		rms_w: Num,
+		rms_each: Num,
+		peak_w: Num,
+		low_hz: Num,
+		high_hz: Num,
+		woofer_in: Num,
+		tweeter_in: Num,
+		ohms: Num,
+		ported: savedTrue,
+		confidence: savedFrom((c) => CONFIDENCE.find((level) => level === c) ?? null, null),
+		notes: clipped(NOTES_MAX),
+		sources: savedFrom(
+			(sources) =>
+				asStrings(sources)
+					.filter((url) => /^https?:\/\//.test(url))
+					.slice(0, SOURCES_MAX),
+			() => []
+		),
+		at: savedFrom((at) => num(at) ?? 0, 0),
+		manual: savedBoolean(),
+		edited: savedBoolean()
+	})
+);
+
 export function parseSpeaker(raw: unknown): Speaker | null {
-	if (!isRecord(raw)) return null;
-	const id = asString(raw.id);
-	if (!id) return null;
-	return {
-		id,
-		name: asString(raw.name).slice(0, NAME_MAX),
-		kind: raw.kind === 'active' || raw.kind === 'passive' ? raw.kind : null,
-		rms_w: num(raw.rms_w),
-		rms_each: num(raw.rms_each),
-		peak_w: num(raw.peak_w),
-		low_hz: num(raw.low_hz),
-		high_hz: num(raw.high_hz),
-		woofer_in: num(raw.woofer_in),
-		tweeter_in: num(raw.tweeter_in),
-		ohms: num(raw.ohms),
-		ported: raw.ported === true,
-		confidence: CONFIDENCE.find((c) => c === raw.confidence) ?? null,
-		notes: asString(raw.notes).slice(0, NOTES_MAX),
-		sources: asStrings(raw.sources)
-			.filter((url) => /^https?:\/\//.test(url))
-			.slice(0, SOURCES_MAX),
-		at: num(raw.at) ?? 0,
-		manual: asBoolean(raw.manual),
-		edited: asBoolean(raw.edited)
-	};
+	const speaker = v.safeParse(SpeakerSchema, raw);
+	return speaker.success ? speaker.output : null;
 }
 
 export interface SpeakerSettings {
@@ -87,21 +115,33 @@ export interface SpeakerSettings {
 	safeBass: boolean;
 }
 
-export function parseSpeakerSettings(stored: Readonly<Record<string, unknown>>): SpeakerSettings {
-	const speakers = Array.isArray(stored.spk)
-		? stored.spk.map(parseSpeaker).filter((s): s is Speaker => s !== null)
-		: [];
-	const on = asString(stored.spkOn);
-	const lock = isRecord(stored.spkLock) ? stored.spkLock : {};
-	return {
-		speakers,
-		inUse: speakers.some((s) => s.id === on) ? on : null,
-		keepSafe: stored.spkKeep === true,
-		held: Object.fromEntries(LIMITED_KEYS.map((key) => [key, lock[key] === true])) as Record<
+const SettingsSchema: Saved<SpeakerSettings> = v.pipe(
+	savedObject({
+		spk: savedList(SpeakerSchema),
+		spkOn: savedText(),
+		spkKeep: savedTrue,
+		spkLock: savedFrom<Record<string, unknown>>(
+			(lock) => (isRecord(lock) ? lock : {}),
+			() => ({})
+		),
+		spkModel: savedFrom(
+			(model) => MODELS.find((m) => m.id === model)?.id ?? DEFAULT_MODEL,
+			DEFAULT_MODEL
+		),
+		safeBass: savedTrue
+	}),
+	v.transform(({ spk, spkOn, spkKeep, spkLock, spkModel, safeBass }) => ({
+		speakers: spk,
+		inUse: spk.some((s) => s.id === spkOn) ? spkOn : null,
+		keepSafe: spkKeep,
+		held: Object.fromEntries(LIMITED_KEYS.map((key) => [key, spkLock[key] === true])) as Record<
 			LimitedKey,
 			boolean
 		>,
-		model: MODELS.find((m) => m.id === stored.spkModel)?.id ?? DEFAULT_MODEL,
-		safeBass: stored.safeBass === true
-	};
-}
+		model: spkModel,
+		safeBass
+	}))
+);
+
+export const parseSpeakerSettings = (stored: Readonly<Record<string, unknown>>): SpeakerSettings =>
+	v.parse(SettingsSchema, stored);

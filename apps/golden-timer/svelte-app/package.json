@@ -35,7 +35,8 @@
 		"@agoldenhub/page": "*",
 		"@agoldenhub/page-parts": "*",
 		"@agoldenhub/svelte-components": "*",
-		"@agoldenhub/types": "*"
+		"@agoldenhub/types": "*",
+		"valibot": "*"
 	},
 	"version": "1.4.0"
 }
