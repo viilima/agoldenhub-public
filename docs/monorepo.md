@@ -1,6 +1,6 @@
 # Monorepo build pipeline
 
-npm workspaces (`apps/*`, `packages/*`) with [Turborepo](https://turborepo.com) running the tasks. The root scripts and day-to-day commands are in [CLAUDE.md](../CLAUDE.md#using-the-monorepo); this file explains what turbo does with them ([turbo.json](../turbo.json)).
+npm workspaces (`apps/*`, `packages/*`) with [Turborepo](https://turborepo.com) running the tasks. The root scripts and day-to-day commands are in [commands.md](../docs/claude/commands.md); this file explains what turbo does with them ([turbo.json](../turbo.json)).
 
 ## Workspaces and their dependencies
 
@@ -129,7 +129,7 @@ The badge row at the top of [README.md](../README.md):
 | Benchmarks | passed / total [benchmarks](#benchmarks); links to `benchmarks.md` (ops/s per task) | [badges.yml](../.github/workflows/badges.yml)                      |
 | CodeQL     | the latest run's status; findings are in the repo's Security tab                    | [codeql.yml](../.github/workflows/codeql.yml) (GitHub's own badge) |
 
-- **badges.yml** runs on every push to `main` (and by hand): `npm run coverage` (`coverage/tests.json`, `coverage/coverage-summary.json`; through turbo, so what the tests import is built first and an unchanged tree is a cache hit) and `npm run bench` (`bench/bench.json`), then [.github/scripts/badges.mjs](../.github/scripts/badges.mjs) turns the reports into [shields.io endpoint](https://shields.io/badges/endpoint-badge) files (`tests.json`, `coverage.json`, `benchmarks.json`) and `benchmarks.md`, and force-pushes them as the single commit of the `badges` branch. The README reads them from `raw.githubusercontent.com/<repo>/badges/`. A failing test or benchmark still updates the badges (red), then fails the job.
+- **badges.yml** runs on every push to `main` (and by hand): `npm run coverage` (`coverage/tests.json`, `coverage/coverage-summary.json`; through turbo, so what the tests import is built first and an unchanged tree is a cache hit) and `npm run bench` (`bench/bench.json`), then [.github/scripts/badges.mjs](../.github/scripts/badges.mjs) turns the reports into [shields.io endpoint](https://shields.io/badges/endpoint-badge) files (`tests.json`, `coverage.json`, `benchmarks.json`) and `benchmarks.md`, and force-pushes them as the single commit of the `badges` branch. A repository ruleset ("badges: only the Badges workflow writes it") blocks every write to `badges` except by a deploy key, so the push goes over SSH with the repo's write deploy key, whose private half is the `BADGES_DEPLOY_KEY` Actions secret; `GITHUB_TOKEN` is refused (`GH013 … Cannot update this protected ref`). New key: `ssh-keygen -t ed25519 -N '' -f badges_key`, add `badges_key.pub` as a deploy key with write access, `badges_key` as the secret. The README reads them from `raw.githubusercontent.com/<repo>/badges/`. A failing test or benchmark still updates the badges (red), then fails the job.
 - **codeql.yml** scans `actions`, `csharp` (the Windows helper), `java-kotlin` (Android) and `javascript-typescript` without building (`build-mode: none`), skipping the generator's templates. It runs on pushes and pull requests to `main` and weekly. It needs the repo's CodeQL _default setup_ left off (Settings → Code security), or uploads are refused.
 - Colors: tests green only at 0 failures (bright green at 100%); coverage bright green from 90%, down to red under 50%. Change them in `badges.mjs`.
 - A fork shows the upstream's badges until its README URLs point at itself (`viilima/agoldenhub-public` in the four badge lines).
@@ -176,10 +176,10 @@ The root `npm run typecheck` also runs `tsc -p tsconfig.json` at the root, outsi
 
 ## Adding a workspace
 
-A new app (windows, linux-appimage and android shells) comes from `turbo gen app`: [CLAUDE.md → Starting a new app](../CLAUDE.md#starting-a-new-app). By hand:
+A new app (windows, linux-appimage and android shells) comes from `turbo gen app`: [docs/claude/new-app.md](../docs/claude/new-app.md). By hand:
 
 1. A folder under `apps/` (something that runs or ships) or `packages/` (something other workspaces import), with a `package.json` whose scripts use the task names above.
 2. `devDependencies` on `@agoldenhub/tsconfig` and `@agoldenhub/eslint-config`; a `tsconfig.json` extending a preset; an `eslint.config.js` built from the shared config. Third-party packages with `"*"` ([Dependency versions](#dependency-versions)).
 3. Tests in `tests/` with a `vitest.config.ts`.
-4. A `README.md` (and `docs/` for topics), linked from the index in [CLAUDE.md](../CLAUDE.md), and a row in the table above.
+4. A `README.md` (and `docs/` for topics), linked from the [doc index](claude/doc-index.md), and a row in the table above.
 5. If it adds a task name or needs environment variables, add them to [turbo.json](../turbo.json) and this file.

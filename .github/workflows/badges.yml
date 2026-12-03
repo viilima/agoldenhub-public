@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write # push the `badges` branch
+  contents: read # the push uses the BADGES_DEPLOY_KEY deploy key, not this token
   id-token: write # OIDC token, exchanged for a Turborepo remote-cache token
 concurrency:
   group: badges
@@ -36,18 +36,25 @@ jobs:
         run: npm run bench
       - name: Write badges
         run: node .github/scripts/badges.mjs coverage/tests.json coverage/coverage-summary.json bench/bench.json badges
+      # the `badges` ruleset lets only a deploy key write the branch (GITHUB_TOKEN is refused), so this
+      # pushes over SSH with the repo's write deploy key, its private half in the BADGES_DEPLOY_KEY secret
       - name: Push the badges branch
         env:
-          GH_TOKEN: ${{ github.token }}
+          DEPLOY_KEY: ${{ secrets.BADGES_DEPLOY_KEY }}
           REPO: ${{ github.repository }}
         run: |
+          key="$RUNNER_TEMP/badges_deploy_key"
+          install -m 600 /dev/null "$key"
+          printf '%s\n' "$DEPLOY_KEY" > "$key"
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
           cd badges
           git init --quiet --initial-branch=badges
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add .
           git commit --quiet -m "Badges for ${GITHUB_SHA::7}"
-          git push --force --quiet "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:badges
+          git push --force --quiet "git@github.com:${REPO}.git" HEAD:badges
+          rm -f "$key"
       - name: Fail on failed tests or benchmarks
         if: steps.tests.outcome == 'failure' || steps.bench.outcome == 'failure'
         run: exit 1
