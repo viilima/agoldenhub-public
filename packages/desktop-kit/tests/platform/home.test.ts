@@ -92,8 +92,8 @@ describe('moveInto', () => {
 		fs.mkdirSync(path.dirname(file), { recursive: true });
 		fs.writeFileSync(file, text);
 	};
-	/** what aGoldenTimer asks for: byte-for-byte checks, a failed copy cleared */
-	const strict = { bytes: true, clear: true };
+	/** what aGoldenTimer asks for: byte-for-byte checks */
+	const strict = { bytes: true };
 	beforeEach(() => {
 		vi.restoreAllMocks();
 		fs.rmSync(at(), { recursive: true, force: true });
@@ -133,30 +133,20 @@ describe('moveInto', () => {
 		expect(fs.existsSync(at('new', home.NOTE))).toBe(false);
 	});
 
-	test('with clear, a copy that stops half way is cleared, and the next start moves everything', () => {
+	test('a copy that stops half way is cleared, and the next start moves everything', () => {
 		write(at('old', 'Preferences'), '{}');
 		write(at('old', 'Local Storage', 'leveldb', '000003.log'), 'timers');
 		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
 			write(path.join(String(dest), 'Preferences'), '{}');
 			throw new Error('file locked');
 		});
-		expect(home.moveInto([at('old')], at('new'), strict)).toBe(at('old'));
+		expect(home.moveInto([at('old')], at('new'))).toBe(at('old'));
 		expect(fs.readdirSync(at('new'))).toEqual([]);
-		expect(home.moveInto([at('old')], at('new'), strict)).toBe(at('new'));
+		expect(home.moveInto([at('old')], at('new'))).toBe(at('new'));
 		expect(fs.readFileSync(at('new', 'Local Storage', 'leveldb', '000003.log'), 'utf8')).toBe(
 			'timers'
 		);
 		expect(fs.existsSync(at('old'))).toBe(false);
-	});
-
-	test('without clear, a half copy stays and the old folder keeps being used', () => {
-		write(at('old', 'Preferences'), '{}');
-		vi.spyOn(fs, 'cpSync').mockImplementationOnce((_src, dest) => {
-			write(path.join(String(dest), 'Preferences'), '{}');
-			throw new Error('file locked');
-		});
-		expect(home.moveInto([at('old')], at('new'))).toBe(at('old'));
-		expect(fs.readdirSync(at('new'))).toEqual(['Preferences']);
 	});
 
 	test('with bytes, a copied file of the right size but other bytes keeps the old folder', () => {

@@ -114,8 +114,8 @@ async function bringOver(): Promise<void> {
 /** Starts the app. Returns false when another copy already runs (this one then leaves). */
 export function start(): boolean {
 	// ~/aGolden/aGoldenTimer/Settings, where 1.3 kept everything: before the claim, which writes there
-	// (the move checks every file byte for byte, and a half copy is cleared so the next start tries again)
-	setupHome({ name: APP, bytes: true, clear: true });
+	// (the move checks every file byte for byte)
+	setupHome({ name: APP, bytes: true });
 	if (!claim(app, APP)) return false;
 	noSpellcheck();
 	textSizeKeys();

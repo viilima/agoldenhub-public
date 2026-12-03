@@ -6,8 +6,8 @@
  * <app> is the app's plain name (app.getName() without " Private"; or the name the app passes), the same for every copy.
  * The first time, the settings folder the app used before (%APPDATA%\<name> on Windows, ~/.config/<name> on Linux) is
  * copied here, the copy is checked file by file (by size, or byte for byte with `bytes`), and only then is the old
- * folder removed. If anything goes wrong the old folder stays and is used for this run; with `clear` the half copy is
- * cleared, so the move is tried again next time.
+ * folder removed. If anything goes wrong the old folder stays and is used for this run, the half copy is cleared, and
+ * the move is tried again next time.
  * Call setupHome() first thing in start(), before anything reads userData (the single-instance claim does). Synchronous
  * on purpose: userData has to be set before Electron is ready. */
 import fs from 'node:fs';
@@ -108,15 +108,13 @@ const same = (a: string, b: string): boolean =>
 export interface MoveOptions {
 	/** every copied file is also compared byte for byte, not only by its size */
 	bytes?: boolean;
-	/** a copy that fails half way is cleared from `now`, so the next start tries the move again */
-	clear?: boolean;
 	/** the time written into the note */
 	at?: Date;
 }
 
 /**
  * Moves what is in an older folder into `now` once, and says which folder to use this run: `now`, or the older one
- * when its copy failed (tried again next start when `clear`), or '' when `now` can't even be made. A folder is moved
+ * when its copy failed (cleared, and tried again next start), or '' when `now` can't even be made. A folder is moved
  * only into an empty `now` that has no note yet: copied (caches left out), checked, noted, and only then removed.
  * @param olds the folders the app used before, first one first
  */
@@ -150,11 +148,10 @@ export function moveInto(olds: readonly string[], now: string, o: MoveOptions = 
 				} catch {}
 			} catch {
 				// `now` held nothing of its own (checked above): the half copy is cleared, so next start tries again
-				if (o.clear)
-					try {
-						fs.rmSync(now, { recursive: true, force: true, maxRetries: 3 });
-						fs.mkdirSync(now, { recursive: true });
-					} catch {}
+				try {
+					fs.rmSync(now, { recursive: true, force: true, maxRetries: 3 });
+					fs.mkdirSync(now, { recursive: true });
+				} catch {}
 				use = old; // the old folder keeps working for this run
 			}
 		}
@@ -183,8 +180,7 @@ export function setupHome(o: HomeOptions = {}): string {
 		old = path.join(app.getPath('appData'), app.getName());
 	} catch {}
 	const use = moveInto([old], path.join(homeDir(), 'Settings'), {
-		bytes: !!o.bytes,
-		clear: !!o.clear
+		bytes: !!o.bytes
 	});
 	if (use) {
 		try {
