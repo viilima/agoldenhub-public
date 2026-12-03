@@ -27,8 +27,6 @@ import {
 
 /** what a trayOpt({ __x: key, v }) extension answers (shell/tray.ts) */
 export type Extension = (value: unknown, sender: Electron.WebContents) => unknown;
-const exe = async (): Promise<string> =>
-	LNX ? self.appimage() : (await self.portable()) || (app.isPackaged ? process.execPath : '');
 const dataDirs = async (): Promise<string[]> => {
 	const d = app.getPath('userData');
 	return (await isDir(d)) ? [d] : [];
@@ -172,7 +170,7 @@ async function handle(v: unknown): Promise<DangerAnswer> {
 	try {
 		name = trayApi.appName() || name;
 	} catch {}
-	const file = await exe();
+	const file = await self.ownFile();
 	const home = await homeDir();
 	if (v === 'info')
 		return {

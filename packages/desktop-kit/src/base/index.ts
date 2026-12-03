@@ -5,6 +5,7 @@ import fsSync, { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFile, spawn, type ExecFileOptions, type SpawnOptions } from 'node:child_process';
+import { recover, recoverSync, writeFileAtomic } from './atomic.js';
 
 export {
 	asBoolean,
@@ -26,6 +27,13 @@ export {
 	isWebUrl
 } from './security.js';
 export type { CallArgs, CallTable } from './security.js';
+export {
+	recover,
+	recoverSync,
+	writeFileAtomic,
+	writeFileAtomicSync,
+	type WriteOptions
+} from './atomic.js';
 
 /**
  * The page's bridge (window.HUBW over 'hub', window.trayOpt over 'tray-opt'): the preload every app's window loads,
@@ -49,13 +57,20 @@ export const LNX = process.platform === 'linux';
 export const fill = (text: string, ...values: string[]): string =>
 	text.replace(/\{(\d)\}/g, (_m, n: string) => values[Number(n) - 1] ?? '');
 
-/** a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON) */
-export const readJson = async (file: string): Promise<unknown> =>
-	JSON.parse(await fs.readFile(file, 'utf8'));
+/**
+ * a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON). A
+ * file a crash left moved aside by writeFileAtomic is put back first (recover(), as in readJsonKept).
+ */
+export const readJson = async (file: string): Promise<unknown> => {
+	await recover(file);
+	return JSON.parse(await fs.readFile(file, 'utf8'));
+};
 
 /** the same, for the few places that must finish before they return (see where it is used) */
-export const readJsonSync = (file: string): unknown =>
-	JSON.parse(fsSync.readFileSync(file, 'utf8'));
+export const readJsonSync = (file: string): unknown => {
+	recoverSync(file);
+	return JSON.parse(fsSync.readFileSync(file, 'utf8'));
+};
 
 /** is there a file (not a folder) at this path? false for '', null and anything that can't be read */
 export const isFile = async (p: string | null | undefined): Promise<boolean> => {
@@ -85,101 +100,8 @@ export const exists = async (p: string): Promise<boolean> => {
 	}
 };
 
-/** a rename Windows refuses for a moment (an antivirus scan, the indexer holding the file): worth another try */
-const BUSY = new Set(['EPERM', 'EBUSY', 'EACCES']);
 const codeOf = (e: unknown): string =>
 	e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : '';
-
-/** the folder's own entry on the disk too, so the rename survives a power cut (POSIX; Windows has no such call) */
-async function syncDir(dir: string): Promise<void> {
-	if (process.platform === 'win32') return;
-	const h = await fs.open(dir, 'r').catch(() => null);
-	await h?.sync().catch(() => {});
-	await h?.close().catch(() => {});
-}
-function syncDirSync(dir: string): void {
-	if (process.platform === 'win32') return;
-	try {
-		const fd = fsSync.openSync(dir, 'r');
-		try {
-			fsSync.fsyncSync(fd);
-		} finally {
-			fsSync.closeSync(fd);
-		}
-	} catch {}
-}
-
-export interface WriteOptions {
-	/** the file's permissions when it is made (e.g. 0o600 for a secret) */
-	mode?: number;
-}
-
-/**
- * Writes a file whole or not at all, and on the disk before it counts: written beside it, synced (fsync), then renamed
- * over it, so a kill or a power cut in the middle leaves the old file or the new one, never half of one or an empty
- * one. Makes its folder when it's missing. A rename Windows refuses for a moment is tried again for about 2 s, then
- * rejects (the old file stays): it never falls back to writing over the file in place.
- */
-export async function writeFileAtomic(
-	file: string,
-	data: string | Uint8Array,
-	options: WriteOptions = {}
-): Promise<void> {
-	await fs.mkdir(path.dirname(file), { recursive: true });
-	const tmp = `${file}.tmp`;
-	const h = await fs.open(tmp, 'w', options.mode);
-	try {
-		await h.writeFile(data);
-		await h.sync();
-	} finally {
-		await h.close();
-	}
-	for (let tries = 0; ; tries++) {
-		try {
-			await fs.rename(tmp, file);
-			break;
-		} catch (e) {
-			if (!BUSY.has(codeOf(e)) || tries >= 20) {
-				await fs.rm(tmp, { force: true }).catch(() => {});
-				throw e;
-			}
-			await new Promise((r) => setTimeout(r, 100));
-		}
-	}
-	await syncDir(path.dirname(file));
-}
-
-/**
- * writeFileAtomic for the moments nothing async can finish (a window closing, Windows shutting down). Its own temporary
- * name, so it never shares one with an async write still on its way. A refused rename is tried a few times at once.
- */
-export function writeFileAtomicSync(
-	file: string,
-	data: string | Uint8Array,
-	options: WriteOptions = {}
-): void {
-	fsSync.mkdirSync(path.dirname(file), { recursive: true });
-	const tmp = `${file}.sync.tmp`;
-	const fd = fsSync.openSync(tmp, 'w', options.mode);
-	try {
-		fsSync.writeFileSync(fd, data);
-		fsSync.fsyncSync(fd);
-	} finally {
-		fsSync.closeSync(fd);
-	}
-	for (let tries = 0; ; tries++) {
-		try {
-			fsSync.renameSync(tmp, file);
-			break;
-		} catch (e) {
-			if (!BUSY.has(codeOf(e)) || tries >= 5) {
-				fsSync.rmSync(tmp, { force: true });
-				throw e;
-			}
-		}
-	}
-	syncDirSync(path.dirname(file));
-}
 
 /** what readJsonKept found: the value, nothing (no file yet), or a file that wasn't JSON (set aside at `setAside`) */
 export type KeptJson =
@@ -194,6 +116,7 @@ export type KeptJson =
  */
 export async function readJsonKept(file: string): Promise<KeptJson> {
 	let text: string;
+	await recover(file);
 	try {
 		text = await fs.readFile(file, 'utf8');
 	} catch (e) {
@@ -238,6 +161,7 @@ export function readJsonKeptSync(file: string): KeptJson {
 			return otherwise;
 		}
 	};
+	recoverSync(file);
 	try {
 		text = fsSync.readFileSync(file, 'utf8');
 	} catch (e) {

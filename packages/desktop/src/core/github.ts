@@ -1,5 +1,11 @@
 import { net } from 'electron';
-import { asRelease, failMessage, retryAfterMs } from '@agoldenhub/desktop-kit/core';
+import {
+	asRelease,
+	failMessage,
+	githubGet,
+	githubHeaders,
+	retryAfterMs
+} from '@agoldenhub/desktop-kit/core';
 import { errorMessage, errorName, OSN, sleep, state } from '../base/index.js';
 import type { Latest } from '../base/index.js';
 import { APPS } from './catalog.js';
@@ -15,22 +21,17 @@ export function repoSlug(repo: string): string {
 }
 /** how old GitHub's answers may get before a background check asks again */
 export const CHECK_EVERY = 3 * 3600 * 1000;
-const gh = (accept: string): Record<string, string> => ({
-	Accept: accept,
-	...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
-	'User-Agent': `aGoldenHub-${OSN}`,
-	'X-GitHub-Api-Version': '2022-11-28'
-});
+const gh = (accept: string): Record<string, string> =>
+	githubHeaders(`aGoldenHub-${OSN}`, state.token, accept);
 /** GET api.github.com/repos/<owner>/<repo>/<path> as JSON (15 s limit); `extra` adds request headers */
 export const ghFetch = (
 	repo: string,
 	path: string,
 	extra?: Record<string, string>
 ): Promise<Response> =>
-	net.fetch(`https://api.github.com/repos/${repoSlug(repo)}/${path}`, {
-		headers: { ...gh('application/vnd.github+json'), ...extra },
-		signal: AbortSignal.timeout(15000)
-	});
+	githubGet(repoSlug(repo), path, { ...gh('application/vnd.github+json'), ...extra }, (url, init) =>
+		net.fetch(url, init)
+	);
 
 /** the longest wait GitHub may ask for before the one more ask (ms) */
 const MAX_RETRY_WAIT = 10_000;

@@ -16,7 +16,7 @@ The main process in [src/](../src/), compiled to `out/`. Its layers and rules ar
 
 `start()` ([shell/start.ts](../src/shell/start.ts)), called by a shell's `main.ts` after `clean()`:
 
-1. `setupHome()` (kit): `~/aGolden/aGoldenNoise/Settings` (`C:\Users\<you>\aGolden\aGoldenNoise\Settings`) becomes `userData`; the first time, the old `%APPDATA%\aGoldenNoise` / `~/.config/aGoldenNoise` is copied there, checked, and removed. First, because the next step writes into `userData`.
+1. `setupHome()` (kit): `~/aGolden/aGoldenNoise/Settings` (`C:\Users\<you>\aGolden\aGoldenNoise\Settings`) becomes `userData`; the first time, the old `%APPDATA%\aGoldenNoise` / `~/.config/aGoldenNoise` is copied there, checked, and removed (a copy that fails half way is cleared and tried again next start). First, because the next step writes into `userData`.
 2. No spell-check download; Ctrl + / − / 0 to the page.
 3. `claim()`: one copy at a time. `setAppUserModelId(APP_ID)`.
 4. `registerCalls()`: the `hub` channel. Once Electron is ready, `createWindow()` ([shell/window.ts](../src/shell/window.ts)): the kit's `secureWindow()` (480 × 860, sound not throttled in the background, autoplay allowed), the page from `page/index.html` in the shell's folder, the kit's `attach()` with Start at sign-in on `trayOpt` and the Danger zone on the app's own folder, and "This app's folder" (`appdir`) as that folder. Started with `--hidden`, the window is tucked away (tray or minimized).
