@@ -1,5 +1,6 @@
 import {
 	adminCan,
+	APPS,
 	askClaude,
 	bucket,
 	C_ROOT,
@@ -9,6 +10,7 @@ import {
 	DEFAULT_ROOT,
 	exeBase,
 	exeOf,
+	failMessage,
 	findApp,
 	findExe,
 	findExeAnywhere,
@@ -307,15 +309,28 @@ const calls: CallTable = {
 		return {};
 	}
 };
+/** a version as the page shows it (1, 1.2, 1.2.3 or 1.2.3.4) */
+const VERSION = /^\d{1,6}(\.\d{1,6}){0,3}$/;
 /** the message of one commit in GitHub's compare answer, '' when it has none */
 const commitMessage = (c: unknown): string => asString(prop(prop(c, 'commit'), 'message'));
 calls['changes'] = async (a) => {
-	const repo = argStr(a, 'repo').replace(/[^\w.-]/g, ''),
-		from = argStr(a, 'from').replace(/[^\w.]/g, ''),
-		to = argStr(a, 'to').replace(/[^\w.]/g, '');
+	// only a repo of an app in the catalog, and versions that are only numbers and dots: nothing else reaches the URL
+	const repo = argStr(a, 'repo'),
+		from = argStr(a, 'from').replace(/^v/, ''),
+		to = argStr(a, 'to').replace(/^v/, '');
+	if (!APPS.some((x) => x.repo === repo)) throw new Error("That isn't an app in the list.");
+	if (![from, to].every((v) => VERSION.test(v))) throw new Error("Those aren't two versions.");
 	const r = await ghFetch(`${repo}/compare/v${from}...v${to}`);
-	if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
-	const j: unknown = await r.json();
+	if (!r.ok)
+		throw new Error(
+			r.status === 404 ? "GitHub doesn't have one of those versions." : failMessage(r)
+		);
+	let j: unknown;
+	try {
+		j = await r.json();
+	} catch {
+		throw new Error("GitHub's answer wasn't a list of changes.");
+	}
 	const commits = prop(j, 'commits');
 	const list: unknown[] = Array.isArray(commits) ? commits : [];
 	return {

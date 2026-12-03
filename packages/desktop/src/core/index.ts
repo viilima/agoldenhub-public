@@ -4,7 +4,7 @@
 export { APPS, adminCan, findApp, folderKey, installable, isHere, loadCatalog } from './catalog.js';
 export { confirmBox } from './confirm.js';
 export { events } from './events.js';
-export { CHECK_EVERY, fetchLatest, gh, ghFetch } from './github.js';
+export { CHECK_EVERY, failMessage, fetchLatest, gh, ghFetch } from './github.js';
 export {
 	C_ROOT,
 	DEFAULT_ROOT,

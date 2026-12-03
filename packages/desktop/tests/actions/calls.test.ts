@@ -195,11 +195,32 @@ test('link: only http(s) goes to the browser', async () => {
 describe('changes', () => {
 	const commits = (...messages: unknown[]): Response =>
 		new Response(JSON.stringify({ commits: messages.map((message) => ({ commit: { message } })) }));
-	test('what the page sends can only name a repo and two versions: nothing else gets into the URL', async () => {
-		await call('changes', { repo: 'timer-public/../../x?y#z', from: '1.2.0"/&', to: '1.3.0/../' });
+	test("only a catalog app's repo and two versions get into the URL; anything else is refused", async () => {
+		expect(
+			await call('changes', { repo: 'timer-public/../../x?y#z', from: '1.2.0', to: '1.3.0' })
+		).toEqual({ error: "That isn't an app in the list." });
+		expect(await call('changes', { repo: 'other-repo', from: '1.2.0', to: '1.3.0' })).toEqual({
+			error: "That isn't an app in the list."
+		});
+		for (const [from, to] of [
+			['1.2.0"/&', '1.3.0'],
+			['1.2.0', '1.3.0/../'],
+			['', '1.3.0']
+		])
+			expect(await call('changes', { repo: 'timer-public', from, to })).toEqual({
+				error: "Those aren't two versions."
+			});
+		expect(M.fetch).not.toHaveBeenCalled();
+		await call('changes', { repo: 'timer-public', from: 'v1.2.0', to: '1.3.0' });
 		expect(M.fetch.mock.calls[0]?.[0]).toBe(
-			'https://api.github.com/repos/viilima/timer-public....xyz/compare/v1.2.0...v1.3.0..'
+			'https://api.github.com/repos/viilima/timer-public/compare/v1.2.0...v1.3.0'
 		);
+	});
+	test('an answer that is not JSON is said as such', async () => {
+		M.fetch.mockResolvedValueOnce(new Response('<html>'));
+		expect(await call('changes', { repo: 'timer-public', from: '1', to: '2' })).toEqual({
+			error: "GitHub's answer wasn't a list of changes."
+		});
 	});
 	test('gives each commit’s message without its trailers, and leaves merges out', async () => {
 		M.fetch.mockResolvedValueOnce(
@@ -220,23 +241,31 @@ describe('changes', () => {
 				JSON.stringify({ commits: [null, 5, { commit: { message: 7 } }, { commit: null }] })
 			)
 		);
-		expect(await call('changes', { repo: 'r', from: '1', to: '2' })).toEqual({ commits: [] });
+		expect(await call('changes', { repo: 'timer-public', from: '1', to: '2' })).toEqual({
+			commits: []
+		});
 		M.fetch.mockResolvedValueOnce(new Response(JSON.stringify({ commits: 'many' })));
-		expect(await call('changes', { repo: 'r', from: '1', to: '2' })).toEqual({ commits: [] });
+		expect(await call('changes', { repo: 'timer-public', from: '1', to: '2' })).toEqual({
+			commits: []
+		});
 		M.fetch.mockResolvedValueOnce(new Response('[1,2]'));
-		expect(await call('changes', { repo: 'r', from: '1', to: '2' })).toEqual({ commits: [] });
+		expect(await call('changes', { repo: 'timer-public', from: '1', to: '2' })).toEqual({
+			commits: []
+		});
 	});
 	test('only the newest 80 are given', async () => {
 		M.fetch.mockResolvedValueOnce(commits(...Array.from({ length: 100 }, (_v, i) => `c${i}`)));
-		const r = (await call('changes', { repo: 'r', from: '1', to: '2' })) as { commits: string[] };
+		const r = (await call('changes', { repo: 'timer-public', from: '1', to: '2' })) as {
+			commits: string[];
+		};
 		expect(r.commits).toHaveLength(80);
 		expect(r.commits[0]).toBe('c20');
 		expect(r.commits.at(-1)).toBe('c99');
 	});
 	test('a refused answer becomes the error the page shows', async () => {
 		M.fetch.mockResolvedValueOnce(new Response('', { status: 404 }));
-		expect(await call('changes', { repo: 'r', from: '1', to: '2' })).toEqual({
-			error: 'GitHub answered 404'
+		expect(await call('changes', { repo: 'timer-public', from: '1', to: '2' })).toEqual({
+			error: "GitHub doesn't have one of those versions."
 		});
 	});
 });
