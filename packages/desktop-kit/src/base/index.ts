@@ -5,7 +5,7 @@ import fsSync, { createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFile, spawn, type ExecFileOptions, type SpawnOptions } from 'node:child_process';
-import { recover, recoverSync } from './atomic.js';
+import { recover, recoverSync, writeFileAtomic } from './atomic.js';
 
 export {
 	asBoolean,
@@ -27,7 +27,13 @@ export {
 	isWebUrl
 } from './security.js';
 export type { CallArgs, CallTable } from './security.js';
-export { recover, recoverSync, writeFileAtomic, writeFileAtomicSync } from './atomic.js';
+export {
+	recover,
+	recoverSync,
+	writeFileAtomic,
+	writeFileAtomicSync,
+	type WriteOptions
+} from './atomic.js';
 
 /**
  * The page's bridge (window.HUBW over 'hub', window.trayOpt over 'tray-opt'): the preload every app's window loads,
@@ -53,7 +59,7 @@ export const fill = (text: string, ...values: string[]): string =>
 
 /**
  * a JSON file's content, as `unknown`: narrow it before use (it rejects when the file is missing or isn't JSON). A
- * file a crash left moved aside by writeFileAtomic is put back first (recover()).
+ * file a crash left moved aside by writeFileAtomic is put back first (recover(), as in readJsonKept).
  */
 export const readJson = async (file: string): Promise<unknown> => {
 	await recover(file);
@@ -93,6 +99,97 @@ export const exists = async (p: string): Promise<boolean> => {
 		return false;
 	}
 };
+
+const codeOf = (e: unknown): string =>
+	e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : '';
+
+/** what readJsonKept found: the value, nothing (no file yet), or a file that wasn't JSON (set aside at `setAside`) */
+export type KeptJson =
+	| { ok: true; value: unknown; fromBackup?: boolean }
+	| { ok: false; missing: true }
+	| { ok: false; missing: false; setAside: string; error: string };
+
+/**
+ * Reads a file the app keeps (its settings, its vault) without ever losing it: a file that isn't JSON (cut off, or
+ * damaged) is renamed to `<file>.bad-<time>` (kept for a look, never overwritten) and its last good copy
+ * (`<file>.bak`, see keepBackup) is read instead when there is one. The caller then starts from defaults knowing why.
+ */
+export async function readJsonKept(file: string): Promise<KeptJson> {
+	let text: string;
+	await recover(file);
+	try {
+		text = await fs.readFile(file, 'utf8');
+	} catch (e) {
+		if (codeOf(e) === 'ENOENT') return backupOr(file, { ok: false, missing: true });
+		throw e;
+	}
+	try {
+		return { ok: true, value: JSON.parse(text) };
+	} catch (e) {
+		const setAside = `${file}.bad-${Date.now()}`;
+		await fs.rename(file, setAside).catch(() => {});
+		return backupOr(file, {
+			ok: false,
+			missing: false,
+			setAside,
+			error: e instanceof Error ? e.message : String(e)
+		});
+	}
+}
+async function backupOr(file: string, otherwise: KeptJson): Promise<KeptJson> {
+	try {
+		return {
+			ok: true,
+			value: JSON.parse(await fs.readFile(`${file}.bak`, 'utf8')),
+			fromBackup: true
+		};
+	} catch {
+		return otherwise;
+	}
+}
+/** readJsonKept for the few places that must finish before they return */
+export function readJsonKeptSync(file: string): KeptJson {
+	let text: string;
+	const backup = (otherwise: KeptJson): KeptJson => {
+		try {
+			return {
+				ok: true,
+				value: JSON.parse(fsSync.readFileSync(`${file}.bak`, 'utf8')),
+				fromBackup: true
+			};
+		} catch {
+			return otherwise;
+		}
+	};
+	recoverSync(file);
+	try {
+		text = fsSync.readFileSync(file, 'utf8');
+	} catch (e) {
+		if (codeOf(e) === 'ENOENT') return backup({ ok: false, missing: true });
+		throw e;
+	}
+	try {
+		return { ok: true, value: JSON.parse(text) };
+	} catch (e) {
+		const setAside = `${file}.bad-${Date.now()}`;
+		try {
+			fsSync.renameSync(file, setAside);
+		} catch {}
+		return backup({
+			ok: false,
+			missing: false,
+			setAside,
+			error: e instanceof Error ? e.message : String(e)
+		});
+	}
+}
+
+/** Keeps a copy of a file that was just read fine as `<file>.bak`: what readJsonKept falls back to. Never rejects. */
+export async function keepBackup(file: string): Promise<void> {
+	try {
+		await writeFileAtomic(`${file}.bak`, await fs.readFile(file));
+	} catch {}
+}
 
 /**
  * fn over every item, at most `limit` at a time, the answers in the items' order. For many small file reads at once

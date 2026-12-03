@@ -10,6 +10,11 @@ import fsSync from 'node:fs';
 import path from 'node:path';
 import { errorCode, sleep } from '@agoldenhub/types';
 
+export interface WriteOptions {
+	/** the file's permissions when it is made (e.g. 0o600 for a secret) */
+	mode?: number;
+}
+
 /** how often a refused rename is tried, and the wait before the next try (it grows by this much each time) */
 export const RENAME_TRIES = 6;
 export const RENAME_WAIT_MS = 50;
@@ -80,7 +85,15 @@ async function replace(tmp: string, file: string, aside: string): Promise<void> 
 		await renameRetry(tmp, file);
 		return;
 	} catch (e) {
-		if (!busy(e)) throw e;
+		// only a file is moved aside (a folder in its place is an error, not a held file)
+		if (
+			!busy(e) ||
+			!(await fs.stat(file).then(
+				(s) => s.isFile(),
+				() => false
+			))
+		)
+			throw e;
 	}
 	await renameRetry(file, aside);
 	try {
@@ -91,12 +104,19 @@ async function replace(tmp: string, file: string, aside: string): Promise<void> 
 	}
 	await fs.rm(aside, { force: true }).catch(() => {});
 }
+const isFileSync = (p: string): boolean => {
+	try {
+		return fsSync.statSync(p).isFile();
+	} catch {
+		return false;
+	}
+};
 function replaceSync(tmp: string, file: string, aside: string): void {
 	try {
 		renameRetrySync(tmp, file);
 		return;
 	} catch (e) {
-		if (!busy(e)) throw e;
+		if (!busy(e) || !isFileSync(file)) throw e;
 	}
 	renameRetrySync(file, aside);
 	try {
@@ -116,12 +136,16 @@ function replaceSync(tmp: string, file: string, aside: string): void {
  * Writes a file whole or not at all, flushed to the disk (see the top of this file). Makes its folder when it's
  * missing. Rejects (the old file as it was, no temporary file left) when the file can't be replaced.
  */
-export async function writeFileAtomic(file: string, data: string): Promise<void> {
+export async function writeFileAtomic(
+	file: string,
+	data: string | Uint8Array,
+	options: WriteOptions = {}
+): Promise<void> {
 	const dir = path.dirname(file);
 	await fs.mkdir(dir, { recursive: true });
 	const tmp = `${file}.tmp`;
 	try {
-		const h = await fs.open(tmp, 'w');
+		const h = await fs.open(tmp, 'w', options.mode);
 		try {
 			await h.writeFile(data);
 			await h.sync();
@@ -140,12 +164,16 @@ export async function writeFileAtomic(file: string, data: string): Promise<void>
  * writeFileAtomic for the moments nothing async can finish (a window closing, Windows shutting down). Its own temporary
  * names, so it never shares one with an async write still on its way.
  */
-export function writeFileAtomicSync(file: string, data: string): void {
+export function writeFileAtomicSync(
+	file: string,
+	data: string | Uint8Array,
+	options: WriteOptions = {}
+): void {
 	const dir = path.dirname(file);
 	fsSync.mkdirSync(dir, { recursive: true });
 	const tmp = `${file}.sync.tmp`;
 	try {
-		const fd = fsSync.openSync(tmp, 'w');
+		const fd = fsSync.openSync(tmp, 'w', options.mode);
 		try {
 			fsSync.writeFileSync(fd, data);
 			fsSync.fsyncSync(fd);

@@ -4,7 +4,7 @@
 
 - [app/build.gradle](../app/build.gradle) sets `sourceSets.main.assets.srcDirs = ['../../svelte-app/build']`: the APK's assets are the svelte-app build itself (`index.html`, `catalog.json`, …). Build the ui first; `npm run apk` does.
 - `androidResources.ignoreAssetsPattern` extends AGP's default list to keep the desktop-only files (`admin-can.json`, `icon.png`, `*.ico`) out of the APK. Keep it in step when the ui build gains desktop-only files.
-- [MainActivity](../app/src/main/java/com/agolden/hub/MainActivity.java) creates a WebView with JavaScript and DOM storage on and loads `file:///android_asset/index.html`. Any link that isn't `file:` opens in the system browser instead of the WebView.
+- [MainActivity](../app/src/main/java/com/agolden/hub/MainActivity.java) creates a WebView with JavaScript and DOM storage on, file and content access off (its own assets still load), and loads `file:///android_asset/index.html`. Any link outside `file:///android_asset/` opens in the system browser instead of the WebView; the `link` call opens only `http` / `https` addresses.
 - Calls into the page before `onPageFinished` are queued and run once it has loaded (except `hubDone`).
 
 ## Bridges
@@ -13,8 +13,8 @@ The names, arguments and answers are in [host-bridge.md](../../svelte-app/docs/h
 
 | Interface   | Class                                                           | Notes                                                                                                                                                                                                    |
 | ----------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `HUBA`      | `MainActivity.Bridge`                                           | `call(name, argsJson, id)` runs `handle(name, args)` on a 3-thread pool, then calls `window.hubDone(id, ok, json)`. An exception becomes `ok = false` with `{ error }`. Unknown names throw `Not found`. |
-| `AGDanger`  | [Danger.java](../app/src/main/java/com/agolden/hub/Danger.java) | `info()` / `run(action)` answer synchronously in JSON. Only the app's own page may use it, and `run` asks again in Android's dialog. `uninstallAll` isn't offered.                                       |
+| `HUBA`      | `MainActivity.Bridge`                                           | `call(name, argsJson, id)` answers only the app's own page (`file:///android_asset/`, the address seen when it started loading; any other page's calls are dropped and logged). It runs `handle(name, args)` on a 3-thread pool, then calls `window.hubDone(id, ok, json)`. Any `Throwable` (an `Error` too) becomes `ok = false` with `{ error }`. Unknown names throw `Not found`. |
+| `AGDanger`  | [Danger.java](../app/src/main/java/com/agolden/hub/Danger.java) | `info()` / `run(action)` answer synchronously in JSON. Only the app's own page may use it (its address parsed and compared part by part, `Danger.isOwnUrl`), and `run` asks again in Android's dialog. `uninstallAll` isn't offered.                                       |
 | `agAndroid` | anonymous class in `MainActivity`                               | `theme("name\|colour")`: status and navigation bars take the page's background, with dark icons in Light                                                                                                 |
 
 The Activity calls the page's functions with `evaluateJavascript`: `hubRefresh()` on `onResume` (versions may have changed in another app), `hubProgress(...)` during installs, and `agBack()` on the Back key (when it answers `false`, the app goes to the background).

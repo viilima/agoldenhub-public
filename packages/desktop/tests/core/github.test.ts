@@ -209,4 +209,24 @@ describe('fetchLatest: asking', () => {
 		await fetchLatest();
 		expect(D.checkedAt).toBeGreaterThanOrEqual(before);
 	});
+	test('a 429 with a short Retry-After is asked again once; a long one is said as it is', async () => {
+		const busy = (after: string): Response =>
+			new Response('', { status: 429, headers: { 'retry-after': after } });
+		M.answers.set('timer-public', [busy('2'), release('1.4.0')]);
+		await fetchLatest();
+		expect(D.latest['timer']).toMatchObject({ version: '1.4.0' });
+		D.latest = {};
+		M.answers.set('timer-public', [busy('600'), release('1.5.0')]);
+		await fetchLatest();
+		expect(D.latest['timer']?.error).toBe('GitHub asked to wait a moment: try again in 10 min.');
+	});
+	test('the hourly limit used up is not asked again', async () => {
+		const used = new Response('', {
+			status: 429,
+			headers: { 'x-ratelimit-remaining': '0', 'retry-after': '1' }
+		});
+		M.answers.set('timer-public', [used, release('1.6.0')]);
+		await fetchLatest();
+		expect(D.latest['timer']?.error).toMatch(/hourly limit is used up/);
+	});
 });

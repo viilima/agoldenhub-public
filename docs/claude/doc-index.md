@@ -23,7 +23,7 @@ Each topic is documented in exactly one file, listed here; every other file link
 
 ## apps/app-store: aGoldenHub, its page and three platforms (a folder, not a workspace)
 
-- [apps/app-store/README.md](../../apps/app-store/README.md): the four workspaces side by side.
+- [apps/app-store/README.md](../../apps/app-store/README.md): the four workspaces side by side; the recorded feature tours of every app (`docs/tours/*.mp4`) and what they found.
 
 ## apps/app-store/windows (`@agoldenhub/app-store-windows`) and apps/app-store/linux-appimage (`@agoldenhub/app-store-linux-appimage`): the desktop apps
 

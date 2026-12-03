@@ -45,8 +45,8 @@ vi.mock('node:fs', async (load) => {
 	const names = new Map<number, string>();
 	const fake = {
 		...real,
-		openSync: (file: fs.PathLike, flags: fs.OpenMode) => {
-			const fd = real.openSync(file, flags);
+		openSync: (file: fs.PathLike, flags: fs.OpenMode, mode?: fs.Mode | null) => {
+			const fd = real.openSync(file, flags, mode);
 			names.set(fd, short(String(file)));
 			return fd;
 		},

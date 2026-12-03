@@ -1,44 +1,49 @@
-// The Claude key: kept by the host, encrypted (vaultGet / vaultSet, under the released app's name `agn.spkKey`). A key
-// an older version kept in plain text in `agn.s` (`spkKey`) is handed to the host once and taken out of `agn.s`. In a
-// plain browser there is no host: the key stays in `agn.s`, as the released app did without one.
-import { ClaudeKey, type ClaudeKeyStore } from '@agoldenhub/page';
+// The Claude key. With a host (desktop, Android) the host keeps it, encrypted, under the released app's name
+// `agn.spkKey`, and never hands it back: the page only learns whether there is one (the `claudeKey` call), and the
+// host sends the requests with it (the `claude` call, actions.ts). A key an older version kept in plain text in `agn.s`
+// (`spkKey`) is handed to the host once and taken out of `agn.s`. In a plain browser there is no host: the key stays
+// in `agn.s`, as the released app did without one.
+import { ClaudeKey, type ClaudeKeyStore, type HiddenKeyStore } from '@agoldenhub/page';
 import { asString, isRecord } from '@agoldenhub/types';
 import { call, hasHost } from '#lib/bridge.js';
 import { store, stored } from '#lib/state/index.js';
-import { KEY_NAME } from './presets.js';
 
 const PLAIN_FIELD = 'spkKey';
 
-async function vaultGet(): Promise<string> {
-	const answer = await call('vaultGet', { key: KEY_NAME });
-	return isRecord(answer) ? asString(answer.value) : '';
+/** asks the host to keep `key` ('' removes it), or (no key) only whether it has one */
+async function hostKey(key?: string): Promise<boolean> {
+	const answer = await call('claudeKey', key === undefined ? {} : { key });
+	if (!isRecord(answer) || 'error' in answer) throw new Error("The key couldn't be saved.");
+	return answer.has === true;
 }
 
-async function vaultSet(value: string): Promise<void> {
-	await call('vaultSet', { key: KEY_NAME, value });
-}
-
-export const keyStore: ClaudeKeyStore = {
-	async load() {
+export const hostStore: HiddenKeyStore = {
+	hidden: true,
+	async has() {
 		const plain = asString(stored()[PLAIN_FIELD]).trim();
-		if (!hasHost()) return plain;
-		const kept = await vaultGet().catch(() => '');
-		if (plain && !kept) {
-			// handed to the host once; if it can't take it now, it stays in agn.s and is tried again next time
-			try {
-				await vaultSet(plain);
-				store({ [PLAIN_FIELD]: undefined });
-			} catch {}
-		} else if (plain) store({ [PLAIN_FIELD]: undefined });
-		return kept || plain;
+		if (!plain) return hostKey();
+		// handed to the host once; if it can't take it now, it stays in agn.s and is tried again next time
+		const has = await hostKey(plain);
+		store({ [PLAIN_FIELD]: undefined });
+		return has;
 	},
-	async save(key) {
-		if (hasHost()) await vaultSet(key);
-		else store({ [PLAIN_FIELD]: key || undefined });
+	save: (key) => hostKey(key)
+};
+
+export const plainStore: ClaudeKeyStore = {
+	load: () => asString(stored()[PLAIN_FIELD]).trim(),
+	save(key) {
+		store({ [PLAIN_FIELD]: key || undefined });
 	}
 };
 
 let key: ClaudeKey | null = null;
 
-/** the one ClaudeKey, made the first time it is asked for (the root component asks; importing starts nothing) */
-export const claudeKey = (): ClaudeKey => (key ??= new ClaudeKey(keyStore));
+/** the one ClaudeKey, made the first time it is asked for (the root component asks; importing starts nothing). With a
+ * host, it asks the host once whether there is a key. */
+export function claudeKey(): ClaudeKey {
+	if (key) return key;
+	key = new ClaudeKey(hasHost() ? hostStore : plainStore);
+	void key.load();
+	return key;
+}

@@ -16,4 +16,5 @@ export {
 	type MoveOptions
 } from './home.js';
 export { claim } from './single.js';
+export { box, type BoxAnswer, type BoxFrom, type BoxOptions, type Theme } from './popup.js';
 export { HIDDEN_ARGS, startAtSignIn, startsAtSignIn } from './startup.js';

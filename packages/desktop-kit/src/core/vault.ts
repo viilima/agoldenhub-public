@@ -6,7 +6,7 @@
  * at all. */
 import path from 'node:path';
 import { app, safeStorage } from 'electron';
-import { isRecord, readJsonSync, writeFileAtomic } from '../base/index.js';
+import { isRecord, keepBackup, readJsonKeptSync, writeFileAtomic } from '../base/index.js';
 
 const file = (): string => path.join(app.getPath('userData'), 'vault.json');
 let vault: Record<string, unknown> | null = null;
@@ -25,14 +25,16 @@ export async function canEncrypt(): Promise<boolean> {
 		return false;
 	}
 }
+/**
+ * vault.json, read once. A vault.json that isn't JSON is set aside (vault.json.bad-<time>), never written over, and its
+ * last good copy (vault.json.bak) is read instead when there is one. One that can't be read at all (no permission)
+ * throws, so nothing writes over it either.
+ */
 function load(): Record<string, unknown> {
 	if (vault) return vault;
-	try {
-		const j = readJsonSync(file());
-		vault = isRecord(j) ? { ...j } : {};
-	} catch {
-		vault = {};
-	}
+	const kept = readJsonKeptSync(file());
+	vault = kept.ok && isRecord(kept.value) ? { ...kept.value } : {};
+	if (kept.ok && !kept.fromBackup) void keepBackup(file());
 	return vault;
 }
 
@@ -40,7 +42,12 @@ function load(): Record<string, unknown> {
 export async function vaultGet(key: string): Promise<string> {
 	const kept = memOnly.get(key);
 	if (kept !== undefined) return kept;
-	const v = load()[key];
+	let v: unknown;
+	try {
+		v = load()[key];
+	} catch {
+		return ''; // vault.json can't be read now (permissions): no secret, and nothing is written over it
+	}
 	if (typeof v !== 'string' || !(await canEncrypt())) return '';
 	try {
 		const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(
@@ -73,7 +80,7 @@ export async function vaultSet(key: string, value: string): Promise<boolean> {
 		memOnly.delete(key);
 	}
 	const text = JSON.stringify(v);
-	const job = writing.then(() => writeFileAtomic(file(), text));
+	const job = writing.then(() => writeFileAtomic(file(), text, { mode: 0o600 }));
 	writing = job.catch(() => {});
 	await job;
 	return safe;

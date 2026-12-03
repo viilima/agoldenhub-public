@@ -111,14 +111,20 @@ export async function end(): Promise<SaveAnswer> {
 	current = null;
 	// a flush on its way finishes first: closing under it would cut the file short
 	await s.busy;
+	// a file that didn't reach the disk isn't "saved": a USB key pulled out next would hold a cut-off file. Only a disk
+	// that can't sync at all (EINVAL, ENOTSUP: some network and virtual file systems) is taken at its word.
+	let synced: SaveAnswer = {};
 	try {
 		await s.fh.sync();
-	} catch {}
+	} catch (e) {
+		if (!['EINVAL', 'ENOTSUP'].includes(errorCode(e))) synced = { error: writeErrorCode(e) };
+	}
 	try {
 		await s.fh.close();
 	} catch {
 		return { error: 'write' };
 	}
+	if ('error' in synced) return synced;
 	last = s.file;
 	return { path: s.file };
 }
