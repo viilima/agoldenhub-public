@@ -1,7 +1,7 @@
 import {
+	confirmBox,
 	D,
 	defaultPath,
-	exeOf,
 	fileSig,
 	findApp,
 	findExe,
@@ -47,6 +47,8 @@ function quitSoon(): void {
 /** what the page shows after an install: a sentence */
 interface InstallResult {
 	note: string;
+	/** nothing was changed: you chose to leave the app open */
+	skipped?: boolean;
 }
 /** the downloaded, checked file and how to remove it again (tmpDir: the folder made for it, '' for a zip, which is
  * downloaded beside the install folder) */
@@ -238,6 +240,32 @@ function doneNote(
 	return `${a.name} is installed.${D.shortcut ? " It's in your Start menu." : ' Open it from here with Open.'}`;
 }
 
+/**
+ * Closes an open app before its file is replaced: asked to close the normal way first (aGoldenTimer saves its timers'
+ * end times, so they carry on), waited for up to 6 s, then force closed only if you say so in a box.
+ */
+async function closeForUpdate(
+	a: HereApp,
+	exe: string
+): Promise<'not-running' | 'closed' | 'declined'> {
+	if (!(await isRunning(exe))) return 'not-running';
+	await askClose(exe);
+	for (let i = 0; i < 12; i++) {
+		await sleep(500);
+		if (!(await isRunning(exe))) return 'closed';
+	}
+	const r = await confirmBox({
+		title: `Update ${a.name}`,
+		message: `${a.name} is still open. Close it to update?`,
+		detail:
+			"It didn't close by itself (it may have only gone to the tray, next to the clock). Anything not saved in it is lost. It opens again once it's updated.",
+		buttons: ['Close and update', 'Not now']
+	});
+	if (r.response !== 0) return 'declined';
+	await closeApp(exe);
+	return 'closed';
+}
+
 async function installCore(key: string): Promise<InstallResult> {
 	const a = findApp(key);
 	if (!isHere(a)) throw new Error(`There's no ${OSN} version of that app.`);
@@ -245,20 +273,19 @@ async function installCore(key: string): Promise<InstallResult> {
 	if (key === 'hub' && zipped) throw new Error("aGoldenHub's own update can't be a zip.");
 	// aGoldenTimer saves its timers with their end times, so it's closed and reopened like the others: they carry on.
 	// It's first asked to close the normal way, so it saves the very last change, then ended if it's still there.
-	let gentlyClosed = false;
-	if (key === 'flipfuse' && (await findExe(a)) && (await isRunning(await exeOf(a)))) {
-		gentlyClosed = true;
-		await askClose(await exeOf(a));
-		await sleep(1500);
-	}
 	const L = D.latest[key] || {};
 	if (!LNX) await installRoot(true); // C:\Users\<you>\aGolden made now, if it's the place and isn't there yet
 	const fetched = await fetchVerified(a, L, zipped);
 	if (key === 'hub') return updateSelf(fetched, L);
 
 	const { found, existing, target } = await targetFor(a, zipped);
-	// close the app if it's open (force, so it can't hold the file), and reopen it afterwards
-	const wasRunning = (found ? await closeApp(path.basename(found)) : false) || gentlyClosed;
+	// an open app is asked to close the normal way (so it saves its last change), and only force closed when you say so
+	const closed = found ? await closeForUpdate(a, path.basename(found)) : 'not-running';
+	if (closed === 'declined') {
+		await fetched.drop();
+		return { skipped: true, note: `${a.name} is still open, so it wasn't updated` };
+	}
+	const wasRunning = closed === 'closed';
 	if (wasRunning) progress(key, 100, `Closed ${a.name}, replacing it…`);
 	ulog(
 		`${key}: ${wasRunning ? 'was open (closed) · ' : ''}replacing ${target}${
