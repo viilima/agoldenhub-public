@@ -19,7 +19,7 @@ vi.mock('../../src/core/index.js', async (load) => ({
 }));
 vi.mock('../../src/actions/download.js', () => ({ download: M.download, progress: () => {} }));
 
-const { install } = await import('../../src/actions/install.js');
+const { busy, install, settled } = await import('../../src/actions/install.js');
 const { D } = await import('../../src/core/settings.js');
 
 const app = (key: string) => ({
@@ -54,11 +54,18 @@ describe('install', () => {
 		const a = install('timer', false);
 		const b = install('timer', true);
 		expect(b).toBe(a);
+		expect(busy('timer')).toBe(true); // uninstall refuses meanwhile
+		expect(busy('other')).toBe(false);
+		let done = false;
+		const waited = settled().then(() => (done = true));
 		await vi.waitFor(() => {
 			expect(M.download).toHaveBeenCalledTimes(1);
 		});
 		release();
 		await expect(a).rejects.toThrow(/SHA-256/); // the stub wrote nothing, so the check fails
+		await waited; // the quit waits for it, failed or not
+		expect(done).toBe(true);
+		expect(busy('timer')).toBe(false);
 		// once it has ended, the next ask starts a new one
 		M.download.mockRejectedValueOnce(new Error('again'));
 		await expect(install('timer', false)).rejects.toThrow('again');
@@ -68,6 +75,13 @@ describe('install', () => {
 		D.latest['hub'] = { url: 'https://x/hub', version: '2.0.0' };
 		await expect(install('hub', false)).rejects.toThrow(/SHA-256/);
 		expect(M.download).not.toHaveBeenCalled();
+	});
+	test('settled() gives up after its cap', async () => {
+		M.findApp.mockImplementation((k: string) => app(k));
+		D.latest['stuck'] = { url: 'https://x/stuck', version: '1.0.0', sha: 'f' };
+		M.download.mockImplementation(() => new Promise<void>(() => {}));
+		void install('stuck', false).catch(() => {});
+		await expect(settled(10)).resolves.toBeUndefined();
 	});
 	test('another app without a SHA-256 is still installed (logged as unchecked)', async () => {
 		M.findApp.mockImplementation((k: string) => app(k));

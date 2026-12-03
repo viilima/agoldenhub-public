@@ -41,3 +41,8 @@ describe('tidyVersion', () => {
 		expect(tidyVersion(version)).toBe(expected);
 	});
 });
+
+test('a capital V prefix is stripped too', () => {
+	expect(compareVersions('V1.2.0', '1.2')).toBe(0);
+	expect(tidyVersion('V1.2.0')).toBe('1.2');
+});

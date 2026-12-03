@@ -13,7 +13,7 @@ import {
 	state
 } from '../base/index.js';
 import { claim, stop as stopHelper } from '../platform/index.js';
-import { registerCalls, applyMenu, applyStartup } from '../actions/index.js';
+import { registerCalls, applyMenu, applyStartup, settled } from '../actions/index.js';
 import {
 	CHECK_EVERY,
 	D,
@@ -142,10 +142,13 @@ function quit(e: Electron.Event): void {
 		stopTracking();
 		stopHelper();
 	} catch {}
-	void Promise.all([saveUsage().then(saved), logged(), trayWritten()]).finally(() => {
-		flushed = true;
-		app.quit();
-	});
+	// an install still running finishes first (at most a minute), so it never leaves a half-replaced app
+	void settled()
+		.then(() => Promise.all([saveUsage().then(saved), logged(), trayWritten()]))
+		.finally(() => {
+			flushed = true;
+			app.quit();
+		});
 }
 
 /** The catalog couldn't be read: the app can't do anything, so it says why and ends. */

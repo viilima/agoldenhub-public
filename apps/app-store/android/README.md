@@ -6,7 +6,7 @@ The npm workspace exists so turbo builds `@agoldenhub/app-store-svelte-app` befo
 
 ## Build
 
-Needs JDK 17, Gradle 8.9 on `PATH` and an Android SDK (`ANDROID_HOME` or `local.properties`).
+Needs JDK 17, Gradle 8.9 on `PATH` and an Android SDK (`ANDROID_HOME` or `local.properties`). With Nix, [shell.nix](shell.nix) provides all three: `nix-shell apps/app-store/android/shell.nix`.
 
 ```sh
 npm run apk     # repo root: turbo builds types + ui, then `gradle :app:assembleRelease`

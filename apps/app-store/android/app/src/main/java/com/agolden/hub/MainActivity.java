@@ -23,8 +23,6 @@ import org.json.JSONObject;
 
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -128,7 +126,10 @@ public class MainActivity extends Activity {
                             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7));
                     }
                 }
-                if (a.has("auto")) Hub.prefs(this).edit().putBoolean("auto", a.optBoolean("auto")).apply();
+                if (a.has("auto")) {
+                    Hub.prefs(this).edit().putBoolean("auto", a.optBoolean("auto")).apply();
+                    if (a.optBoolean("auto")) CheckReceiver.arm(this);     // the wake-ups that run the auto-update
+                }
                 if (a.has("root")) {
                     boolean on = a.optBoolean("root");
                     if (on && !Hub.su("id").contains("uid=0")) throw new Exception("Root access was refused. Allow aGoldenHub in APatch, then turn this on again.");
@@ -238,17 +239,21 @@ public class MainActivity extends Activity {
         throw new Exception("Not found");
     }
 
-    /** Download the app's APK from its newest GitHub release and hand it to Android to install. */
     /** Install results by session, so "Update all" can wait for each app to really finish before starting the next. */
     private final java.util.Map<Integer, java.util.concurrent.ArrayBlockingQueue<String[]>> results = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Download the app's APK from its newest GitHub release and hand it to Android to install. */
     private JSONObject install(String key, boolean all) throws Exception {
         String[] app = Hub.find(this, key);
         if (app == null) throw new Exception("Unknown app.");
+        Hub.Progress progress = pct -> js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + "," + pct + ",\"Downloading… " + pct + "%\")");
         if (Hub.useRoot(this)) {                  // root: no Android prompt at all, also for a first install
-            java.io.File f = Hub.download(this, key, pct -> js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + "," + pct + ",\"Downloading… " + pct + "%\")"));
-            js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + ",100,\"Installing…\")");
-            String why = Hub.rootInstall(this, app[5], f);
+            String why;
+            synchronized (Hub.INSTALL_LOCK) {
+                java.io.File f = Hub.download(this, key, progress);
+                js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + ",100,\"Installing…\")");
+                why = Hub.rootInstall(this, app[5], f);
+            }
             if (why.isEmpty()) return new JSONObject().put("note", app[1] + " is " + (all ? "updated." : "installed."));
             return new JSONObject().put("ok", false).put("note", why);
         }
@@ -256,24 +261,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
             throw new Exception("Allow aGoldenHub to install apps, then tap the button again.");
         }
-        JSONObject l = Hub.latestCache(this).optJSONObject(key);
-        String url = l == null ? "" : l.optString("url");
-        if (url.isEmpty()) throw new Exception("Couldn't find the Android file in the newest release. Check for updates and try again.");
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(15000); c.setReadTimeout(30000);     // a stalled download fails instead of hanging forever
-        if (!BuildConfig.UPDATE_TOKEN.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + BuildConfig.UPDATE_TOKEN);
-        c.setRequestProperty("Accept", "application/octet-stream");
-        int code = c.getResponseCode();
-        if (code >= 300 && code < 400) {       // GitHub sends the file from another host, which must not get the token
-            String loc = c.getHeaderField("Location");
-            c.disconnect();
-            c = (HttpURLConnection) new URL(loc).openConnection();
-            c.setConnectTimeout(15000); c.setReadTimeout(30000);
-            code = c.getResponseCode();
-        }
-        if (code != 200) throw new Exception("The download failed (" + code + ").");
-        long total = c.getContentLengthLong();
+        java.io.File f = Hub.download(this, key, progress);
         PackageInstaller pi = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setAppPackageName(app[5]);
@@ -282,16 +270,10 @@ public class MainActivity extends Activity {
         int id = pi.createSession(params);
         PackageInstaller.Session session = pi.openSession(id);
         try {
-            try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("base.apk", 0, -1)) {
+            try (InputStream in = new java.io.FileInputStream(f); OutputStream out = session.openWrite("base.apk", 0, f.length())) {
                 byte[] buf = new byte[65536];
-                long done = 0;
-                int n, last = -1;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    done += n;
-                    int pct = total > 0 ? (int) (done * 100 / total) : 0;
-                    if (pct != last) { last = pct; js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + "," + pct + ",\"Downloading… " + pct + "%\")"); }
-                }
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 session.fsync(out);
             }
             // aGoldenHub itself restarts when it's replaced, so there's nothing to wait for
@@ -304,7 +286,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             try { session.abandon(); } catch (Exception ignored) { }
             throw e;
-        }
+        } finally { f.delete(); }
         java.util.concurrent.ArrayBlockingQueue<String[]> q = results.get(id);
         if (q == null) return new JSONObject().put("note", "Installing " + app[1] + "… Android may ask you to confirm.");
         js("window.hubProgress&&window.hubProgress(" + JSONObject.quote(key) + ",100,\"Installing…\")");
@@ -352,8 +334,10 @@ public class MainActivity extends Activity {
             }
         };
         IntentFilter f = new IntentFilter(installAction);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(installReceiver, f);
+        // only senders holding our signature permission get through; PackageInstaller fires our own PendingIntent, so it sends as our uid
+        String perm = getPackageName() + ".permission.INSTALL_RESULT";
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, f, perm, null, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installReceiver, f, perm, null);
     }
 
     @Override

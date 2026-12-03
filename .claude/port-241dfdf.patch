@@ -1,0 +1,1323 @@
+diff --git a/desktop/agdialog.js b/desktop/agdialog.js
+new file mode 100644
+index 0000000..f42fad1
+--- /dev/null
++++ b/desktop/agdialog.js
+@@ -0,0 +1,83 @@
++/* Shared file: kept the same in every app that uses it (one source, copied out to each). */
++/* The app's own pop-ups, drawn by the app in its own colours (never Windows' or Linux's grey message boxes).
++ *   const r = await require("./agdialog").box(win, { type, title, message, detail, buttons, defaultId, cancelId,
++ *                                                    checkboxLabel, checkboxChecked })
++ *   -> { response: <index of the button pressed>, checkboxChecked }      (the same answer as dialog.showMessageBox)
++ * A small window of the app's own, centred on the app's window (or on the screen when it has none yet), that stays on
++ * top of it until it's answered. Enter presses the default button, Esc the cancel one. Nothing in it can run code:
++ * every text is put in as plain text. */
++"use strict";
++const { BrowserWindow, screen } = require("electron");
++
++const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
++<style>
++:root{--bg:#14161a;--panel:#1c1f25;--line:#2c3038;--text:#e8e6df;--dim:#9a9aa0;--gold:#e3b341;--bad:#e5534b}
++html.light{--bg:#f3f4f6;--panel:#ffffff;--line:#d9dce1;--text:#1d2026;--dim:#5d636e;--gold:#b8860b}
++html.amoled{--bg:#000;--panel:#0b0b0d;--line:#24262b}
++html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
++.b{border:1px solid var(--gold);background:var(--panel);margin:0;padding:18px 18px 14px;box-sizing:border-box;min-height:100vh;display:flex;flex-direction:column}
++.h{display:flex;gap:8px;align-items:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px;-webkit-app-region:drag}
++h1{font-size:16px;margin:0 0 8px;font-weight:700}
++.d{white-space:pre-wrap;word-wrap:break-word;color:var(--dim);font-size:13px;margin:0 0 12px;user-select:text;max-height:52vh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gold) transparent}
++.d::-webkit-scrollbar{width:8px}.d::-webkit-scrollbar-thumb{background:var(--gold);border-radius:2px}
++label{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:0 0 12px;cursor:pointer}
++label input{accent-color:var(--gold);margin-top:3px}
++.r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:auto}
++button{font:inherit;font-weight:600;padding:7px 14px;border-radius:3px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
++button.def{background:var(--gold);border-color:var(--gold);color:#14161a}
++button.warn.def{background:var(--bad);border-color:var(--bad);color:#fff}
++button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
++</style></head><body><div class="b"><div class="h"><span id="t"></span></div><h1 id="m"></h1><div class="d" id="d"></div><label id="cl" hidden><input type="checkbox" id="c"><span id="ct"></span></label><div class="r" id="r"></div></div>
++<script>
++const O = JSON.parse(decodeURIComponent(location.hash.slice(1)));
++document.documentElement.className = O.theme || "";
++const $ = (i) => document.getElementById(i);
++$("t").textContent = O.title || ""; $("m").textContent = O.message || ""; $("d").textContent = O.detail || ""; if (!O.detail) $("d").hidden = true;
++if (O.checkboxLabel) { $("cl").hidden = false; $("ct").textContent = O.checkboxLabel; $("c").checked = !!O.checkboxChecked; }
++const done = (i) => { document.title = "res:" + JSON.stringify({ response: i, checkboxChecked: $("c").checked }); };
++(O.buttons || ["OK"]).forEach((t, i) => { const b = document.createElement("button"); b.textContent = t; if (i === O.defaultId) b.className = "def" + (O.type === "warning" ? " warn" : ""); b.onclick = () => done(i); $("r").appendChild(b); });
++document.addEventListener("keydown", (e) => { if (e.key === "Escape") done(O.cancelId); if (e.key === "Enter" && !(document.activeElement && document.activeElement.tagName === "BUTTON")) done(O.defaultId); });
++const def = $("r").children[O.defaultId]; if (def) def.focus();
++requestAnimationFrame(() => { document.title = "size:" + Math.ceil(document.querySelector(".b").scrollHeight); });
++</script></body></html>`;
++
++async function themeOf(win) {
++  try { if (win && !win.isDestroyed()) { const t = await win.webContents.executeJavaScript('(function(){try{return localStorage.getItem("agolden-theme")||""}catch(e){return ""}})()', true); if (t === "light" || t === "amoled") return t; } } catch {}
++  return "";
++}
++
++exports.box = async function (win, opts) {
++  if (win && !(win instanceof BrowserWindow) && typeof win === "object" && !opts) { opts = win; win = null; }
++  opts = Object.assign({ buttons: ["OK"], defaultId: 0 }, opts || {});
++  const buttons = opts.buttons && opts.buttons.length ? opts.buttons : ["OK"];
++  const cancelId = typeof opts.cancelId === "number" ? opts.cancelId : buttons.length - 1;
++  const parent = win && !win.isDestroyed() ? win : null;
++  const o = { type: opts.type || "info", title: opts.title || "", message: opts.message || "", detail: opts.detail || "", buttons, defaultId: opts.defaultId || 0, cancelId,
++    checkboxLabel: opts.checkboxLabel || "", checkboxChecked: !!opts.checkboxChecked, theme: await themeOf(parent) };
++  const W = 520;
++  const d = new BrowserWindow({ width: W, height: 220, useContentSize: true, parent: parent || undefined, modal: !!parent, show: false, frame: false, resizable: false,
++    minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: !!parent, alwaysOnTop: !parent, title: o.title || o.message, backgroundColor: o.theme === "light" ? "#f3f4f6" : o.theme === "amoled" ? "#000000" : "#14161a",
++    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: true } });
++  d.setMenu(null);
++  return await new Promise((resolve) => {
++    let answered = false;
++    const finish = (r) => { if (answered) return; answered = true; resolve(r); try { if (!d.isDestroyed()) d.destroy(); } catch {} };
++    d.webContents.on("will-navigate", (e) => e.preventDefault());
++    d.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
++    d.on("page-title-updated", (e, title) => {
++      e.preventDefault();
++      if (title.startsWith("size:")) {
++        const h = Math.min(Math.max(140, Number(title.slice(5)) || 220), 640);
++        d.setContentSize(W, h);
++        const area = parent ? parent.getBounds() : screen.getPrimaryDisplay().workArea;
++        d.setPosition(Math.round(area.x + (area.width - W) / 2), Math.round(area.y + (area.height - h) / 2));
++        if (!d.isVisible()) { d.show(); d.focus(); }
++      } else if (title.startsWith("res:")) {
++        let r = { response: cancelId, checkboxChecked: false }; try { r = JSON.parse(title.slice(4)); } catch {}
++        finish(r);
++      }
++    });
++    d.on("closed", () => finish({ response: cancelId, checkboxChecked: false }));
++    d.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(PAGE) + "#" + encodeURIComponent(JSON.stringify(o)));
++  });
++};
+diff --git a/desktop/aghelper.js b/desktop/aghelper.js
+index 857f6ac..341929f 100644
+--- a/desktop/aghelper.js
++++ b/desktop/aghelper.js
+@@ -6,10 +6,12 @@
+ const path = require("path"), fs = require("fs"), { spawn } = require("child_process");
+ const S = { proc: null, ready: false, queue: [], buf: "", fails: 0, quitting: false, waiters: [] };
+ 
++// run from C:\Users\<you>\aGolden\<app>\bin, never from Temp: copied there and checked (SHA-256) by home.js
+ function exePath() {
+   const { app } = require("electron");
+-  const packed = path.join(process.resourcesPath || "", "native", "aghelper.exe"), dev = path.join(__dirname, "native", "aghelper.exe");
+-  return app.isPackaged && fs.existsSync(packed) ? packed : fs.existsSync(dev) ? dev : "";
++  try { const p = require("./home").helper(path.join("native", "aghelper.exe")); if (p) return p; } catch {}
++  const dev = path.join(__dirname, "native", "aghelper.exe");
++  return !app.isPackaged && fs.existsSync(dev) ? dev : "";
+ }
+ function start() {
+   if (process.platform !== "win32" || S.proc || S.quitting || S.fails > 5) return;
+diff --git a/desktop/catalog.js b/desktop/catalog.js
+index 044ddaa..48a342a 100644
+--- a/desktop/catalog.js
++++ b/desktop/catalog.js
+@@ -15,6 +15,6 @@ exports.APPS = [
+   { key: "agoldengif", name: "aGoldenGIF", icon: "🎞️", desc: "Smooth, small GIFs from videos and animations, with trim and crop, made on your computer (Windows and Linux)", repo: "agoldengif-public", win: { exe: "aGoldenGIF.exe", folder: "aGoldenGIF", data: "aGoldenGIF" }, linux: { file: "aGoldenGIF.AppImage", data: "aGoldenGIF" }, android: false },
+   { key: "agoldencapture", name: "aGoldenCapture", icon: "📸", desc: "Screenshots, screen recordings, GIFs and an editor, all on your computer: nothing is uploaded (Windows and Linux)", repo: "agoldencapture-public", win: { exe: "aGoldenCapture.exe", folder: "aGoldenCapture", data: "aGoldenCapture" }, linux: { file: "aGoldenCapture.AppImage", data: "aGoldenCapture" }, android: false },
+   { key: "agoldenstorage", name: "aGoldenStorage", icon: "💾", desc: "What takes room on your drives (a map like WizTree) and cleaning it up, file by file, to the Recycle Bin (Windows and Linux)", repo: "agoldenstorage-public", win: { exe: "aGoldenStorage.exe", folder: "aGoldenStorage", data: "aGoldenStorage" }, linux: { file: "aGoldenStorage.AppImage", data: "aGoldenStorage" }, android: false },
+-  { key: "agoldendiagnose", name: "aGoldenDiagnose", icon: "🩺", desc: "Watches your games and gathers everything about a crash into one report: Windows events, logs, dumps, and what to try (Windows and Linux)", repo: "agoldendiagnose-app", win: { exe: "aGoldenDiagnose.exe", folder: "aGoldenDiagnose", zip: "aGoldenDiagnose-windows.zip", data: "aGoldenDiagnose" }, linux: { file: "aGoldenDiagnose.AppImage", data: "aGoldenDiagnose" }, android: false },
++  { key: "agoldendiagnose", name: "aGoldenDiagnose", icon: "🩺", desc: "Watches your games and gathers everything about a crash into one report: Windows events, logs, dumps, and what to try (Windows and Linux)", repo: "agoldendiagnose-app", win: { exe: "aGoldenDiagnose.exe", folder: "aGoldenDiagnose", data: "aGoldenDiagnose" }, linux: { file: "aGoldenDiagnose.AppImage", data: "aGoldenDiagnose" }, android: false },
+ ];
+ exports.EXTRAS = [];
+diff --git a/desktop/danger.js b/desktop/danger.js
+index 8666b8b..8cd9a4f 100644
+--- a/desktop/danger.js
++++ b/desktop/danger.js
+@@ -1,5 +1,10 @@
+-/* aGolden kit: the Danger zone at the bottom of Settings (above Updates): "Reset the app", "Uninstall" and "Uninstall
+- * and delete its settings", so an app can be removed without anything else installed.
++/* aGolden kit: the Danger zone at the bottom of Settings (above Updates): "Reset the app" and "Uninstall", so an app can
++ * be removed without anything else installed.
++ * Uninstall deletes what the app keeps in its own folder, C:\Users\<you>\aGolden\<app> (~/aGolden/<app> on Linux): its
++ * Settings, its helpers (bin) and anything else it put there, plus its shortcuts and its start-at-sign-in entry, then
++ * says where its .exe (or .AppImage) is so you can delete it yourself; when the .exe sits inside that folder it goes
++ * too. The files you saved (its Files folder) stay, unless you tick "Also delete my saved files" in the pop-up (unticked
++ * at first). A folder you picked yourself for its files always stays. Reset empties only its Settings folder.
+  * Wired by tray.js on its own (the same window.trayOpt channel, no preload change): copy this file next to tray.js.
+  * Each one is pressed 3 times on the page, then THIS file asks once more in a Windows/Linux pop-up, so nothing on the page
+  * can do it by itself. What it can, the app removes itself; what only works once it has closed (its own .exe, its
+@@ -22,20 +27,41 @@ const gone = []; exports.onGone = (fn) => { if (typeof fn === "function") gone.p
+ 
+ const self = require("./self");          // this app's own file, checked (never one inherited from the app that opened it)
+ const exe = () => (LNX ? self.appimage() : self.portable() || (app.isPackaged ? process.execPath : ""));
+-const dataDirs = () => [app.getPath("userData")].concat(extra).filter((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
++const isDir = (d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } };
++const dataDirs = () => [app.getPath("userData")].concat(extra).filter(isDir);
++// the app's own folder, C:\Users\<you>\aGolden\<app>: only when it really is one (inside the aGolden folder, with the app's name)
++const homeDir = () => { try { const h = require("./home"), d = h.dir(); return path.dirname(d).toLowerCase() === h.base().toLowerCase() && /^agolden/i.test(path.basename(d)) && isDir(d) ? d : ""; } catch { return ""; } };
++const inside = (f, d) => !!f && !!d && path.resolve(f).toLowerCase().startsWith(path.resolve(d).toLowerCase() + path.sep);
+ const sh = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";      // a shell string
+ 
+ const t = (s, ...v) => { try { return require("./i18n-main").t(s, ...v); } catch { return s.replace(/\{(\d)\}/g, (m, n) => v[n - 1]); } };
+ function texts(name) {
+   const W = !LNX, data = dataDirs().join("\n"), z = unzipped(exe()), file = exe() + zText(z);
++  // Windows: the command window that opens after the app closes, said before anything happens, with what it does
++  const cmdR = W ? "\n\n" + t("A small black command window titled \"Resetting {1}…\" will open for a few seconds after the app closes. It's Windows' own command prompt, started by the app: it waits for the app to close, deletes the Settings folder (the app can't delete it while it's using it), opens the app again, and closes by itself.", name) : "";
++  const cmdU = W ? "\n\n" + t("A small black command window titled \"Removing {1}…\" will open for a few seconds after the app closes. It's Windows' own command prompt, started by the app: it waits for the app to close, deletes the folders listed above (the app can't delete them while it's running), says it's done, and closes by itself.", name) : "";
+   const gone = W ? t("It's also taken out of the Start menu and out of starting with Windows.") : t("It's also taken out of the app menu and out of starting when you sign in.");
+   return {
+-    reset: { q: t("Reset {1}?", name), d: t("Every setting goes back to how it was on the first start, and what it keeps in its settings folder (sign-ins, lists, history) is deleted:") + "\n" + data + "\n\n" + t("Files you saved with it (in its Files folder, or the folder you picked) stay.") + " " + t("{1} closes and opens again.", name), y: t("Yes, reset it") },
+-    uninstall: { q: t("Uninstall {1}?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + gone + " " + t("Its settings stay in case you install it again.") + (notes.length ? " " + notes.join(" ") : "") + " " + t("Files you saved with it (in its Files folder, or the folder you picked) stay."), y: t("Yes, uninstall it") },
++    reset: { q: t("Reset {1}?", name), d: t("Every setting goes back to how it was on the first start, and what it keeps in its settings folder (sign-ins, lists, history) is deleted:") + "\n" + data + "\n\n" + t("Files you saved with it (in its Files folder, or the folder you picked) stay.") + " " + t("{1} closes and opens again.", name) + cmdR, y: t("Yes, reset it") },
++    uninstall: { q: t("Uninstall {1}?", name), d: uninstallText(name, gone) + cmdU, y: t("Yes, uninstall it") },
+     uninstallAll: { q: t("Uninstall {1} and delete its settings?", name), d: (W ? t("{1} closes and is deleted from this PC:", name) : t("{1} closes and is deleted from this computer:", name)) + "\n" + file + "\n\n" + t("Its settings folder is deleted too:") + "\n" + data + "\n\n" + gone + " " + t("Files you saved with it (in its Files folder, or the folder you picked) stay."), y: t("Yes, uninstall and delete") },
+   };
+ }
+ 
++// the files you saved in the app's own Files folder: how many, and how big (shown in the Uninstall pop-up)
++function saved() {
++  const d = homeDir() ? path.join(homeDir(), "Files") : ""; let n = 0, bytes = 0;
++  (function walk(p) { let es = []; try { es = fs.readdirSync(p, { withFileTypes: true }); } catch { return; }
++    for (const e of es) { const q = path.join(p, e.name); if (e.isDirectory()) walk(q); else if (e.isFile()) { n++; try { bytes += fs.statSync(q).size; } catch {} } } })(d);
++  return { dir: d, n, size: bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + " GB" : bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB" };
++}
++function uninstallText(name, gone) {
++  const h = homeDir(), f = saved(), file = exe();
++  const goes = (h ? [path.join(h, "Settings") + "  (" + t("its settings") + ")", path.join(h, "bin") + "  (" + t("its helpers") + ")"] : dataDirs()).join("\n");
++  return t("{1} closes, and these are deleted:", name) + "\n" + goes + "\n" + gone + (notes.length ? " " + notes.join(" ") : "") +
++    "\n\n" + t("These stay:") + "\n" + (f.n ? f.dir + "  (" + t("{1} saved files, {2}; tick the box below to delete them too", f.n, f.size) + ")\n" : "") + t("A folder you picked yourself for its files.") +
++    "\n\n" + (inside(file, h) ? t("Its .exe is in the app's folder, so it goes too.") : t("The app itself stays where you put it; you can delete it yourself afterwards:") + "\n" + file);
++}
+ const ownFolder = (file) => {          // its own install folder (%LOCALAPPDATA%\Programs\aGolden…) — never Downloads, Desktop or any other folder
+   if (LNX || !file) return "";
+   const dir = path.dirname(file), progs = path.join(process.env.LOCALAPPDATA || "", "Programs");
+@@ -87,7 +113,7 @@ function zText(z) {
+ 
+ // What the app can do itself while it still runs: its Start menu / desktop shortcuts and its "start with Windows" entry
+ // (Windows), or its app menu / autostart entries and the AppImage itself (Linux: a running file can be deleted).
+-function cleanupNow(file) {
++function cleanupNow(file, keepFile) {
+   try { require("./tray").unstart(); } catch {}
+   if (LNX) {
+     const home = require("os").homedir();
+@@ -95,7 +121,7 @@ function cleanupNow(file) {
+       let list = []; try { list = fs.readdirSync(d).filter((n) => n.endsWith(".desktop")); } catch {}
+       for (const n of list) { try { const f = path.join(d, n); if (fs.readFileSync(f, "utf8").includes(file)) fs.unlinkSync(f); } catch {} }
+     }
+-    try { fs.unlinkSync(file); } catch {}
++    if (!keepFile) { try { fs.unlinkSync(file); } catch {} }
+     return;
+   }
+   const { shell } = require("electron");
+@@ -107,18 +133,19 @@ function cleanupNow(file) {
+ // What only works once it has closed (its own .exe, its settings folder while in use): ONE plain, visible command
+ // window ("Removing aGoldenX…") that waits a moment, deletes those, and closes. No script file, nothing hidden.
+ function afterQuit(title, delFile, dirs, restart, done, z, soft) {
++  const delFiles = (Array.isArray(delFile) ? delFile : [delFile]).filter(Boolean);
+   if (LNX) {
+-    const s = "while kill -0 " + process.pid + " 2>/dev/null; do sleep 0.4; done; sleep 0.5; " + dirs.map((d) => "rm -rf " + sh(d)).join("; ") + (restart ? "; nohup " + sh(restart) + " >/dev/null 2>&1 &" : "");
+-    if (dirs.length || restart) cp.spawn("/bin/sh", ["-c", s], { detached: true, stdio: "ignore" }).unref();
++    const s = "while kill -0 " + process.pid + " 2>/dev/null; do sleep 0.4; done; sleep 0.5; " + delFiles.map((f) => "rm -f " + sh(f)).concat(dirs.map((d) => "rm -rf " + sh(d))).concat(soft ? ["rmdir " + sh(soft) + " 2>/dev/null"] : []).join("; ") + (restart ? "; nohup " + sh(restart) + " >/dev/null 2>&1 &" : "");
++    if (dirs.length || delFiles.length || soft || restart) cp.spawn("/bin/sh", ["-c", s], { detached: true, stdio: "ignore" }).unref();
+     if (done) { try { cp.spawn("notify-send", [done], { detached: true, stdio: "ignore" }).unref(); } catch {} }
+     return;
+   }
+   const q = (x) => '"' + x + '"', wait = "timeout /t 3 /nobreak >nul";
+   const twice = (cmd, x) => cmd + " & if exist " + q(x) + " (" + wait + " & " + cmd + ")";
+   const parts = ["chcp 65001 >nul", "title " + title, "echo " + title, wait];      // 65001: accents show right in any language
+-  if (delFile) parts.push(twice("del /f /q " + q(delFile), delFile));
+-  if (soft && !(z && !z.noList)) parts.push("rmdir " + q(soft) + " 2>nul");      // only if empty (its Files folder stays)
++  for (const f of delFiles) parts.push(twice("del /f /q " + q(f), f));
+   for (const d of dirs) parts.push(twice("rmdir /s /q " + q(d), d));
++  if (soft && !(z && !z.noList)) parts.push("rmdir " + q(soft) + " 2>nul");      // only if empty (its Files folder stays)
+   if (z && !z.noList) {                     // an unzipped copy: what's left of its listed files (exact paths), its list,
+     const one = (f) => "del /f /q " + q(f);                    // then its folders and the folder itself, each only if empty
+     for (const f of z.files) parts.push(z.files.length > 25 ? one(f) : twice(one(f), f));
+@@ -133,11 +160,14 @@ function afterQuit(title, delFile, dirs, restart, done, z, soft) {
+ 
+ async function handle(v) {
+   let name = app.getName(); try { name = require("./tray").appName() || name; } catch {}
+-  if (v === "info") return { ok: true, can: { reset: true, uninstall: !!exe(), uninstallAll: !!exe() }, exe: exe(), data: dataDirs() };
++  if (v === "info") return { ok: true, can: { reset: true, uninstall: !!exe(), uninstallAll: false }, exe: exe(), data: dataDirs(), home: homeDir() };
++  if (v === "uninstallAll") v = "uninstall";          // one Uninstall now: it always takes the app's folder
+   const T = texts(name)[v]; if (!T) return { ok: false };
+   if ((v === "uninstall" || v === "uninstallAll") && !exe()) return { ok: false, note: t("This copy wasn't started from an installed file, so there's nothing to uninstall.") };
+   const w = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+-  const r = await dialog.showMessageBox(w, { type: "warning", title: T.q, message: T.q, detail: T.d, buttons: [T.y, t("No")], defaultId: 1, cancelId: 1, noLink: true });
++  const f = v === "uninstall" ? saved() : { n: 0 };
++  const r = await require("./agdialog").box(w, { type: "warning", title: T.q, message: T.q, detail: T.d, buttons: [T.y, t("No")], defaultId: 1, cancelId: 1, noLink: true,
++    checkboxLabel: f.n ? t("Also delete my saved files ({1} files, {2})", f.n, f.size) : undefined, checkboxChecked: false });
+   if (r.response !== 0) return { ok: false, cancelled: true };
+   for (const f of gone) { try { await f(v); } catch {} }
+   const file = exe();
+@@ -145,11 +175,16 @@ async function handle(v) {
+     try { require("./tray").unstart(); } catch {}
+     afterQuit(t("Resetting {1}...", name), "", dataDirs(), file || process.execPath, "");
+   } else {
+-    const own = ownFolder(file), z = unzipped(file);
+-    if (z && !z.noList) z.files = z.files.filter((f) => { try { fs.unlinkSync(f); return false; } catch { return true; } });   // what isn't in use goes now; the rest after it closes
+-    cleanupNow(file);
+-    afterQuit(t("Removing {1}...", name), LNX ? "" : file, (own ? [own] : []).concat(v === "uninstallAll" ? dataDirs() : []),
+-      "", v === "uninstallAll" ? t("{1} is uninstalled, with its settings.", name) : t("{1} is uninstalled. Its settings are kept in case you install it again.", name), z, own ? "" : softFolder(file));
++    // everything in the app's folder except its Files (unless the box was ticked); the folder itself only if it ends up empty
++    const home = homeDir(), inHome = inside(file, home), alsoFiles = !!r.checkboxChecked;
++    const dirs = [], files = [];
++    if (home) { let es = []; try { es = fs.readdirSync(home, { withFileTypes: true }); } catch {}
++      for (const e of es) { if (e.name.toLowerCase() === "files" && !alsoFiles) continue; (e.isDirectory() ? dirs : files).push(path.join(home, e.name)); } }
++    for (const d of dataDirs()) if (!inside(d, home) && d !== home && !dirs.includes(d)) dirs.push(d);
++    cleanupNow(file, !inHome);
++    const kept = !alsoFiles && saved().n;
++    afterQuit(t("Removing {1}...", name), files, dirs, "",
++      t("{1} is uninstalled.", name) + (kept ? " " + t("Your saved files stay in {1}", path.join(home, "Files")) : "") + (inHome || !file ? "" : " " + t("Its .exe is still here, delete it when you like: {1}", file)), null, home);
+   }
+   setTimeout(() => app.exit(0), 150);      // straight out: no "close to the tray", no "ask before quitting"
+   return { ok: true };
+diff --git a/desktop/home.js b/desktop/home.js
+new file mode 100644
+index 0000000..740689f
+--- /dev/null
++++ b/desktop/home.js
+@@ -0,0 +1,131 @@
++/* Shared file: kept the same in every app that uses it (one source, copied out to each). */
++/* Where an aGolden app keeps everything: C:\Users\<you>\aGolden\<app> on Windows, ~/aGolden/<app> on Linux.
++ *   <app>\Settings   the app's settings, and the caches and logs Windows/Linux apps keep beside them
++ *   <app>\Files      what the app saves for you (unless you picked another folder in Settings)
++ *   <app>\bin        helper programs it needs (copied there from the app and checked before each start)
++ * Nothing depends on where the .exe / .AppImage itself sits: it runs from any folder and can be moved any time.
++ * <app> is the app's plain name (aGoldenNoise), the same for every copy; a test copy keeps "… Test".
++ * The first time, the settings folder the app used before (%APPDATA%\<name> on Windows, ~/.config/<name> on Linux) is
++ * copied here, the copy is checked file by file, and only then is the old folder removed. If anything goes wrong the
++ * old folder stays and is used for this run, and the move is tried again next time.
++ *   require("./home").setup();      at the very top of main.js, right after require("electron"), before single.js */
++"use strict";
++const { app } = require("electron");
++const fs = require("fs"), path = require("path"), os = require("os");
++
++// rebuilt by Chromium by itself, and the lock files of the copy that was running: not copied
++const SKIP = new Set(["Cache", "Code Cache", "GPUCache", "DawnCache", "DawnGraphiteCache", "DawnWebGPUCache", "GrShaderCache", "ShaderCache", "Crashpad",
++  "SingletonLock", "SingletonCookie", "SingletonSocket", "lockfile", "LOCK", "running.json"]);
++const NOTE = "moved-from.txt";
++
++let root = "";
++/** The app's own name for its folder: the plain name, the same for your own copy and any other copy (a test copy keeps "Test") */
++function appName() { return app.getName().replace(/ Private$/, ""); }
++/** C:\Users\<you>\aGolden (or Documents\aGolden when that can't be made), ~/aGolden on Linux */
++function base() {
++  const c = path.join(os.homedir(), "aGolden");
++  if (process.platform !== "win32") return c;
++  try { fs.mkdirSync(c, { recursive: true }); fs.accessSync(c, fs.constants.W_OK); return c; } catch {}
++  try { return path.join(app.getPath("documents"), "aGolden"); } catch { return c; }
++}
++/** C:\Users\<you>\aGolden\<app> */
++function dir() { return root || (root = path.join(base(), appName())); }
++const sub = (n) => path.join(dir(), n);
++
++// every file under a folder (relative path → size), the skipped ones left out
++function list(d) {
++  const out = new Map();
++  (function walk(p, rel) {
++    let es = []; try { es = fs.readdirSync(p, { withFileTypes: true }); } catch { return; }
++    for (const e of es) {
++      if (SKIP.has(e.name)) continue;
++      const q = path.join(p, e.name), r = rel ? rel + "/" + e.name : e.name;
++      if (e.isDirectory()) walk(q, r); else if (e.isFile()) { try { out.set(r, fs.statSync(q).size); } catch {} }
++    }
++  })(d, "");
++  return out;
++}
++function oldPlaces() {
++  const names = [app.getName()];                     // "aGoldenX Private" / "aGoldenX" / "aGoldenX Test"
++  try { return names.map((n) => path.join(app.getPath("appData"), n)); } catch { return []; }   // %APPDATA% on Windows, ~/.config on Linux
++}
++const empty = (d) => { try { return !fs.readdirSync(d).some((n) => n !== NOTE && !SKIP.has(n)); } catch { return true; } };
++
++exports.setup = function () {
++  if (!["win32", "linux"].includes(process.platform)) return "";
++  const now = sub("Settings");
++  let use = now;
++  try {
++    fs.mkdirSync(now, { recursive: true });
++    for (const old of oldPlaces()) {
++      if (path.resolve(old).toLowerCase() === path.resolve(now).toLowerCase() || !fs.existsSync(old) || empty(old)) continue;
++      if (!empty(now) || fs.existsSync(path.join(now, NOTE))) continue;          // already moved once (the old folder is left as it is)
++      try {
++        fs.cpSync(old, now, { recursive: true, force: true, preserveTimestamps: true, filter: (src) => !SKIP.has(path.basename(src)) });
++        const a = list(old), b = list(now);
++        const good = [...a].every(([f, size]) => b.get(f) === size);
++        if (!good) throw new Error("the copy didn't match");
++        fs.writeFileSync(path.join(now, NOTE), "Moved here from " + old + " on " + new Date().toISOString() + "\r\n");
++        try { fs.rmSync(old, { recursive: true, force: true, maxRetries: 3 }); } catch {}     // only after a good copy
++      } catch (e) {
++        use = old;                                    // the old folder keeps working for this run; tried again next start
++      }
++    }
++  } catch { use = ""; }
++  if (use) { try { app.setPath("userData", use); } catch {} }
++  return use;
++};
++exports.dir = dir;                // C:\Users\<you>\aGolden\<app>
++exports.base = base;              // C:\Users\<you>\aGolden
++exports.name = appName;
++exports.files = () => sub("Files");
++exports.bin = () => sub("bin");
++
++/* A helper program the app carries (inside its own files) is run from <app>\bin, never from Temp: copied there when
++ * missing or different, and checked against the SHA-256 the build wrote next to it (<name>.sha256) before every start.
++ * Gives the path to run, or "" (missing, or the check failed: nothing is run).
++ *   const exe = require("./home").helper("native/aghelper.exe") */
++exports.helper = function (rel) {
++  try {
++    const crypto = require("crypto"), hash = (f) => crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
++    const packed = app.isPackaged ? path.join(process.resourcesPath, rel) : path.join(__dirname, rel);
++    if (!fs.existsSync(packed)) return "";
++    let want = ""; try { want = fs.readFileSync(packed + ".sha256", "utf8").trim().toLowerCase().slice(0, 64); } catch {}
++    if (!want) want = hash(packed);                    // no hash written by the build: the one inside the app itself
++    if (!app.isPackaged) return hash(packed) === want ? packed : "";
++    const dest = path.join(sub("bin"), path.basename(rel));
++    let ok = false; try { ok = hash(dest) === want; } catch {}
++    if (!ok) { fs.mkdirSync(path.dirname(dest), { recursive: true }); fs.copyFileSync(packed, dest); ok = hash(dest) === want; }
++    return ok ? dest : "";
++  } catch { return ""; }
++};
++
++/* Secrets (API keys, sign-in tokens, passwords): never written in plain text. Kept in <app>\Settings\vault.json, each one
++ * encrypted by the system for this user (Windows: DPAPI, through Electron's safeStorage; Linux: the system keyring).
++ * When the system can't encrypt (a Linux without a keyring), a secret is kept for this run only and not written at all.
++ * The page reads and writes them through window.agVault (preload: ipcRenderer.sendSync("ag-vault", ...)). */
++let vault = null, memOnly = {};
++const vaultFile = () => path.join(app.getPath("userData"), "vault.json");
++function canEncrypt() { try { return require("electron").safeStorage.isEncryptionAvailable(); } catch { return false; } }
++function vaultLoad() { if (vault) return vault; try { vault = JSON.parse(fs.readFileSync(vaultFile(), "utf8")) || {}; } catch { vault = {}; } return vault; }
++function vaultGet(k) {
++  k = String(k); if (k in memOnly) return memOnly[k];
++  const v = vaultLoad()[k]; if (typeof v !== "string" || !canEncrypt()) return null;
++  try { return require("electron").safeStorage.decryptString(Buffer.from(v, "base64")); } catch { return null; }
++}
++function vaultSet(k, v) {
++  k = String(k); vaultLoad();
++  if (v == null || v === "") { delete vault[k]; delete memOnly[k]; }
++  else if (!canEncrypt()) { memOnly[k] = String(v); delete vault[k]; }
++  else { vault[k] = require("electron").safeStorage.encryptString(String(v)).toString("base64"); delete memOnly[k]; }
++  try { fs.mkdirSync(path.dirname(vaultFile()), { recursive: true }); fs.writeFileSync(vaultFile(), JSON.stringify(vault)); } catch { return false; }
++  return true;
++}
++try {
++  require("electron").ipcMain.on("ag-vault", (e, op, k, v) => {
++    try { e.returnValue = op === "get" ? vaultGet(k) : op === "set" ? vaultSet(k, v) : op === "safe" ? canEncrypt() : null; } catch { e.returnValue = null; }
++  });
++} catch {}
++exports.vaultGet = vaultGet;
++exports.vaultSet = vaultSet;
++
+diff --git a/desktop/main.js b/desktop/main.js
+index 9d0620c..30dc688 100644
+--- a/desktop/main.js
++++ b/desktop/main.js
+@@ -6,6 +6,7 @@
+ require("./self").clean();
+ const { app, BrowserWindow, WebContentsView, session, ipcMain, shell, Notification, Tray, Menu, dialog, nativeImage, safeStorage } = require("electron");
+ require("electron").app.on("session-created", (s) => { try { s.setSpellCheckerEnabled(false); s.setSpellCheckerLanguages([]); } catch (e) {} });   // no spelling dictionary downloaded from Google when the app opens
++require("./home").setup();      // everything in C:\Users\<you>\aGolden\<app> (Settings, Files, bin), wherever the .exe is; the old settings folder is moved there once
+ 
+ // Ctrl + / Ctrl - / Ctrl 0 change the text size (each aGolden page handles it), instead of Electron's own zoom
+ app.on("web-contents-created", (_e, wc) => {
+@@ -39,6 +40,13 @@ const CHECK_EVERY = 3 * 3600 * 1000;
+ let token = "";
+ try { token = JSON.parse(fs.readFileSync(path.join(__dirname, "update-config.json"), "utf8")).token || ""; } catch {}
+ 
++// started by "Move to its own folder" from the copy it replaces: wait (20 s at most) until that copy has closed, so it
++// isn't found "already open"; that copy's .exe is deleted once this one runs (cleanAfterMove)
++{
++  const i = process.argv.findIndex((x) => /^--wait-pid=\d+$/.test(x)), pid = i >= 0 ? Number(process.argv[i].slice(11)) : 0;
++  const nap = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (e) { } };
++  for (let t = 0; pid && pid !== process.pid && t < 80; t++) { try { process.kill(pid, 0); } catch (e) { if (e.code !== "EPERM") break; } nap(250); }
++}
+ if (!require("./single").claim(app, "aGoldenHub")) return;      // one copy at a time: a second one offers to show or force-close the open one
+ app.setAppUserModelId("ca.sirgoldentaco.agoldenhub.public");
+ 
+@@ -88,12 +96,15 @@ function installRoot(make) {
+     try { if (fs.statSync(c).isDirectory()) { fs.accessSync(c, fs.constants.W_OK); rootOk = true; } } catch (e) { rootOk = e.code === "ENOENT" ? null : false; }
+     if (rootOk === null && make) { try { fs.mkdirSync(c); fs.accessSync(c, fs.constants.W_OK); rootOk = true; } catch { rootOk = false; } }
+   }
+-  return rootOk === false ? LEGACY() : c;
++  return rootOk === false ? path.join(app.getPath("documents"), "aGolden") : c;      // never the hidden Programs folder
+ }
+ const legacyPath = (a) => LNX || a.win.service ? "" : path.join(LEGACY(), a.win.folder, a.win.exe);
+ const cRootPath = (a) => LNX || a.win.service ? "" : path.join(C_ROOT(), a.win.folder, a.win.exe);      // installed in C:\aGolden before
++// a new install goes in the app's own folder, C:\Users\<you>\aGolden\<app> (the same folder where the app keeps its
++// Settings, Files and bin); one already installed is updated where it is
+ const defaultPath = (a) => LNX ? path.join(lnx.APPS_DIR, a.win.exe) : a.win.service ? path.join(process.env.ProgramFiles || "C:\\Program Files", a.win.folder, a.win.exe)
+-  : path.join(installRoot(), a.win.folder, a.win.exe);
++  : path.join(installRoot(), a.name, a.win.exe);
++const prevPath = (a) => LNX || a.win.service || a.win.folder === a.name ? "" : path.join(installRoot(), a.win.folder, a.win.exe);      // where it went before
+ 
+ /** Where is this app's exe on this PC? The place you picked, the usual place, or Desktop / Downloads / Documents
+  *  (and their folders one level down). Those three folders used to be listed again for every app on every refresh,
+@@ -124,7 +135,7 @@ const fileSig = (p) => { try { const st = fs.statSync(p); return st.size + ":" +
+ const isFile = async (p) => { try { return !!p && (await fs.promises.stat(p)).isFile(); } catch { return false; } };
+ async function findExeAsync(a) {
+   if (a.key === "hub" && selfExe) return selfExe;
+-  for (const p of [D.paths[a.key], defaultPath(a), cRootPath(a), legacyPath(a)]) if (await isFile(p) && !isOld(a, p)) return p;
++  for (const p of [D.paths[a.key], defaultPath(a), prevPath(a), cRootPath(a), legacyPath(a)]) if (await isFile(p) && !isOld(a, p)) return p;
+   const m = await scanFolders(), p = m[a.win.exe.toLowerCase()];
+   if (p && (await isFile(p))) return p;
+   return "";
+@@ -132,7 +143,7 @@ async function findExeAsync(a) {
+ /** Same, without waiting (install / open / uninstall): the picked or usual place, else what the last scan found. */
+ function findExe(a) {
+   if (a.key === "hub" && selfExe) return selfExe;
+-  for (const p of [D.paths[a.key], defaultPath(a), cRootPath(a), legacyPath(a), scan.map && scan.map[a.win.exe.toLowerCase()]]) { try { if (p && !isOld(a, p) && fs.statSync(p).isFile()) return p; } catch {} }
++  for (const p of [D.paths[a.key], defaultPath(a), prevPath(a), cRootPath(a), legacyPath(a), scan.map && scan.map[a.win.exe.toLowerCase()]]) { try { if (p && !isOld(a, p) && fs.statSync(p).isFile()) return p; } catch {} }
+   return "";
+ }
+ 
+@@ -169,7 +180,7 @@ function procNames(fresh) {
+   return procsBusy;
+ }
+ const ADMIN_CAN = require("./admincan"), adminCan = (k) => (Array.isArray(ADMIN_CAN[k]) ? ADMIN_CAN[k] : []);     // what an app can do only as administrator
+-const NOT_ELECTRON = new Set(["flipfuse"]);     // these don't answer a second launch by showing themselves
++const NOT_ELECTRON = new Set([]);     // these don't answer a second launch by showing themselves
+ const exeBase = (exeName) => String(exeName || "").toLowerCase().replace(/\.(exe|appimage)$/, "");
+ 
+ /** The version number stamped into each exe file. Kept per file (path + size + date), so the helper is only asked when
+@@ -267,7 +278,7 @@ async function statusNow(fresh) {
+     }
+     return { key: a.key, name: a.name, icon: a.icon, desc: a.desc, repo: a.repo, platforms: a.win && a.android ? "both" : a.win ? "windows" : "android", onlyOn: a.on.length ? a.on.join(" and ") + " only" : "",
+       here: !!a.win, installed: !!p, path: p, version: tidy(version), latest: a.source === "self" ? "" : L.version || "", latestError: L.error || "",
+-      selfUpdates: a.source === "self", installUrl: a.installUrl || "", installHint: a.installHint || "", fixedPlace: !!(a.win && a.win.service) || a.key === "hub", service: !!(a.win && a.win.service), use: useScore(a.key), last: a.win && a.key !== "hub" ? Math.round(lastUsed(a)) : 0, running: run.has(a.key), admin: !LNX && !!(D.admin && D.admin[a.key]) && adminCan(a.key).length > 0, adminCan: LNX ? [] : adminCan(a.key) };
++      selfUpdates: a.source === "self", installUrl: a.installUrl || "", installHint: a.installHint || "", fixedPlace: !!(a.win && a.win.service) || a.key === "hub", homeDir: !LNX && a.win && !a.win.service && (a.key !== "hub" || selfExe) ? path.dirname(defaultPath(a)) : "", service: !!(a.win && a.win.service), use: useScore(a.key), last: a.win && a.key !== "hub" ? Math.round(lastUsed(a)) : 0, running: run.has(a.key), admin: !LNX && !!(D.admin && D.admin[a.key]) && adminCan(a.key).length > 0, adminCan: LNX ? [] : adminCan(a.key) };
+   });
+   lastApps = apps; setImmediate(() => { try { trayMenu(); } catch {} });
+   return { platform: LNX ? "linux" : "windows", menu: !!D.menu, installDir: LNX ? "" : installRoot(), installCustom: !!D.installDir, installDefault: DEFAULT_ROOT(), version: app.getVersion(), hasToken: !!token, notify: D.notify, useTrack: D.useTrack, shortcut: D.shortcut, startup: D.startup, checkedAt: D.checkedAt, extras: EXTRAS, apps };
+@@ -474,9 +485,32 @@ async function install(key, all) {
+   try { const r = await installCore(key, all); ulog(key + ": done in " + Math.round((Date.now() - t0) / 1000) + " s · " + ((r && r.note) || "")); return r; }
+   catch (e) { ulog(key + ": FAILED after " + Math.round((Date.now() - t0) / 1000) + " s · " + (e && e.message || e)); throw e; }
+ }
++/* A new install (Windows): asks where the .exe goes, C:\Users\<you>\aGolden\<app>\<app>.exe by default (Choose another
++   folder… to put it anywhere else), and offers a shortcut on the desktop (off until you tick it). An app already on
++   this PC is updated where it is, never moved. */
++async function askWhere(a) {
++  const { dialog } = require("electron");
++  let target = defaultPath(a);
++  for (;;) {
++    const r = await require("./agdialog").box(win, { type: "question", noLink: true, title: "Install " + a.name, message: "Install " + a.name + "?",
++      detail: "It goes in:\n" + target + "\n\nIt runs from there; you can move the .exe later and it keeps working. Its settings and files are kept in " + path.join(installRoot(), a.name) + ".",
++      buttons: ["Install", "Choose another folder…", "Cancel"], defaultId: 0, cancelId: 2, checkboxLabel: "Put a shortcut on my desktop", checkboxChecked: !!D.desktopLnk });
++    if (r.response === 2) return null;
++    D.desktopLnk = !!r.checkboxChecked; save();
++    if (r.response === 0) return { target, desktop: !!r.checkboxChecked };
++    const p = await dialog.showOpenDialog(win, { title: "Where should " + a.name + " go?", defaultPath: path.dirname(target), properties: ["openDirectory", "createDirectory"] });
++    if (!p.canceled && p.filePaths[0]) target = path.join(p.filePaths[0], a.win.exe);
++  }
++}
++function desktopShortcut(a, target) {
++  try { shell.writeShortcutLink(path.join(app.getPath("desktop"), a.name.replace(/[<>:"/\\|?*]/g, "") + ".lnk"), "create", { target, cwd: path.dirname(target), description: a.name }); } catch {}
++}
+ async function installCore(key, all) {
+   const a = APPS.find((x) => x.key === key);
+   if (!a || !a.win) throw new Error("There's no " + OSN + " version of that app.");
++  let picked = null;
++  if (!LNX && !a.win.service && key !== "hub" && !findExe(a)) { picked = await askWhere(a); if (!picked) return { note: a.name + " wasn't installed." }; }
++  if (picked && D.admin) delete D.admin[key];      // a new install starts without "Run as administrator" (one left from before an uninstall included)
+   // aGoldenTimer saves its timers with their end times, so it's closed and reopened like the others: they carry on.
+   // It's first asked to close the normal way, so it saves the very last change, then ended if it's still there.
+   let gentlyClosed = false;
+@@ -519,11 +553,11 @@ async function installCore(key, all) {
+     setTimeout(() => app.quit(), 400);
+     return { note: "aGoldenHub restarts with the new version in a few seconds." };
+   }
+-  const found = findExe(a), moving = isOld(a, found);
++  const found = findExe(a), moving = false;      // a copy under an old name is updated where it is: never moved
+   // a zipped app replaces a whole folder: only one that already holds that app's folder (its resources beside the exe),
+   // never the folder a single-file copy was sitting in (Downloads, the desktop): that one goes to %LOCALAPPDATA%\Programs
+   const existing = moving ? "" : zipped && found && !fs.existsSync(path.join(path.dirname(found), "resources")) && path.basename(path.dirname(found)).toLowerCase() !== a.win.folder.toLowerCase() ? "" : found;
+-  const target = existing || defaultPath(a);
++  const target = existing || (picked && picked.target) || defaultPath(a);
+   // close the app if it's open (force, so it can't hold the file), and reopen it afterwards
+   const running = found ? path.basename(found) : a.win.exe;
+   const wasRunning = (found ? await closeApp(running) : false) || gentlyClosed;
+@@ -559,6 +593,7 @@ async function installCore(key, all) {
+   try { const st = fs.statSync(target); ulog(key + ": " + target + " is now " + st.size + " bytes, changed " + new Date(st.mtimeMs).toISOString()); } catch (e) { ulog(key + ": can't read the new file: " + e.message); }
+   if (wasRunning) { try { if (LNX) lnx.launch(target); else spawn(target, [], { cwd: path.dirname(target), detached: true, stdio: "ignore" }).unref(); } catch {} }
+   if ((!existing && D.shortcut) || LNX) startMenuShortcut(a, target);          // Windows: only when "Add a Start-menu shortcut when installing an app" is on (Linux: only when "Add apps to the app menu" is on, checked inside)
++  if (!existing && picked && picked.desktop) desktopShortcut(a, target);
+   return { note: existing ? `${a.name} is updated to ${tidy(L.version)}.` + (wasRunning ? " It was open, so it was closed and reopened." : "")
+                           : LNX ? `${a.name} is installed in ${target}` + (D.menu ? " and added to your app menu." : ". Open it from here, or turn on \"Add apps to the app menu\" in Settings.")
+                           : `${a.name} is installed.` + (D.shortcut ? " It's in your Start menu." : " Open it from here with Open.") };
+@@ -572,19 +607,35 @@ async function runningKeys() {
+   const names = await procNames();
+   return APPS.filter((a) => a.win && a.key !== "hub" && (names.has(exeBase(a.win.exe)))).map((a) => a.key);
+ }
++// the files you saved with an app in its own Files folder (<aGolden>\<app>\Files): how many and how big
++function savedFiles(home) {
++  const d = path.join(home, "Files"); let n = 0, bytes = 0;
++  (function walk(p) { let es = []; try { es = fs.readdirSync(p, { withFileTypes: true }); } catch { return; }
++    for (const e of es) { const q = path.join(p, e.name); if (e.isDirectory()) walk(q); else if (e.isFile()) { n++; try { bytes += fs.statSync(q).size; } catch {} } } })(d);
++  return { dir: d, n, size: bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + " GB" : bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB" };
++}
++// Uninstall: its settings, helpers and everything else it keeps go; the files you saved (its Files folder) stay unless
++// you tick the box; a folder you picked yourself always stays. The app's own folder goes only if it ends up empty.
++function wipeHome(home, alsoFiles, old) {
++  let es = []; try { es = fs.readdirSync(home, { withFileTypes: true }); } catch {}
++  for (const e of es) { if (e.name.toLowerCase() === "files" && !alsoFiles) continue; try { fs.rmSync(path.join(home, e.name), { recursive: true, force: true }); } catch {} }
++  try { fs.rmdirSync(home); } catch {}
++  for (const d of old) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }
++}
+ async function uninstall(key) {
+   const a = APPS.find((x) => x.key === key);
+   if (!a || !a.win || key === "hub") throw new Error("That can't be uninstalled from here.");
+   const exe = findExe(a);
+   if (!exe) throw new Error(a.name + " isn't installed on this " + (LNX ? "computer" : "PC") + ".");
+   if (LNX) return uninstallLinux(a, exe);
+-  const dataDirs = [path.join(app.getPath("appData"), a.win.data || a.name)];
+-  const hasData = dataDirs.some((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
++  const dataDirs = [path.join(installRoot(), a.name), path.join(app.getPath("appData"), a.win.data || a.name)];
++  const saved = savedFiles(dataDirs[0]);
+   const extra = key === "flipfuse" ? "\n\nA timer that's running stops." : "";
+-  const r = await dialog.showMessageBox(win, { type: "warning", title: "Uninstall " + a.name, noLink: true, defaultId: 1, cancelId: 1,
++  const r = await require("./agdialog").box(win, { type: "warning", title: "Uninstall " + a.name, noLink: true, defaultId: 1, cancelId: 1,
+     message: "Uninstall " + a.name + " from this PC?",
+-    detail: "It's closed if it's open, removed from the Start menu and from starting with Windows, and " + exe + " is deleted." + extra + (fs.existsSync(path.join(path.dirname(exe), "Files")) ? "\n\nWhat you saved with it stays, in " + path.join(path.dirname(exe), "Files") + "." : "") + "\n\nYou can install it again from aGoldenHub any time.",
+-    checkboxLabel: hasData ? "Also delete its settings and saved data" : undefined, checkboxChecked: false,
++    detail: "It's closed if it's open, removed from the Start menu, the desktop and from starting with Windows, and these are deleted:\n" + exe + "\n" + path.join(dataDirs[0], "Settings") + "  (its settings)\n" + path.join(dataDirs[0], "bin") + "  (its helpers)" + extra +
++      "\n\nThese stay:\n" + (saved.n ? saved.dir + "  (" + saved.n + " saved files, " + saved.size + "; tick the box below to delete them too)\n" : "") + "A folder you picked yourself for its files.\n\nYou can install it again from aGoldenHub any time.",
++    checkboxLabel: saved.n ? "Also delete my saved files (" + saved.n + " files, " + saved.size + ")" : undefined, checkboxChecked: false,
+     buttons: ["Uninstall", "Cancel"] });
+   if (r.response !== 0) return { cancelled: true };
+   progress(key, 100, "Uninstalling " + a.name + "…");
+@@ -597,8 +648,9 @@ async function uninstall(key) {
+     let left = names.length; if (!left) return res();
+     for (const n of names) execFile("reg.exe", ["delete", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", n, "/f"], { windowsHide: true, timeout: 15000 }, () => { if (--left === 0) res(); });
+   }));
+-  // the Start menu shortcut
++  // the Start menu and desktop shortcuts
+   try { fs.unlinkSync(path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "aGolden", a.name.replace(/[<>:"/\\|?*]/g, "") + ".lnk")); } catch {}
++  try { const l = path.join(app.getPath("desktop"), a.name.replace(/[<>:"/\\|?*]/g, "") + ".lnk"); if (path.resolve(shell.readShortcutLink(l).target).toLowerCase() === path.resolve(exe).toLowerCase()) fs.unlinkSync(l); } catch {}
+   // the exe (Windows can take a moment to let go of a closed one)
+   let gone = false;
+   for (let i = 0; i < 20 && !gone; i++) {
+@@ -613,21 +665,22 @@ async function uninstall(key) {
+     for (const n of list) if (n.toLowerCase() !== "files") { try { fs.rmSync(path.join(dir, n), { recursive: true, force: true }); } catch {} }
+     try { fs.rmdirSync(dir); } catch {}
+   }
+-  if (r.checkboxChecked) for (const d of dataDirs) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }
+-  delete D.paths[key]; delete D.installedVer[key]; delete D.notified[key]; save(); exeMap = null;
+-  return { note: a.name + " is uninstalled" + (r.checkboxChecked ? ", with its settings and data." : ". Its settings are kept in case you install it again.") };
++  wipeHome(dataDirs[0], !!r.checkboxChecked, dataDirs.slice(1));
++  delete D.paths[key]; delete D.installedVer[key]; delete D.notified[key]; if (D.admin) delete D.admin[key]; save(); exeMap = null;      // "Run as administrator" goes with it
++  return { note: a.name + " is uninstalled" + (r.checkboxChecked || !saved.n ? "." : ". Your saved files stay in " + saved.dir + ".") };
+ }
+ 
+ /* Linux: closes it, takes it out of the app menu and out of starting when you sign in, deletes its AppImage, and, if
+    asked (the box starts unticked), its settings and saved data in ~/.config (aGoldenTimer: ~/.local/share). */
+ async function uninstallLinux(a, exe) {
+   const key = a.key;
+-  const dataDirs = [...new Set([a.win.data, a.win.folder].filter(Boolean))].map((d) => path.join(a.win.home === "share" ? lnx.DATA_HOME : app.getPath("appData"), d));
+-  const hasData = dataDirs.some((d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } });
+-  const r = await dialog.showMessageBox(win, { type: "warning", title: "Uninstall " + a.name, noLink: true, defaultId: 1, cancelId: 1,
++  const dataDirs = [path.join(os.homedir(), "aGolden", a.name)].concat([...new Set([a.win.data, a.win.folder].filter(Boolean))].map((d) => path.join(a.win.home === "share" ? lnx.DATA_HOME : app.getPath("appData"), d)));
++  const saved = savedFiles(dataDirs[0]);
++  const r = await require("./agdialog").box(win, { type: "warning", title: "Uninstall " + a.name, noLink: true, defaultId: 1, cancelId: 1,
+     message: "Uninstall " + a.name + " from this computer?",
+-    detail: "It's closed if it's open, removed from the app menu and from starting when you sign in, and " + exe + " is deleted." + (key === "flipfuse" ? "\n\nA timer that's running stops." : "") + "\n\nYou can install it again from aGoldenHub any time.",
+-    checkboxLabel: hasData ? "Also delete its settings and saved data" : undefined, checkboxChecked: false,
++    detail: "It's closed if it's open, removed from the app menu and from starting when you sign in, and these are deleted:\n" + exe + "\n" + path.join(dataDirs[0], "Settings") + "  (its settings)" + (key === "flipfuse" ? "\n\nA timer that's running stops." : "") +
++      "\n\nThese stay:\n" + (saved.n ? saved.dir + "  (" + saved.n + " saved files, " + saved.size + "; tick the box below to delete them too)\n" : "") + "A folder you picked yourself for its files.\n\nYou can install it again from aGoldenHub any time.",
++    checkboxLabel: saved.n ? "Also delete my saved files (" + saved.n + " files, " + saved.size + ")" : undefined, checkboxChecked: false,
+     buttons: ["Uninstall", "Cancel"] });
+   if (r.response !== 0) return { cancelled: true };
+   progress(key, 100, "Uninstalling " + a.name + "…");
+@@ -635,9 +688,9 @@ async function uninstallLinux(a, exe) {
+   lnx.autostartRemoveFor(exe);
+   lnx.menuRemove(exe);
+   try { fs.unlinkSync(exe); } catch (e) { if (e.code !== "ENOENT") throw new Error("Couldn't delete " + exe + " (" + (e.code || e.message) + ")."); }
+-  if (r.checkboxChecked) for (const d of dataDirs) { try { fs.rmSync(d, { recursive: true, force: true }); } catch {} }
+-  delete D.paths[key]; delete D.installedVer[key]; delete D.notified[key]; save(); exeMap = null;
+-  return { note: a.name + " is uninstalled" + (r.checkboxChecked ? ", with its settings and data." : ". Its settings are kept in case you install it again.") };
++  wipeHome(dataDirs[0], !!r.checkboxChecked, dataDirs.slice(1));
++  delete D.paths[key]; delete D.installedVer[key]; delete D.notified[key]; if (D.admin) delete D.admin[key]; save(); exeMap = null;      // "Run as administrator" goes with it
++  return { note: a.name + " is uninstalled" + (r.checkboxChecked || !saved.n ? "." : ". Your saved files stay in " + saved.dir + ".") };
+ }
+ 
+ /* ------------------------------------------------------------------ watching for updates */
+@@ -718,6 +771,26 @@ const calls = {
+     }
+     const err = await shell.openPath(d); if (err) throw new Error(err); return {};
+   },
++  // "Move to its own folder": only when you press it (nothing moves an .exe by itself). The .exe goes to
++  // C:\Users\<you>\aGolden\<app>\, its shortcuts and "start with Windows" follow, and its old folder goes if it's empty.
++  moveHome: async (a) => {
++    const x = APPS.find((y) => y.key === a.key); if (!x || !x.win || x.win.service || LNX) return {};
++    if (x.key === "hub") return moveHubHome(x);
++    const from = findExe(x), to = defaultPath(x); if (!from || path.resolve(from).toLowerCase() === path.resolve(to).toLowerCase()) return {};
++    const r = await require("./agdialog").box(win, { type: "question", noLink: true, title: "Move " + x.name, message: "Move " + x.name + " to its own folder?",
++      detail: "From:\n" + from + "\nTo:\n" + to + "\n\nIt's closed if it's open, and its shortcuts and \"start with Windows\" follow it. Its settings and files don't move (they're already in " + path.dirname(to) + ").", buttons: ["Move it", "Cancel"], defaultId: 0, cancelId: 1 });
++    if (r.response !== 0) return {};
++    const was = await isRunning(path.basename(from)); if (was) await closeGently(path.basename(from));
++    fs.mkdirSync(path.dirname(to), { recursive: true });
++    let ok = false; for (let i = 0; i < 20 && !ok; i++) { try { fs.copyFileSync(from, to); ok = true; } catch { await new Promise((res) => setTimeout(res, 500)); } }
++    if (!ok) throw new Error("Couldn't copy " + path.basename(from) + " (Windows still has it open). Close it and try again.");
++    await retargetRun(from, to); retargetShortcuts(from, to, x);
++    let gone = false; for (let i = 0; i < 20 && !gone; i++) { try { fs.unlinkSync(from); gone = true; } catch (e) { if (e.code === "ENOENT") gone = true; else await new Promise((res) => setTimeout(res, 500)); } }
++    try { const d = path.dirname(from); if (/^agolden/i.test(path.basename(d)) && !fs.readdirSync(d).length) fs.rmdirSync(d); } catch {}
++    D.paths[x.key] = to; if (D.installedVer[x.key]) D.installedVer[x.key].path = to; save(); exeMap = null;
++    if (was) { try { spawn(to, [], { cwd: path.dirname(to), detached: true, stdio: "ignore" }).unref(); } catch {} }
++    return { note: x.name + " is now in " + path.dirname(to) + "." + (gone ? "" : " The old copy couldn't be deleted yet: " + from) };
++  },
+   locate: async (a) => {
+     const x = APPS.find((y) => y.key === a.key);
+     const r = await dialog.showOpenDialog(win, { title: `Where is ${x.win.exe}?`, properties: ["openFile"], filters: [{ name: "Programs", extensions: [LNX ? "AppImage" : "exe"] }] });
+@@ -771,7 +844,7 @@ calls.stop = async (a) => {
+   if (!(await isRunning(exeOf(x)))) return { note: x.name + " isn't running." };
+   await askClose(exeOf(x));
+   for (let i = 0; i < 12; i++) { await new Promise((r) => setTimeout(r, 500)); if (!(await isRunning(exeOf(x)))) return { note: x.name + " was stopped." }; }
+-  const r = await dialog.showMessageBox(win, { type: "warning", title: "Stop " + x.name, noLink: true, defaultId: 1, cancelId: 1,
++  const r = await require("./agdialog").box(win, { type: "warning", title: "Stop " + x.name, noLink: true, defaultId: 1, cancelId: 1,
+     message: x.name + " is still running. Force close it?",
+     detail: "It didn't close by itself (it may have only gone to the tray, next to the clock: quit it from there to close it the normal way). " + forceNote(x),
+     buttons: ["Force close", "Leave it running"] });
+@@ -785,7 +858,7 @@ calls.forceClose = async (a) => {
+   if (!x || !x.win || x.key === "hub") throw new Error("That can't be force closed from here.");
+   if (x.win.service) throw new Error(x.name + " runs as a Windows service: stop it from its own window.");
+   if (!(await isRunning(exeOf(x)))) return { note: x.name + " isn't running." };
+-  const r = await dialog.showMessageBox(win, { type: "warning", title: "Force close " + x.name, noLink: true, defaultId: 1, cancelId: 1,
++  const r = await require("./agdialog").box(win, { type: "warning", title: "Force close " + x.name, noLink: true, defaultId: 1, cancelId: 1,
+     message: "Force close " + x.name + "?",
+     detail: forceNote(x),
+     buttons: ["Force close", "Cancel"] });
+diff --git a/desktop/package.json b/desktop/package.json
+index e6089f2..12fc22f 100644
+--- a/desktop/package.json
++++ b/desktop/package.json
+@@ -22,6 +22,8 @@
+     "files": [
+       "self.js",
+       "single.js",
++      "home.js",
++      "agdialog.js",
+       "main.js",
+       "preload.js",
+       "tray.js",
+diff --git a/desktop/preload.js b/desktop/preload.js
+index 9c0b8b1..4095181 100644
+--- a/desktop/preload.js
++++ b/desktop/preload.js
+@@ -1,3 +1,4 @@
+ const { contextBridge, ipcRenderer } = require("electron");
+ contextBridge.exposeInMainWorld("HUBW", { call: (name, args) => ipcRenderer.invoke("hub", name, args) });
+ contextBridge.exposeInMainWorld("trayOpt", (v) => ipcRenderer.invoke("tray-opt", v));
++contextBridge.exposeInMainWorld("agVault", { get: (k) => ipcRenderer.sendSync("ag-vault", "get", String(k)), set: (k, v) => ipcRenderer.sendSync("ag-vault", "set", String(k), v == null ? "" : String(v)), safe: () => ipcRenderer.sendSync("ag-vault", "safe") });      // secrets, kept encrypted (home.js)
+diff --git a/desktop/single.js b/desktop/single.js
+index 15e780e..947d0b9 100644
+--- a/desktop/single.js
++++ b/desktop/single.js
+@@ -2,6 +2,8 @@
+ /* One copy at a time (same file in every Windows app that uses it).
+  * The first copy takes Electron's lock and notes its process id. A second copy doesn't start: it shows a message
+  * saying the app is already open, with a choice to force-close the other copy and open this one instead.
++ * When the lock is taken but no other copy is really running (one that is still closing, or that ended without
++ * cleaning up), it waits up to about 6 seconds for the lock and opens, without asking.
+  * Use at the very top of main.js:   if (!require("./single").claim(app, "MyApp")) return;
+  * opts.quiet: this launch only hands something to the open copy (no question asked).                        */
+ const tt = (s, ...v) => { try { return require("./i18n-main").t(s, ...v); } catch { return s.replace(/\{(\d)\}/g, (m, n) => v[n - 1]); } };      // the app's language (kit i18n-main.js)
+@@ -17,12 +19,27 @@ function nameOf(pid) {         // the program a process id belongs to, so a reus
+   } catch (e) { return ""; }
+ }
+ 
++// the other copy really running: its pid file names a live process with the same program name
++function otherCopy(app) {
++  let other = null; try { other = JSON.parse(fs.readFileSync(pidFile(app), "utf8")); } catch (e) { }
++  const pid = other && other.pid;
++  const live = !!(pid && pid !== process.pid && alive(pid) && (!other.exe || nameOf(pid) === other.exe || (process.platform === "linux" && other.exe.slice(0, 15) === nameOf(pid))));
++  return { other, pid, live };
++}
++const nap = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch (e) { } };
++
+ exports.claim = function (app, name, opts) {
+-  if (app.requestSingleInstanceLock()) {
++  const mine = () => {
+     const write = () => { try { fs.mkdirSync(path.dirname(pidFile(app)), { recursive: true }); fs.writeFileSync(pidFile(app), JSON.stringify({ pid: process.pid, exe: path.basename(process.execPath).toLowerCase(), at: Date.now() })); } catch (e) { } };
+     write(); app.whenReady().then(write);
+     app.on("will-quit", () => { try { const j = JSON.parse(fs.readFileSync(pidFile(app), "utf8")); if (j.pid === process.pid) fs.unlinkSync(pidFile(app)); } catch (e) { } });
+     return true;
++  };
++  if (app.requestSingleInstanceLock()) return mine();
++  // the lock is taken but no other copy is really running (it's still closing, or it ended without cleaning up):
++  // wait a few seconds for the lock to come free and simply open, without asking anything
++  if (!otherCopy(app).live) {
++    for (let i = 0; i < 24; i++) { nap(250); if (app.requestSingleInstanceLock()) return mine(); if (i % 4 === 3 && otherCopy(app).live) break; }
+   }
+   // a second copy: the rest of main.js doesn't run. Ask what to do, then leave.
+   // started by Windows at sign-in (--hidden) while a copy already runs: nothing to ask, just leave quietly
+@@ -31,31 +48,32 @@ exports.claim = function (app, name, opts) {
+   app.on("window-all-closed", () => { });      // closing the hidden owner window must not quit before the choice is carried out
+   app.whenReady().then(async () => {
+     const { dialog, BrowserWindow } = require("electron");
+-    let other = null; try { other = JSON.parse(fs.readFileSync(pidFile(app), "utf8")); } catch (e) { }
+     const owner = new BrowserWindow({ show: false, alwaysOnTop: true, skipTaskbar: true, width: 1, height: 1 });
+-    const r = await dialog.showMessageBox(owner, {
++    const r = await require("./agdialog").box(null, {
+       type: "info", title: name, noLink: true, defaultId: 0, cancelId: 2,
+       message: tt("{1} is already open.", name),
+       detail: tt("Only one copy can run at a time. Close the other one first (it may be in the system tray, next to the clock), or force it to close and open this one."),
+       buttons: [tt("Show the open one"), tt("Force close it and open this one"), tt("Cancel")],
+     });
+     try { owner.destroy(); } catch (e) { }
+-    if (r.response === 1) {
+-      const pid = other && other.pid;
+-      if (pid && pid !== process.pid && alive(pid) && (!other.exe || nameOf(pid) === other.exe || (process.platform === "linux" && other.exe.slice(0, 15) === nameOf(pid)))) {
++    const found = otherCopy(app);
++    if (r.response !== 2 && !found.live && !process.argv.includes("--single-again")) {
++      // gone while the question was showing: open this one (start again from the file you opened; once only)
++      app.relaunch({ execPath: require("./self").file() || process.execPath, args: process.argv.slice(1).concat("--single-again") });
++    } else if (r.response === 1) {
++      const pid = found.pid;
++      {
+         let killed = true;
+         if (process.platform === "linux") { try { process.kill(pid, "SIGKILL"); } catch (e) { killed = false; } }
+         else { try { execFileSync("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true, timeout: 15000 }); } catch (e) { killed = false; } }
+         for (let i = 0; i < 50 && alive(pid); i++) await new Promise((res) => setTimeout(res, 100));
+         if (!killed || alive(pid)) {     // refused (the open copy runs as administrator): leave its pid file alone
+-          await dialog.showMessageBox({ type: "warning", title: name, message: tt("The open copy couldn't be closed."), detail: tt("The open copy runs as administrator; close it from its tray icon (right-click → Quit), then open {1} again.", name), buttons: [tt("OK")] });
++          await require("./agdialog").box({ type: "warning", title: name, message: tt("The open copy couldn't be closed."), detail: tt("The open copy runs as administrator; close it from its tray icon (right-click → Quit), then open {1} again.", name), buttons: [tt("OK")] });
+         } else {
+           try { fs.unlinkSync(pidFile(app)); } catch (e) { }
+           // start again from the file you opened (a portable .exe runs from a temporary copy)
+           app.relaunch({ execPath: require("./self").file() || process.execPath, args: process.argv.slice(1) });
+         }
+-      } else {
+-        await dialog.showMessageBox({ type: "warning", title: name, message: tt("The other copy couldn't be found."), detail: tt("Close it from the system tray (right-click its icon → Quit), or end it in Task Manager, then open {1} again.", name), buttons: [tt("OK")] });
+       }
+     }
+     app.exit(0);
+diff --git a/desktop/tray.js b/desktop/tray.js
+index 3ad6233..9ae7f52 100644
+--- a/desktop/tray.js
++++ b/desktop/tray.js
+@@ -20,14 +20,18 @@ let on = false, closeOn = false, closeDefault = false, quitting = false, own = n
+ const file = () => path.join(app.getPath("userData"), "tray.json");
+ function load() { let j = {}; try { j = JSON.parse(fs.readFileSync(file(), "utf8")) || {}; } catch {} on = !!j.min; closeOn = j.close === undefined ? closeDefault : !!j.close; ask = j.ask === undefined ? askDefault : !!j.ask; }
+ function save() { try { fs.mkdirSync(path.dirname(file()), { recursive: true }); fs.writeFileSync(file(), JSON.stringify({ min: on, close: closeOn, ask })); } catch {} }
+-/* "Quit <app>?" when Ask before quitting is on: true to go on. Asked once per quit (the rest of the quit doesn't ask again). */
++/* "Quit <app>?" when Ask before quitting is on: true to go on. The question is the app's own pop-up (agdialog.js), which
++   answers later: the first call says "not yet" (the quit stops) and asks; a Yes then quits for real, and that quit
++   doesn't ask again. */
++let asking = false;
+ function okToQuit() {
+   if (!ask || noAsk || asked) return true;
+-  const { dialog } = require("electron");
+-  const parent = win && !win.isDestroyed() && win.isVisible() ? win : undefined;
+-  const r = dialog.showMessageBoxSync(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1, noLink: true });
+-  if (r !== 0) return false;
+-  asked = true; return true;
++  if (asking) return false;
++  asking = true;
++  const parent = win && !win.isDestroyed() && win.isVisible() ? win : null;
++  require("./agdialog").box(parent, { type: "question", title: name, message: tr("Quit {1}?", name), detail: tr("Settings → Ask before quitting turns this question off."), buttons: [tr("Quit"), tr("Cancel")], defaultId: 0, cancelId: 1 })
++    .then((r) => { asking = false; if (r.response === 0) { asked = true; app.quit(); } }).catch(() => { asking = false; });
++  return false;
+ }
+ function show() { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+ // An app that has its own tray icon makes it a moment after its window: this one must never be added beside it.
+@@ -73,7 +77,7 @@ const A1 = "Ask before quitting", A2 = "the X (when it doesn't close to the tray
+ const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1) + ".";
+ const ROW = {
+   toggle: `<label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label>`,
+-  card: `<div class="card"><b>Window</b><label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label></div>`,
++  card: `<div class="card"><div class="sec" style="margin-top:0">Window</div><label class="toggle"><input type="checkbox" data-k="min"> ${M1} <span class="dim">(${M2})</span></label><label class="toggle"><input type="checkbox" data-k="close"> ${C1} <span class="dim">(${C2})</span></label><label class="toggle" data-ask><input type="checkbox" data-k="ask"> ${A1} <span class="dim">(${A2})</span></label><label class="toggle" data-start><input type="checkbox" data-k="start"> ${S1} <span class="dim">(${S2})</span></label></div>`,
+   sw: `<div class="sw"><div class="t">${M1}<small>${cap(M2)}</small></div><label class="tg"><input type="checkbox" data-k="min"><i></i></label></div><div class="sw"><div class="t">${C1}<small>${cap(C2)}</small></div><label class="tg"><input type="checkbox" data-k="close"><i></i></label></div><div class="sw" data-ask><div class="t">${A1}<small>${cap(A2)}</small></div><label class="tg"><input type="checkbox" data-k="ask"><i></i></label></div><div class="sw" data-start><div class="t">${S1}<small>${cap(S2)}</small></div><label class="tg"><input type="checkbox" data-k="start"><i></i></label></div>`,
+   swb: `<div class="sw"><div class="t"><b>${M1}</b><small>${cap(M2)}</small></div><label class="tg"><input type="checkbox" data-k="min"><i></i></label></div><div class="sw"><div class="t"><b>${C1}</b><small>${cap(C2)}</small></div><label class="tg"><input type="checkbox" data-k="close"><i></i></label></div><div class="sw" data-ask><div class="t"><b>${A1}</b><small>${cap(A2)}</small></div><label class="tg"><input type="checkbox" data-k="ask"><i></i></label></div><div class="sw" data-start><div class="t"><b>${S1}</b><small>${cap(S2)}</small></div><label class="tg"><input type="checkbox" data-k="start"><i></i></label></div>`,
+   row: `<div class="row"><label><input type="checkbox" data-k="min">${M1} (${M2})</label></div><div class="row"><label><input type="checkbox" data-k="close">${C1} (${C2})</label></div><div class="row" data-ask><label><input type="checkbox" data-k="ask">${A1} (${A2})</label></div><div class="row" data-start><label><input type="checkbox" data-k="start">${S1} (${S2})</label></div>`,
+@@ -86,16 +90,16 @@ ROW.tax = ROW.bilingual;      // the name it had before
+ const FOLDER_T = "Where files are saved", FOLDER_BTNS = `<button type="button" class="ghost small" data-f="pick">Change…</button><button type="button" class="ghost small" data-f="open">Open</button><button type="button" class="ghost small" data-f="reset">Use the default</button>`;
+ const FOLDER = {
+   plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${FOLDER_T}</div><div data-f="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" style="opacity:.75;margin-top:4px"></div></div>`,
+-  card: `<div class="card"><b>${FOLDER_T}</b><div data-f="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" class="dim" style="margin-top:6px"></div></div>`,
++  card: `<div class="card"><div class="sec" style="margin-top:0">${FOLDER_T}</div><div data-f="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div><div data-f="msg" class="dim" style="margin-top:6px"></div></div>`,
+   sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${FOLDER_T}<small data-f="path" style="word-break:break-all"></small><small data-f="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div></div>`,
+   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${FOLDER_T}</b><small data-f="path" style="word-break:break-all"></small><small data-f="msg"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${FOLDER_BTNS}</div></div>`,
+ };
+ FOLDER.toggle = FOLDER.row = FOLDER.bilingual = FOLDER.tax = FOLDER.plain;
+-/* "This app's folder": where the app itself is installed, with Open (only for a built copy on Windows / Linux) */
++/* "This app's folder": C:\Users\<you>\aGolden\<app>, where it keeps everything, with Open (built copies on Windows / Linux) */
+ const APPDIR_T = "This app's folder", APPDIR_BTN = `<button type="button" class="ghost small" data-d="open">Open</button>`;
+ const APPDIR = {
+   plain: `<div style="margin:8px 0;font-size:13px"><div style="opacity:.85">${APPDIR_T}</div><div data-d="path" style="opacity:.6;word-break:break-all;margin:2px 0 6px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+-  card: `<div class="card"><b>${APPDIR_T}</b><div data-d="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
++  card: `<div class="card"><div class="sec" style="margin-top:0">${APPDIR_T}</div><div data-d="path" class="dim" style="word-break:break-all;margin:4px 0 8px"></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+   sw: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t">${APPDIR_T}<small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+   swb: `<div class="sw" style="flex-wrap:wrap;gap:8px"><div class="t"><b>${APPDIR_T}</b><small data-d="path" style="word-break:break-all"></small></div><div style="display:flex;gap:6px;flex-wrap:wrap">${APPDIR_BTN}</div></div>`,
+ };
+@@ -167,11 +171,11 @@ function pageScript(ui) {
+  * extend("folder", async (value, sender) => answer) answers window.trayOpt({ __x: "folder", v: value }). */
+ const EXT = {};
+ exports.extend = (key, fn) => { EXT[key] = fn; };
+-// the folder this copy of the app is installed in (its .exe / AppImage), for "This app's folder"; none while it isn't built
++// "This app's folder": C:\Users\<you>\aGolden\<app> (~/aGolden/<app>), where it keeps everything (Settings, Files, bin),
++// wherever its .exe / AppImage sits; none while it isn't built
+ function appDir() {
+   try { if (!app.isPackaged || (process.platform !== "win32" && process.platform !== "linux")) return "";
+-    const self = require("./self"), f = (process.platform === "linux" ? self.appimage() : self.portable()) || process.execPath;
+-    return f ? path.dirname(f) : ""; } catch { return ""; }
++    const d = require("./home").dir(); fs.mkdirSync(d, { recursive: true }); return d; } catch { return ""; }
+ }
+ EXT.appdir = async (v) => {
+   const d = appDir(); if (!d) return { dir: "" };
+diff --git a/ui/index.html b/ui/index.html
+index 0e888ea..b95813e 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -86,7 +86,7 @@ body:not(.bld) #builds{display:none}body.bld main>*:not(h1):not(#tabs):not(#buil
+ #apps.v-grid .top>.t>b{grid-column:2/4;white-space:normal}#apps.v-grid .top>.pill{grid-column:2;grid-row:3;justify-self:start;margin-top:4px}#apps.v-grid .top>.ic{grid-row:1/4}
+ #apps.v-grid .top>.t>small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#apps.v-grid .card>p.small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #apps.v-list>.card{display:grid;grid-template-columns:minmax(340px,1fr) minmax(0,auto);align-items:center;column-gap:12px;padding:8px 12px;margin-bottom:6px;border-radius:12px}
+-#apps.v-list>.card>*{grid-column:1}#apps.v-list>.card>.acts{grid-column:2;grid-row:1/3;margin:0;justify-content:flex-end}#apps.v-list>.card>.wn,#apps.v-list>.card>.bar{grid-column:1/-1}
++#apps.v-list>.card>*{grid-column:1}#apps.v-list>.card>.acts{grid-column:2;grid-row:1/3;margin:0;justify-content:flex-end}#apps.v-list>.card>.acts{align-self:start;align-content:flex-start}.acts .abr{display:none}#apps.v-list .acts .abr{display:block;flex-basis:100%;height:0}#apps.v-list>.card>.wn,#apps.v-list>.card>.bar{grid-column:1/-1}
+ #apps.v-list .ic{width:32px;height:32px;border-radius:9px;font-size:18px}#apps.v-list .top>.ic{grid-row:1}#apps.v-list .top>.t>small,#apps.v-list .card>p.small{display:none}
+ #apps.v-list .top{grid-template-columns:auto minmax(0,max-content) auto;justify-content:start}#apps.v-list .t b{font-size:15.5px}#apps.v-list .ver{margin:2px 0 0 44px;font-size:13px}#apps.v-list .acts button{padding:5px 10px;font-size:13px}
+ @media (max-width:700px){#apps.v-list>.card{grid-template-columns:minmax(0,1fr)}#apps.v-list>.card>.acts{grid-column:1;grid-row:auto;margin-top:8px;justify-content:flex-start}}
+@@ -143,6 +143,7 @@ h2{color:var(--gold,#e3b341)}
+ /* on/off rows written as <label class="toggle"><input type=checkbox> text <span class="dim">detail</span></label> look like the rows above: text on the left, switch on the right */
+ label.toggle{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;gap:0 12px!important;margin:0!important;padding:10px 0!important;border-bottom:1px solid var(--line,#2c3038);font-size:15px;color:var(--text,#eceef2);cursor:pointer}
+ label.toggle:last-child{border-bottom:0}
++label.toggle[hidden]{display:none!important}      /* a line the app hides (not for this device) stays hidden */
+ label.toggle>input[type=checkbox]{grid-column:2!important;grid-row:1/span 4!important;-webkit-appearance:none!important;appearance:none!important;width:46px!important;height:26px!important;border-radius:999px;background:#2c3038;position:relative;margin:0!important;cursor:pointer;transition:background .15s;flex:0 0 auto;accent-color:auto}
+ label.toggle>input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9aa1ad;transition:transform .15s,background .15s}
+ label.toggle>input[type=checkbox]:checked{background:rgba(227,179,65,.35)}
+@@ -260,7 +261,7 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
+   <p class="small muted" id="hint" hidden style="margin:0 2px 10px"></p>
+   <div id="apps"><p class="muted">Loading…</p></div>
+   <div id="tileBack" hidden></div>
+-  <div data-ag-settings>
++  <div data-ag-settings data-ag-secroot>
+   <div class="card" id="settings"></div>
+   <div class="card" id="aiSet"><div class="sec">Claude</div><div id="agcBox"></div><p class="small muted" style="margin:8px 0 0">With a key, an app with an update shows ✨ What's new: what changed, in plain words.</p></div>
+   <div class="card" id="display" style="margin-top:10px"><div class="sec">Display</div><div class="ag-row"><div class="ag-t">Apps list<small>How the apps are shown on the Apps tab (also switched with the buttons next to its search box).</small></div><div class="vsw" id="viewSw2"></div></div><div class="ag-row"><div class="ag-t">Text size<small>Click the percentage to go back to 100%. On a PC, Ctrl + mouse wheel also changes it.</small></div><div id="textsize-slot"></div></div></div>
+@@ -280,7 +281,10 @@ html[data-agtheme=light] ::-webkit-scrollbar-thumb{background:#c3c8cf}
+ const AGC = (() => {
+   const KEY = "agc.key";
+   let key = "", box = null;
+-  try { key = localStorage.getItem(KEY) || ""; } catch (e) {}
++  // the key is kept encrypted by the app (window.agVault: Windows DPAPI / Linux keyring), never in the page's storage in
++  // plain text; a key an older version saved there is moved over (and removed from there) the first time
++  const V = (typeof window !== "undefined" && window.agVault) || null;
++  try { key = (V && V.get(KEY)) || ""; if (!key) { const old = localStorage.getItem(KEY) || ""; if (old) { key = old; if (V && V.set(KEY, old)) localStorage.removeItem(KEY); } } } catch (e) {}
+   function draw() {
+     if (!box) return;
+     box.textContent = "";
+@@ -289,7 +293,7 @@ const AGC = (() => {
+     const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+     const k = document.createElement("input"); k.type = "password"; k.placeholder = "Claude API key (sk-ant-…)"; k.autocomplete = "off"; k.value = key; k.style.cssText = "flex:1 1 200px;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#2c3038);background:var(--card2,#252931);color:inherit;font:inherit";
+     const msg = document.createElement("div"); msg.className = "kv"; msg.style.marginTop = "6px"; msg.textContent = key ? "Key saved." : "";
+-    k.onchange = () => { key = k.value.trim(); try { localStorage.setItem(KEY, key); } catch (e) {} msg.textContent = key ? "Key saved." : "Key removed."; };
++    k.onchange = () => { key = k.value.trim(); try { if (V && V.set(KEY, key)) localStorage.removeItem(KEY); else localStorage.setItem(KEY, key); } catch (e) {} msg.textContent = key ? "Key saved." : "Key removed."; try { window.dispatchEvent(new Event("agclaude-change")); } catch (e) {} };
+     row.append(k); box.append(p, row, msg);
+   }
+   async function ask(app, request) {
+@@ -482,11 +486,13 @@ function draw(){
+       if(s.k==="upd") acts+='<button class="gold" data-a="install" data-k="'+a.key+'"'+(b?" disabled":"")+'>'+(b?"Updating…":"Update")+'</button><button data-a="whatsnew" data-k="'+a.key+'" title="What changed since your version, in plain words (Claude)">✨ What\'s new</button>';
+       if(s.k==="none"&&(a.latest||a.installUrl)) acts+='<button class="gold" data-a="install" data-k="'+a.key+'"'+(b?" disabled":"")+'>'+(b?"Installing…":"Install")+'</button>';
+       if(DESK()&&!a.fixedPlace) acts+='<button data-a="locate" data-k="'+a.key+'">'+(a.installed?"Change location":"I already have it…")+'</button>';
++      if(DESK()&&a.installed&&a.path&&a.homeDir&&a.path.toLowerCase().indexOf(a.homeDir.toLowerCase()+"\\")!==0) acts+='<button data-a="moveHome" data-k="'+a.key+'" title="Move its .exe to '+esc(a.homeDir)+', where it keeps its settings and files">Move to its own folder</button>';
+       if(DESK()&&a.installed&&a.path) acts+='<button data-a="folder" data-k="'+a.key+'" title="Open the folder '+esc(a.name)+' is installed in">Open folder</button><button data-a="files" data-k="'+a.key+'" title="Open the folder '+esc(a.name)+' saves its files in">Files</button>';
++      acts+='<span class="abr"></span>';      // list view: Uninstall and GitHub always on their own line, under the other buttons
+       if(a.installed&&a.key!=="hub") acts+='<button class="danger" data-a="uninstall" data-k="'+a.key+'"'+(b?" disabled":"")+'>Uninstall</button>';
+     }
+     acts+='<button data-a="github" data-k="'+a.key+'">GitHub</button>';
+-    return [a.key,'<div class="card'+(s.k==="upd"?" upd":"")+(VIEW==="tiles"&&TOPEN===a.key?" open":"")+'" data-card="'+a.key+'"'+(VIEW==="tiles"?' title="'+esc(a.name)+(TOPEN===a.key?'':': click to open it'+(I.platform==="windows"&&a.installed&&a.key!=="hub"&&!a.service&&(a.adminCan||[]).length?' (its buttons and Run as administrator)':' (its buttons)'))+'"':'')+'>'+(VIEW==="tiles"?'<button type="button" class="tclose" data-tclose title="Close (Esc)">✕</button>':'')+'<div class="top"><div class="ic">'+(ICONS[a.key]?'<img alt="" src="'+ICONS[a.key]+'">':a.icon)+'</div><div class="t"><b>'+esc(a.name)+'</b><small>'+esc(a.desc)+'</small></div><span class="pill '+s.cls+'">'+s.label+'</span>'+(a.admin?'<span class="admmark" title="Opens as administrator (Windows asks each time)">Admin</span>':'')+'</div>'+
++    return [a.key,'<div class="card'+(s.k==="upd"?" upd":"")+(VIEW==="tiles"&&TOPEN===a.key?" open":"")+'" data-card="'+a.key+'"'+(VIEW==="tiles"?' title="'+esc(a.name)+(TOPEN===a.key?'':': click to open it'+(I.platform==="windows"&&a.installed&&a.key!=="hub"&&!a.service&&(a.adminCan||[]).length?' (its buttons and Run as administrator)':' (its buttons)'))+'"':'')+'>'+(VIEW==="tiles"?'<button type="button" class="tclose" data-tclose title="Close (Esc)">✕</button>':'')+'<div class="top"><div class="ic">'+(ICONS[a.key]?'<img alt="" src="'+ICONS[a.key]+'">':a.icon)+'</div><div class="t"><b>'+esc(a.name)+'</b><small>'+esc(a.desc)+'</small></div><span class="pill '+s.cls+'">'+s.label+'</span>'+(a.admin&&a.installed?'<span class="admmark" title="Opens as administrator (Windows asks each time)">Admin</span>':'')+'</div>'+
+       '<p class="ver">'+ver+'</p>'+
+       // Windows: "Run as administrator" (off at first); turning it on shows what it means and needs "Turn it on".
+       // An app that gains nothing from it has no switch, only a small line saying so.
+@@ -494,7 +500,7 @@ function draw(){
+       (I.platform==="windows"&&a.installed&&a.key!=="hub"&&!a.service&&(a.adminCan||[]).length?'<label class="adm" title="Open it as administrator from aGoldenHub (Windows asks each time)"><span>Run as administrator</span><span class="tg sm"><input type="checkbox" data-admin="'+a.key+'"'+(a.admin?" checked":"")+'><i></i></span></label>':'')+(WN[a.key]?'<div class="wn" style="margin-top:10px;font-size:14px;border-top:1px solid var(--line);padding-top:8px">'+WN[a.key]+'</div>':'')+(a.path?'<p class="small muted" style="margin:4px 0 0">'+esc(a.path)+'</p>':'')+'<div class="acts">'+acts+'</div>'+(pg?'<div class="bar"><i style="width:'+Math.max(3,+pg.pct||0)+'%"></i></div>':'')+'</div>'];
+   })));
+   const tg=(id,on)=>'<label class="tg"><input type="checkbox" id="'+id+'"'+(on?" checked":"")+'><i></i></label>';
+-  put($("#settings"),'<div class="sw"><div class="t"><b>Tell me about updates</b><small>'+(I.platform==="windows"?"aGoldenHub checks GitHub for new versions by itself every few hours and shows a Windows notification. It checks only while aGoldenHub is running: open, in the tray (if a tray switch is on), or started hidden by Start with Windows. Off: it only checks when you press Check for updates.":I.platform==="linux"?"aGoldenHub checks GitHub for new versions by itself every few hours and shows a notification. It checks only while aGoldenHub is running: open, in the tray (if a tray switch is on), or started hidden by Start when I sign in. Off: it only checks when you press Check for updates.":"aGoldenHub checks GitHub for new versions by itself a few times a day and shows a notification. Off: it only checks when you pull down.")+'</small></div>'+tg("s_notify",I.notify)+'</div>'+
++  put($("#settings"),'<div class="sec" style="margin-top:0">General</div><div class="sw"><div class="t"><b>Tell me about updates</b><small>'+(I.platform==="windows"?"aGoldenHub checks GitHub for new versions by itself every few hours and shows a Windows notification. It checks only while aGoldenHub is running: open, in the tray (if a tray switch is on), or started hidden by Start with Windows. Off: it only checks when you press Check for updates.":I.platform==="linux"?"aGoldenHub checks GitHub for new versions by itself every few hours and shows a notification. It checks only while aGoldenHub is running: open, in the tray (if a tray switch is on), or started hidden by Start when I sign in. Off: it only checks when you press Check for updates.":"aGoldenHub checks GitHub for new versions by itself a few times a day and shows a notification. Off: it only checks when you pull down.")+'</small></div>'+tg("s_notify",I.notify)+'</div>'+
+     (DESK()?'<div class="sw"><div class="t"><b>Update log</b><small>What each update and "Update all" did (kept on this PC), to see why one didn\'t go through.</small></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="mini" onclick="showUpdateLog()">Show the update log</button><button type="button" class="mini" onclick="clearUpdateLog(this)">Clear the log</button></span></div>':'')+
+     (I.platform==="android"?'<div class="sw"><div class="t"><b>Install without asking (root)</b><small>Installs and updates go through with no Android prompt, including first installs. Needs root (APatch).</small></div>'+tg("s_root",I.root)+'</div>'+
+       (I.root?'<div class="sw"><div class="t"><b>Update my apps automatically</b><small>A few times a day, new versions are installed quietly in the background. You get one notification saying what was updated.</small></div>'+tg("s_auto",I.auto)+'</div>':''):'')+
+@@ -517,7 +523,7 @@ async function load(fresh){
+    in front), right away when it comes back, and just after Open / Stop, so Open turns into Stop / Force close */
+ let polling=false, pollAgain=false;
+ /* Opening an app (the tiles at the top, Open on a card, the tile pop-up): right away its tile / button shows it's
+-   starting and can't be pressed again; once its program is running, "aGoldenX is open"; nothing after 15 seconds, or No
++   starting and can't be pressed again; once its program is running, "aGoldenX is opening!" (already running and brought to the front: "aGoldenX is open"); nothing after 15 seconds, or No
+    in Windows' administrator prompt: it says so. Only this PC is asked (which apps run); nothing goes online. */
+ const STARTING={};
+ async function openApp(k){
+@@ -533,7 +539,7 @@ async function openApp(k){
+   const t0=Date.now();
+   while(Date.now()-t0<15000){
+     await new Promise(z=>setTimeout(z,700));
+-    try{ const q=await call("running",{}); if((q.keys||[]).includes(k)){ x.running=true; end(x.name+" is open",5000); pollRunning(); return; } }catch(e){}
++    try{ const q=await call("running",{}); if((q.keys||[]).includes(k)){ x.running=true; end(x.name+" is opening!",5000); pollRunning(); return; } }catch(e){}
+   }
+   end(x.name+" didn't start"+(r&&r.note?" ("+r.note+")":" (nothing was running 15 seconds later)")+".",10000); pollRunning();
+ }
+@@ -639,6 +645,7 @@ document.addEventListener("click",async e=>{
+     else if(a==="link") await call("link",{url:b.dataset.u});
+     else if(a==="install") await install(k);
+     else if(a==="locate"){ await call("locate",{key:k}); await load(false); }
++    else if(a==="moveHome"){ try{ const r=await call("moveHome",{key:k}); if(r&&r.note) toast(r.note); }catch(e){ toast(String(e&&e.message||e)); } await load(false); }
+     else if(a==="uninstall"){ b.disabled=true; const r=await call("uninstall",{key:k}).finally(()=>{b.disabled=false; delete progress[k];}); if(r&&r.note) toast(r.note,6000); await load(false); }
+     else if(a==="stop"||a==="forceClose"){ b.disabled=true; b.textContent=a==="stop"?"Stopping…":"Closing…"; const r=await call(a,{key:k}).finally(()=>{b.disabled=false;}); if(r&&r.note) toast(r.note,5000);
+       const x=apps.find(y=>y.key===k); if(x&&!(r&&r.cancelled)){ x.running=false; draw(); }     // Open is back right away; the check below puts Stop back if it's still running
+@@ -1009,6 +1016,7 @@ async function showUpdateLog(){
+   if (!done() && !/[?&]editor=/.test(location.search)) { veil(true); setTimeout(function () { veil(false); }, 4000); } else veil(false);
+   /* where Settings is (the same search as the Updates card) */
+   function settingsRoot() {
++    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
+     var s = document.getElementById("textsize-slot"), e = document.querySelector("[data-ag-settings]");
+     if (e) return e;          // an app that says where its Settings is
+     if (s && s.closest) { e = s.closest("[id^=pane-],[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings]"); if (e && e !== document.body) return e; }
+@@ -1110,6 +1118,7 @@ async function showUpdateLog(){
+     function putBack() { hid.forEach(function (h) { h.style.display = ""; }); hid = []; list.forEach(function (g, i) { g.nodes.forEach(function (c, k) { var m = marks[i][k]; if (m.parentNode) m.parentNode.insertBefore(c, m); }); }); }
+     function show(i) {
+       at = i; putBack(); body.textContent = ""; body.scrollTop = 0;
++      try { window.dispatchEvent(new CustomEvent("ag-setup-screen", { detail: { at: i } })); } catch (e) {}      // the app fills in what its cards show (lists, folders, hotkeys), as it does when Settings opens
+       var dots = o.querySelectorAll(".agsu-dots i"); for (var d = 0; d < dots.length; d++) dots[d].className = d === i ? "on" : "";
+       o.querySelector(".agsu-st").textContent = T.step + (i + 1) + T.of + n;
+       var back = o.querySelector(".agsu-back"), next = o.querySelector(".agsu-next");
+@@ -1238,13 +1247,24 @@ async function showUpdateLog(){
+     if (!at) at = document.getElementById("ag-danger") || document.getElementById("ag-upd");
+     if (at && at.parentNode === root) root.insertBefore(c, at); else root.appendChild(c);
+   }
+-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
++  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
+      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
+      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
+   var AGB = window.agBottom || (window.agBottom = (function () {
+-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
++    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
++    // the app's Display card (text size, theme) comes right above them
++    function display(root) {
++      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
++      if (!d || d.matches(OWN)) return [];
++      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
++      // a plain list: its title and every line up to the next title
++      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
++      if (!h) return [d];
++      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
++      return out;
++    }
+     function order(root) {
+-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
++      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+       for (var i = els.length - 1; i >= 0; i--) {
+         var next = i === els.length - 1 ? null : els[i + 1];
+         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
+@@ -1343,15 +1363,15 @@ async function showUpdateLog(){
+       h: "Zone de danger", open: "Afficher", shut: "Masquer",
+       why: "Pour remettre l'app à zéro ou la désinstaller sans autre programme. Chaque bouton s'appuie 3 fois, puis l'app demande encore une fois.",
+       reset: "Réinitialiser l'app", resetW: "Remet tous les réglages comme au premier démarrage et efface ce que l'app garde (connexions, listes, historique). Vos fichiers enregistrés restent.",
+-      un: "Désinstaller", unW: "Ferme l'app et la supprime de cet appareil. Vos réglages restent au cas où vous la réinstallez. Vos fichiers enregistrés restent.",
++      un: "Désinstaller", unW: "Ferme l'app et supprime ses réglages, ses programmes d'aide et son démarrage à l'ouverture de session, puis vous dit où est son .exe pour que vous le supprimiez. Vos fichiers enregistrés restent, sauf si vous cochez la case dans la fenêtre qui s'ouvre. Un dossier que vous avez choisi vous-même reste toujours.",
+       unAll: "Désinstaller et effacer ses réglages", unAllW: "Comme Désinstaller, et efface aussi son dossier de réglages. Vos fichiers enregistrés restent.",
+       unA: "Désinstaller", unAW: "Android demande de confirmer, puis supprime l'app et ce qu'elle garde. Vos fichiers enregistrés (Documents ou le dossier choisi) restent.",
+       more: function (n) { return n === 1 ? "Appuyez encore 1 fois" : "Appuyez encore " + n + " fois"; }, fail: "Ça n'a pas marché : " }
+     : {
+       h: "Danger zone", open: "Show", shut: "Hide",
+       why: "Reset the app or uninstall it without anything else installed. Press a button 3 times, then the app asks once more.",
+-      reset: "Reset the app", resetW: "Every setting goes back to how it was on the first start, and what the app keeps (sign-ins, lists, history) is deleted. Files you saved stay.",
+-      un: "Uninstall", unW: "Closes the app and deletes it from this device. Its settings stay in case you install it again. Files you saved stay.",
++      reset: "Reset the app", resetW: "Every setting goes back to how it was on the first start, and its Settings folder (sign-ins, lists, history) is emptied. Files you saved stay.",
++      un: "Uninstall", unW: "Closes the app and deletes its settings, its helpers and its start-at-sign-in entry, then tells you where its .exe is so you can delete it. Files you saved stay unless you tick the box in the pop-up. A folder you picked yourself always stays.",
+       unAll: "Uninstall and delete its settings", unAllW: "Like Uninstall, and its settings folder is deleted too. Files you saved stay.",
+       unA: "Uninstall", unAW: "Android asks you to confirm, then removes the app and what it keeps. Files you saved (Documents or the folder you picked) stay.",
+       more: function (n) { return "Press " + n + " more time" + (n === 1 ? "" : "s"); }, fail: "That didn't work: " };
+@@ -1367,6 +1387,7 @@ async function showUpdateLog(){
+     return null;
+   }
+   function settingsRoot() {
++    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
+     var u = document.getElementById("ag-upd"); if (u && u.parentNode) return u.parentNode;
+     var s = document.getElementById("textsize-slot"), e;
+     if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
+@@ -1438,13 +1459,24 @@ async function showUpdateLog(){
+       });
+     }, function () {});
+   }
+-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
++  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
+      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
+      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
+   var AGB = window.agBottom || (window.agBottom = (function () {
+-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
++    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
++    // the app's Display card (text size, theme) comes right above them
++    function display(root) {
++      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
++      if (!d || d.matches(OWN)) return [];
++      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
++      // a plain list: its title and every line up to the next title
++      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
++      if (!h) return [d];
++      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
++      return out;
++    }
+     function order(root) {
+-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
++      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+       for (var i = els.length - 1; i >= 0; i--) {
+         var next = i === els.length - 1 ? null : els[i + 1];
+         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
+@@ -1477,6 +1509,41 @@ async function showUpdateLog(){
+   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+ })();
+ </script>
++<!-- aGolden pop-ups: the app's own questions and messages, in its own colours, never the browser's grey boxes.
++     agConfirm(text [, yes, no]) -> Promise<true|false>    agAlert(text) -> Promise    agPrompt(text, value) -> Promise<text|null>
++     Same block in every aGolden app. -->
++<script id="ag-pop">
++(function () {
++  if (window.agConfirm) return;
++  var FR = /^fr/i.test(document.documentElement.lang || "");
++  var css = "#agpop{position:fixed;inset:0;z-index:2147483640;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}" +
++    "#agpop .agp-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5);max-height:86vh;display:flex;flex-direction:column}" +
++    "#agpop .agp-t{white-space:pre-wrap;word-wrap:break-word;font-size:14px;line-height:1.5;margin:0 0 12px;overflow:auto}" +
++    "#agpop input{width:100%;box-sizing:border-box;margin:0 0 12px;padding:8px 10px;border-radius:3px;border:1px solid var(--line,#2c3038);background:var(--bg,var(--ink,#14161a));color:inherit;font:inherit}" +
++    "#agpop .agp-r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}#agpop button{width:auto!important;margin:0!important}";
++  function open(text, kind, value, yes, no) {
++    return new Promise(function (done) {
++      if (!document.getElementById("agpop-css")) { var st = document.createElement("style"); st.id = "agpop-css"; st.textContent = css; document.head.appendChild(st); }
++      var o = document.createElement("div"); o.id = "agpop"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true");
++      var b = document.createElement("div"); b.className = "agp-b"; o.appendChild(b);
++      var t = document.createElement("div"); t.className = "agp-t"; t.textContent = String(text == null ? "" : text); b.appendChild(t);
++      var inp = null; if (kind === "prompt") { inp = document.createElement("input"); inp.type = "text"; inp.value = value == null ? "" : String(value); b.appendChild(inp); }
++      var r = document.createElement("div"); r.className = "agp-r"; b.appendChild(r);
++      var end = function (v) { o.remove(); document.removeEventListener("keydown", key, true); done(v); };
++      var ok = document.createElement("button"); ok.type = "button"; ok.className = "gold"; ok.textContent = yes || (kind === "alert" ? "OK" : FR ? (kind === "prompt" ? "OK" : "Oui") : (kind === "prompt" ? "OK" : "Yes"));
++      ok.onclick = function () { end(kind === "prompt" ? inp.value : true); };
++      if (kind !== "alert") { var c = document.createElement("button"); c.type = "button"; c.className = "ghost"; c.textContent = no || (FR ? "Annuler" : "Cancel"); c.onclick = function () { end(kind === "prompt" ? null : false); }; r.appendChild(c); }
++      r.appendChild(ok);
++      var key = function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(kind === "prompt" ? null : kind === "alert" ? undefined : false); } else if (e.key === "Enter" && (!inp || document.activeElement === inp)) { e.preventDefault(); ok.click(); } };
++      document.addEventListener("keydown", key, true);
++      document.body.appendChild(o); try { (inp || ok).focus(); if (inp) inp.select(); } catch (e) {}
++    });
++  }
++  window.agConfirm = function (text, yes, no) { return open(text, "confirm", null, yes, no); };
++  window.agAlert = function (text) { return open(text, "alert"); };
++  window.agPrompt = function (text, value) { return open(text, "prompt", value); };
++})();
++</script>
+ <!-- aGolden Updates card: "Check for updates" and "Force update" always at the bottom of Settings, and the switch
+      "Install right away when I press Check for updates". Same block in every aGolden app. -->
+ <script id="ag-updcard">
+@@ -1491,8 +1558,8 @@ async function showUpdateLog(){
+   window.agUpdNow = nowOn;
+   var APP = (document.querySelector("script[data-agname]") || { getAttribute: function () { return document.title; } }).getAttribute("data-agname") || document.title || "";
+   var FR = /^fr/i.test(document.documentElement.lang || "");
+-  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée).", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
+-                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck).", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
++  var T = FR ? { now: "Installer tout de suite quand j'appuie sur Rechercher les mises à jour", nowWhy: "Activé : une nouvelle version trouvée par votre recherche s'installe aussitôt. Désactivé : l'app dit seulement ce qu'elle a trouvé et attend que vous appuyiez sur Mettre à jour.", h: "Mises à jour", chk: "Rechercher les mises à jour", force: "Forcer la mise à jour", sure: "Toucher encore pour réinstaller", cmdH: "Une fenêtre d'invite de commandes va s'afficher quelques secondes", cmd1: "Pour installer la mise à jour, l'app lance l'invite de commandes de Windows : une petite fenêtre noire qui attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", cmd2: "Rien d'autre n'y est lancé et rien n'est installé ailleurs. Ne la fermez pas pendant qu'elle travaille.", cmdYes: "Installer la mise à jour", cmdNo: "Pas maintenant", cancel: "Pas installée.", why: "Forcer réinstalle la toute dernière version, même si c'est déjà celle-ci (utile quand une mise à jour est restée bloquée). Windows : pendant qu'une mise à jour s'installe, une petite fenêtre noire d'invite de commandes peut s'afficher quelques secondes. C'est l'invite de commandes de Windows, lancée par l'app : elle attend que l'app se ferme, met la nouvelle version à la place de l'ancien .exe, rouvre l'app et se ferme toute seule.", busy: "Un instant…", top: "La réponse s'affiche en haut de la fenêtre.", fail: "Ça n'a pas marché : " }
++                 : { now: "Install right away when I press Check for updates", nowWhy: "On: a new version found by a check you start yourself installs at once. Off: the app only says what it found and waits for you to press Update.", h: "Updates", chk: "Check for updates", force: "Force update", sure: "Tap again to reinstall it", cmdH: "A command window will show for a few seconds", cmd1: "To install the update, the app starts Windows' own command prompt: a small black window that waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", cmd2: "Nothing else runs in it, and nothing is installed anywhere else. Don't close it while it works.", cmdYes: "Install the update", cmdNo: "Not now", cancel: "Not installed.", why: "Force update downloads the newest version and installs it again, even when it's the one you have (handy when an update got stuck). Windows: while an update installs, a small black command window can show for a few seconds. It's Windows' own command prompt, started by the app: it waits for the app to close, puts the new version in place of the old .exe, opens the app again, and closes by itself.", busy: "One moment…", top: "The answer shows at the top of the window.", fail: "That didn't work: " };
+   function has(n) { try { return typeof window[n] !== "undefined" || eval("typeof " + n + " !== 'undefined'"); } catch (e) { return false; } }
+   function g(n) { try { return eval(n); } catch (e) { return undefined; } }       // the app's own top-level names (let/const included)
+   function note(r) { return r && typeof r === "object" ? (r.note || r.message || (r.ok === false ? T.fail + (r.error || "") : "")) : typeof r === "string" ? r : ""; }
+@@ -1535,15 +1602,44 @@ async function showUpdateLog(){
+   /* "Install right away": installs what a check you started found (the newest version, like Force update without asking
+      twice). window.agUpdInstall is what the shared top row calls after its own button finds an update. */
+   var installing = false;
+-  window.agUpdInstall = async function () { if (installing) return ""; installing = true; try { return await force(); } finally { installing = false; } };
++  window.agUpdInstall = async function () { if (installing) return ""; if (!(await cmdOk())) return T.cancel; installing = true; try { return await force(); } finally { installing = false; } };
++  /* Windows: before an update installs, an in-app pop-up says that a small command window will show for a few seconds
++     and what it does (every time). One answer covers the next half minute, so one update never asks twice. */
++  var okUntil = 0;
++  function cmdOk() {
++    if (!/Windows/i.test(navigator.userAgent) || /Android/i.test(navigator.userAgent) || Date.now() < okUntil) return Promise.resolve(true);
++    return new Promise(function (done) {
++      if (!document.getElementById("agcmd-css")) { var st = document.createElement("style"); st.id = "agcmd-css"; st.textContent = "#agcmd{position:fixed;inset:0;z-index:2147483600;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#agcmd .agcmd-b{max-width:520px;width:100%;background:var(--panel,var(--card,#1c1f25));color:var(--text,var(--fg,#e8e6df));border:1px solid var(--gold,#e3b341);border-radius:6px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.5)}#agcmd h3{margin:0 0 8px;color:var(--gold,#e3b341);font-size:16px}#agcmd p{margin:0 0 10px;font-size:13.5px;line-height:1.5;opacity:.9}#agcmd .agcmd-r{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}#agcmd button{width:auto!important;margin:0!important}"; document.head.appendChild(st); }
++      var o = document.createElement("div"); o.id = "agcmd"; o.setAttribute("role", "dialog");
++      o.innerHTML = '<div class="agcmd-b"><h3></h3><p class="agcmd-1"></p><p class="agcmd-2"></p><div class="agcmd-r"><button type="button" class="ghost agcmd-n"></button><button type="button" class="gold agcmd-y"></button></div></div>';
++      o.querySelector("h3").textContent = T.cmdH; o.querySelector(".agcmd-1").textContent = T.cmd1; o.querySelector(".agcmd-2").textContent = T.cmd2;
++      o.querySelector(".agcmd-n").textContent = T.cmdNo; o.querySelector(".agcmd-y").textContent = T.cmdYes;
++      var end = function (yes) { o.remove(); if (yes) okUntil = Date.now() + 30000; done(yes); };
++      o.querySelector(".agcmd-y").onclick = function () { end(true); }; o.querySelector(".agcmd-n").onclick = function () { end(false); };
++      o.addEventListener("keydown", function (e) { if (e.key === "Escape") end(false); });
++      document.body.appendChild(o); try { o.querySelector(".agcmd-y").focus(); } catch (e) {}
++    });
++  }
++  window.agCmdOk = cmdOk;
++  // the top row's own "Update to v…" button (and any other update button of the app's): the pop-up first
++  document.addEventListener("click", function (e) {
++    var b = e.target && e.target.closest && e.target.closest("button"); if (!b || b.closest("#agcmd") || Date.now() < okUntil) return;
++    var t = (b.getAttribute("data-agen") || b.textContent || "").replace(/\s+/g, " ").trim();
++    if (!/^(update to v|mettre à jour vers|update$|mettre à jour$)/i.test(t)) return;
++    if (b.getAttribute("data-k") && b.getAttribute("data-k") !== "hub") return;      // aGoldenHub updating another app: no command window
++    if (!/Windows/i.test(navigator.userAgent) || /Android/i.test(navigator.userAgent)) return;
++    e.preventDefault(); e.stopImmediatePropagation();
++    cmdOk().then(function (yes) { if (yes) b.click(); });
++  }, true);
+   function hookCommon() {        // apps with the shared update code: its check, when you start it, is followed by the install
+     if (!has("checkUpdates") || !has("installUpdate") || !has("updUI") || window.checkUpdates && window.checkUpdates.agNow) return;
+     var orig = window.checkUpdates; if (typeof orig !== "function") return;
+-    var w = async function (manual) { var r = await orig.apply(this, arguments); var U = g("updUI"); if (manual && nowOn() && U && U.availNow && !U.busy) await g("installUpdate")(); return r; };
++    var w = async function (manual) { var r = await orig.apply(this, arguments); var U = g("updUI"); if (manual && nowOn() && U && U.availNow && !U.busy && (await cmdOk())) await g("installUpdate")(); return r; };
+     w.agNow = true; try { window.checkUpdates = w; } catch (e) {}
+   }
+   /* where Settings is: the page around the Text size row, or the usual names */
+   function settingsRoot() {
++    var own = document.querySelector("[data-ag-secroot]"); if (own) return own;          // an app that names its own Settings area
+     var s = document.getElementById("textsize-slot"), e;
+     if (s && s.closest) { e = s.closest("section,[id^=tab-],[id^=page-],[id^=view-],[id$=Settings],[id$=settings],[id=settings],[id=set],.page,.view,.tabpage"); if (e && e !== document.body) return e; }
+     var ids = ["tab-set", "tab-settings", "settings", "page-settings", "view-settings", "viewSettings", "set", "setPage", "pane-settings", "sec-settings"];
+@@ -1574,19 +1670,30 @@ async function showUpdateLog(){
+     };
+     bf.onclick = async function () {
+       if (!armed) { armed = setTimeout(function () { armed = 0; bf.textContent = T.force; }, 4000); bf.textContent = T.sure; return; }
+-      clearTimeout(armed); armed = 0; bf.textContent = T.force; bf.disabled = true; say(T.busy);
++      clearTimeout(armed); armed = 0; bf.textContent = T.force; if (!(await cmdOk())) { say(T.cancel); return; } bf.disabled = true; say(T.busy);
+       try { say(await force()); } catch (e) { say(T.fail + (e && e.message || e)); } bf.disabled = false;
+     };
+     return c;
+   }
+   function version() { var v = document.querySelector("#agname .agv"); return v && v.textContent ? (FR ? "Version installée : " : "You have ") + v.textContent : ""; }
+-  /* The bottom of Settings, the same in every block (Start setup, Danger zone, Updates last): one order for all three,
++  /* The bottom of Settings, the same in every block (Display, Start setup, the aGoldenHub card, Updates, Danger zone last): one order for all three,
+      a card is moved only when it's really out of place, and changes the blocks make themselves never wake them up again
+      (no endless re-placing, no flicker). Same code in the three blocks: whichever loads first defines it. */
+   var AGB = window.agBottom || (window.agBottom = (function () {
+-    var IDS = ["ag-setup-card", "ag-danger", "ag-upd"], OWN = "#ag-setup-card,#ag-danger,#ag-upd,#ag-lang-card";
++    var IDS = ["ag-setup-card", "ag-hubcard", "ag-upd", "ag-danger"], OWN = "#ag-setup-card,#ag-hubcard,#ag-upd,#ag-danger,#ag-lang-card";
++    // the app's Display card (text size, theme) comes right above them
++    function display(root) {
++      var H = ".sec,h3.set-h", d = root.querySelector("#textsize-slot,.agts,#ag-theme"); while (d && d.parentNode !== root) d = d.parentNode;
++      if (!d || d.matches(OWN)) return [];
++      if (d.matches(H) || d.querySelector(H)) return [d];                 // a card of its own
++      // a plain list: its title and every line up to the next title
++      var h = d.previousElementSibling; while (h && !h.matches(H)) { if (h.querySelector(H)) { h = null; break; } h = h.previousElementSibling; }
++      if (!h) return [d];
++      var out = [h], e = h.nextElementSibling; while (e && !e.matches(H) && !e.querySelector(H) && !e.matches(OWN)) { out.push(e); e = e.nextElementSibling; }
++      return out;
++    }
+     function order(root) {
+-      var els = IDS.map(function (id) { return document.getElementById(id); }).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
++      var els = display(root).concat(IDS.map(function (id) { return document.getElementById(id); })).filter(function (e) { return e && e.parentNode === root; }), moved = 0;
+       for (var i = els.length - 1; i >= 0; i--) {
+         var next = i === els.length - 1 ? null : els[i + 1];
+         if (next === null) { if (root.lastElementChild !== els[i]) { root.appendChild(els[i]); moved++; } }
+@@ -1622,5 +1729,133 @@ async function showUpdateLog(){
+   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+ })();
+ </script>
++<script id="ag-sections">
++(function () {
++  if (window.__agSections) return; window.__agSections = 1;
++  var KEY = "ag-sec-fold", HEAD = ".sec,h3.set-h,.ag-secroot>.card>h2,.ag-secroot>div:not(.card)>.card>h2,.ag-secroot>.card>h3,.ag-secroot>div:not(.card)>.card>h3,.ag-secroot>.card>h4,.ag-secroot>div:not(.card)>.card>h4,.ag-secroot>.card>b,.ag-secroot>div:not(.card)>.card>b,.ag-secroot>.card>strong,.ag-secroot>div:not(.card)>.card>strong", KIT = "#ag-upd,#ag-hubcard,#ag-setup-card,#ag-lang-card";
++  var css = ".ag-secroot .ag-sech{font-size:15px!important;font-weight:800!important;letter-spacing:.07em!important;text-transform:uppercase!important;color:var(--gold,#e3b341)!important;margin-top:0!important;margin-bottom:10px;cursor:pointer!important;user-select:none;display:flex!important;align-items:center;gap:8px}" +
++    ".ag-secroot .ag-sech::after{content:'';margin-left:auto;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .15s;opacity:.8;flex:none}" +
++    ".ag-secroot .ag-sech[aria-expanded=false]::after{transform:rotate(-45deg)}" +
++    ".ag-secroot .ag-sech:focus-visible{outline:2px solid var(--gold,#e3b341);outline-offset:3px}" +
++    ".ag-secroot .ag-sech.ag-sec-mid{border-top:2px solid var(--line,#2c3038)!important;padding-top:16px!important;margin-top:20px!important}" +
++    ".ag-secroot>.card,.ag-secroot>section,.ag-secroot>.box,.ag-secroot>.ag-seccard,.ag-secroot>div:not(.card):not(.ag-seccard)>.card{border-color:rgba(227,179,65,.32)!important}" +
++    ".ag-secroot>#ag-upd.ag-seccard,.ag-secroot>#ag-hubcard.ag-seccard,.ag-secroot>#ag-setup-card.ag-seccard,.ag-secroot>#ag-lang-card.ag-seccard{border:1px solid rgba(227,179,65,.32)!important;border-radius:12px!important;padding:16px 18px!important;background:var(--card,var(--panel,#111318))!important;box-sizing:border-box!important}" +
++    ".ag-secroot>.ag-seccard{display:block;box-sizing:border-box;border:1px solid;border-radius:12px;background:var(--card,var(--panel,#111318));padding:16px 18px;margin:14px 0}" +
++    // the whole of Settings sits in one panel titled "Settings", its cards set apart by a gap
++    ".ag-secroot.ag-secpanel{border:1px solid var(--line,#2c3038)!important;border-radius:14px!important;padding:22px 22px 6px!important;background:rgba(127,127,127,.05);box-sizing:border-box}" +
++    ".ag-secroot .ag-sectitle{font-size:26px!important;font-weight:800!important;color:var(--gold,#e3b341)!important;margin:0 0 20px!important;padding:0!important;line-height:1.2;text-transform:none;letter-spacing:0}" +
++    ".ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 24px!important}" +
++    "@media (max-width:560px){.ag-secroot.ag-secpanel{padding:14px 12px 2px!important}.ag-secroot>.card,.ag-secroot>.ag-seccard,.ag-secroot>section,.ag-secroot>div:not(.card):not(.ag-seccard)>.card,.ag-secroot>#ag-danger{margin:0 0 16px!important}}" +
++    "html:not(.ag-sec-off) .ag-sec-folded{display:none!important}.ag-sec-empty{display:none!important}";
++  var folded = {}; try { folded = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
++  var save = function () { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) {} };
++  var keyOf = function (h) { return String(h.getAttribute("data-agen") || h.getAttribute("data-agsec") || h.textContent || "").replace(/\s+/g, " ").trim().toLowerCase(); };
++  function root() { var own = document.querySelector("[data-ag-secroot]"); if (own) return own; var u = document.getElementById("ag-upd"); return u && u.parentNode && u.parentNode !== document.body ? u.parentNode : null; }
++  // a bold word in the middle of a sentence is not a title: a title has no text right before or after it
++  var alone = function (e) { if (e.matches(".sec,h3.set-h") || /^H[234]$/.test(e.tagName)) return true; var a = e.previousSibling, b = e.nextSibling; return !(a && a.nodeType === 3 && a.nodeValue.trim()) && !(b && b.nodeType === 3 && b.nodeValue.trim()) && !e.closest("label,button,a,p"); };
++  var isHead = function (e) { return e && e.nodeType === 1 && e.matches(HEAD) && alone(e); };
++  var emptied = [];
++  var gone = function (c) { return c.classList.contains("ag-sec-empty") || c.tagName === "SCRIPT" || c.tagName === "STYLE"; };
++  function hideEmptied(r) { emptied.forEach(function (p) { if (p && p !== r && p.parentNode && ![].some.call(p.childNodes, function (c) { return c.nodeType === 1 ? !gone(c) : c.nodeType === 3 && c.nodeValue.trim(); })) p.classList.add("ag-sec-empty"); }); }
++  // what a title folds: what follows it up to the next title (or the end of its card)
++  function body(h) {
++    var out = [], e = h.nextElementSibling;
++    while (e && !isHead(e) && !(e.querySelector && [].some.call(e.querySelectorAll(HEAD), alone))) { out.push(e); e = e.nextElementSibling; }
++    return out;
++  }
++  function paint(h) {
++    var f = !!folded[keyOf(h)]; h.setAttribute("aria-expanded", f ? "false" : "true");
++    body(h).forEach(function (b) { b.classList.toggle("ag-sec-folded", f); });
++  }
++  function toggle(h) { var k = keyOf(h); if (folded[k]) delete folded[k]; else folded[k] = 1; save(); paint(h); }
++  var busy = false;
++  function run() {
++    var r = root(); if (!r) return;
++    busy = true;
++    try {
++      document.documentElement.classList.toggle("ag-sec-off", !!window.agSetupOpen);   // the start setup shows every group open
++      r.classList.add("ag-secroot");
++      // the outer panel and its "Settings" title (an app that already draws them keeps its own)
++      if (!r.hasAttribute("data-ag-secp")) {
++        r.setAttribute("data-ag-secp", "");
++        var cs = getComputedStyle(r); if (!(parseFloat(cs.borderTopWidth) > 0) && !r.hasAttribute("data-ag-nosecpanel")) r.classList.add("ag-secpanel");          // data-ag-nosecpanel: a page that is more than Settings
++      }
++      var own = r.hasAttribute("data-ag-nosecpanel") || [].some.call(r.querySelectorAll(":scope>h1,:scope>h2,:scope>*>h1,:scope>*>h2"), function (c) { return !c.classList.contains("ag-sectitle") && !c.closest(".card,.ag-seccard," + KIT) && !c.hidden && c.style.display !== "none"; });
++      var tt = r.querySelector(":scope>.ag-sectitle");
++      if (!own && !tt) { tt = document.createElement("h2"); tt.className = "ag-sectitle"; tt.setAttribute("data-ag-nosetup", ""); tt.textContent = "Settings"; r.insertBefore(tt, r.firstChild); }
++      else if (own && tt) tt.remove();
++      // the tray switches and the folder lines an app shows without a title of their own get a "Window" card
++      var tr = document.getElementById("trayRow");
++      if (tr && r.contains(tr) && !tr.closest("#ag-wincard")) {
++        var th = null, x = tr.previousElementSibling; while (x && !th) { if (isHead(x)) th = x; x = x.previousElementSibling; }
++        var inWin = (th && /^(window|fenêtre)$/i.test(keyOf(th))) || (tr.firstElementChild && tr.firstElementChild.classList.contains("card"));
++        if (!inWin) {
++          var host = tr; while (host.parentNode && host.parentNode !== r) host = host.parentNode;
++          var wc = document.getElementById("ag-wincard"); if (wc) wc.remove();
++          wc = document.createElement("div"); wc.id = "ag-wincard"; wc.className = "card ag-seccard"; wc.innerHTML = '<div class="sec" style="margin-top:0">Window</div>';
++          emptied.push(tr.parentNode);
++          wc.appendChild(tr); ["agFolderRow", "agAppDirRow"].forEach(function (id) { var e = document.getElementById(id); if (e) wc.appendChild(e); });
++          r.insertBefore(wc, host.parentNode === r ? host.nextSibling : null);
++        }
++      }
++      var hs = [].slice.call(r.querySelectorAll(HEAD)).filter(function (h) { return alone(h) && !h.closest("#ag-danger") && !h.closest(".ag-sec-empty"); });
++      // the same group twice (the app's own "Updates" and the Updates card): one group, in the card
++      var first = {};
++      hs.forEach(function (h) { var k = keyOf(h); if (!k) return; if (!first[k] || (h.closest(KIT) && !first[k].closest(KIT))) first[k] = h; });
++      hs.forEach(function (h) {
++        var k = keyOf(h), keep = first[k]; if (!keep || keep === h) return;
++        var into = keep, last = body(keep); last = last.length ? last[last.length - 1] : keep;
++        var mine = body(h), card = h.parentNode;
++        mine.forEach(function (b) { last.parentNode.insertBefore(b, last.nextSibling); last = b; });
++        h.classList.add("ag-sec-empty"); h.setAttribute("data-ag-merged", "");
++        if (card && card !== r && ![].some.call(card.children, function (c) { return !c.classList.contains("ag-sec-empty"); })) card.classList.add("ag-sec-empty");
++        void into;
++      });
++      // a line the app marks as an update setting (data-ag-upd-row) sits in the Updates card, below its buttons
++      var upd = document.getElementById("ag-upd"); if (upd) [].forEach.call(document.querySelectorAll("[data-ag-upd-row]"), function (e) { if (!upd.contains(e)) { emptied.push(e.parentNode); e.style.marginTop = "8px"; upd.appendChild(e); } });
++      // one card per group, like aGoldenHub: a group in a plain list gets a card of its own, and a second group inside
++      // a card moves to a card of its own just below it (same kind of card)
++      var cardClass = ""; [].some.call(r.children, function (c) { if (c.classList.contains("card") && !c.classList.contains("ag-seccard") && !c.matches(KIT + ",#ag-danger")) { cardClass = "card"; return true; } return false; });
++      if (!cardClass) [].forEach.call(r.querySelectorAll(KIT), function (c) { if (c.parentNode === r) c.classList.add("ag-seccard"); });
++      hs.forEach(function (h) {
++        if (h.classList.contains("ag-sec-empty") || h.closest(KIT)) return;
++        var p = h.parentNode, items = [h].concat(body(h)), box;
++        if (p === r) {
++          box = document.createElement("div"); box.className = "ag-seccard" + (cardClass ? " " + cardClass : "");
++          r.insertBefore(box, h); items.forEach(function (e) { box.appendChild(e); });
++        } else if (p.parentNode === r && p.firstElementChild !== h) {
++          box = document.createElement(p.tagName); box.className = p.className; box.classList.add("ag-secsplit");
++          emptied.push(p); r.insertBefore(box, p.nextSibling); items.forEach(function (e) { box.appendChild(e); });
++        }
++      });
++      hideEmptied(r);
++      hs.forEach(function (h) {
++        if (h.classList.contains("ag-sec-empty")) return;
++        if (!h.classList.contains("ag-sech")) {
++          h.classList.add("ag-sech"); h.setAttribute("role", "button"); h.tabIndex = 0;
++          h.addEventListener("click", function (e) { if (e.target.closest("a,button,input,select,label")) return; toggle(h); });
++          h.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(h); } });
++        }
++        // a title in the middle of a card or list gets a line above it
++        var p = h.previousElementSibling; while (p && (p.offsetParent === null && !p.classList.contains("ag-sec-folded"))) p = p.previousElementSibling;
++        h.classList.toggle("ag-sec-mid", !!p);
++        paint(h);
++      });
++    } finally { setTimeout(function () { busy = false; }, 0); }
++  }
++  function go() {
++    var st = document.createElement("style"); st.id = "ag-sections-css"; st.textContent = css; document.head.appendChild(st);
++    run();
++    var t = 0; new MutationObserver(function () { if (busy || t) return; t = setTimeout(function () { t = 0; run(); }, 250); }).observe(document.body, { childList: true, subtree: true });
++    document.addEventListener("ag-setup-screen", function () { setTimeout(run, 0); });
++    // a safety net for cards drawn while this block was busy: anything not dressed yet gets its turn
++    var needs = function () { var r = root(); if (!r) return false;
++      if (!r.querySelector(":scope>.card:not(.ag-seccard):not(#ag-upd):not(#ag-hubcard):not(#ag-setup-card):not(#ag-lang-card)") && r.querySelector(":scope>#ag-upd:not(.ag-seccard),:scope>#ag-hubcard:not(.ag-seccard),:scope>#ag-setup-card:not(.ag-seccard)")) return true;
++      return [].some.call(r.querySelectorAll(HEAD), function (h) { return !h.classList.contains("ag-sech") && !h.classList.contains("ag-sec-empty") && !h.closest("#ag-danger,.ag-sec-empty") && alone(h); }); };
++    setInterval(function () { var off = !!window.agSetupOpen; if (document.documentElement.classList.contains("ag-sec-off") !== off || (!busy && needs())) run(); }, 500);
++  }
++  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
++})();
++</script>
+ </body>
+ </html>

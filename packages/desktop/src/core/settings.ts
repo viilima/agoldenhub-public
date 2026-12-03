@@ -1,13 +1,17 @@
 import path from 'node:path';
+import fs from 'node:fs/promises';
 import { app } from 'electron';
 import {
 	asBoolean,
+	errorCode,
+	errorMessage,
 	isRecord,
 	readJson,
 	serial,
 	writeFileAtomic,
 	writeFileAtomicSync
 } from '../base/index.js';
+import { ulog } from './log.js';
 import type { Latest, Settings, SettingsBucket, UseDay } from '../base/index.js';
 const dataFile = (): string => path.join(app.getPath('userData'), 'hub.json');
 /** what a first start has: every switch off, nothing found or asked yet */
@@ -118,8 +122,16 @@ async function loadData(): Promise<void> {
 	let raw: unknown;
 	try {
 		raw = await readJson(dataFile());
-	} catch {
-		return; // no hub.json yet, or not JSON: the defaults stay
+	} catch (e) {
+		// no hub.json yet: the defaults stay. One that can't be read is kept as hub.json.bad (the next save would
+		// overwrite it) and the defaults stay too.
+		if (errorCode(e) === 'ENOENT') return;
+		const bad = `${dataFile()}.bad`;
+		await fs.rename(dataFile(), bad).catch(() => {});
+		ulog(
+			`hub.json couldn't be read (${errorMessage(e)}): kept as ${bad}, starting with the defaults`
+		);
+		return;
 	}
 	if (isRecord(raw)) Object.assign(D, parseSettings(raw));
 }

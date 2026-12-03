@@ -58,33 +58,18 @@ describe('AGC.md', () => {
 	});
 });
 
-describe('AGC.text and AGC.tool', () => {
+describe('AGC.text', () => {
 	test('text joins the text blocks, trimmed, skipping the rest', () => {
 		expect(
 			AGC.text({
 				content: [
 					{ type: 'text', text: '  Hello' },
-					{ type: 'tool_use', input: {} },
+					{ type: 'other' },
 					{ type: 'text', text: ' world ' }
 				]
 			})
 		).toBe('Hello world');
 		expect(AGC.text({ content: [] })).toBe('');
-	});
-
-	test('tool gives the first tool input, or throws', () => {
-		expect(
-			AGC.tool({
-				content: [
-					{ type: 'text', text: 'x' },
-					{ type: 'tool_use', input: { a: 1 } },
-					{ type: 'tool_use', input: { a: 2 } }
-				]
-			})
-		).toEqual({ a: 1 });
-		expect(() => AGC.tool({ content: [{ type: 'text', text: 'x' }] })).toThrow(
-			"Claude's answer couldn't be read."
-		);
 	});
 });
 
@@ -114,13 +99,13 @@ describe('AGC.ask', () => {
 
 	test('without a key it throws before asking anything', async () => {
 		void claudeKey.save('   ');
-		await expect(AGC.ask('app', {})).rejects.toThrow('Add your Claude API key first');
+		await expect(AGC.ask({})).rejects.toThrow('Add your Claude API key first');
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	test('sends the request with the key to the Messages API', async () => {
 		respond(200, { content: [] });
-		await AGC.ask('app', { model: 'm', max_tokens: 5 });
+		await AGC.ask({ model: 'm', max_tokens: 5 });
 		const [url, init] = fetchMock.mock.calls[0] ?? [];
 		expect(url).toBe('https://api.anthropic.com/v1/messages');
 		expect(init?.method).toBe('POST');
@@ -132,22 +117,20 @@ describe('AGC.ask', () => {
 		});
 	});
 
-	test('reads text and tool_use blocks; unknown or malformed blocks are "other"', async () => {
+	test('reads text blocks; unknown or malformed blocks are "other"', async () => {
 		respond(200, {
 			content: [
 				{ type: 'text', text: 'hi' },
 				{ type: 'tool_use', input: { a: 1 } },
-				{ type: 'tool_use', input: 'nope' },
 				{ type: 'text', text: 3 },
 				{ type: 'thinking' },
 				null
 			]
 		});
-		expect(await AGC.ask('app', {})).toEqual({
+		expect(await AGC.ask({})).toEqual({
 			content: [
 				{ type: 'text', text: 'hi' },
-				{ type: 'tool_use', input: { a: 1 } },
-				{ type: 'tool_use', input: {} },
+				{ type: 'other' },
 				{ type: 'other' },
 				{ type: 'other' },
 				{ type: 'other' }
@@ -157,12 +140,12 @@ describe('AGC.ask', () => {
 
 	test('an OK answer that is not JSON has no content', async () => {
 		respond(200, 'not json');
-		expect(await AGC.ask('app', {})).toEqual({ content: [] });
+		expect(await AGC.ask({})).toEqual({ content: [] });
 	});
 
 	test('no connection', async () => {
 		fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-		await expect(AGC.ask('app', {})).rejects.toThrow("Couldn't reach Claude.");
+		await expect(AGC.ask({})).rejects.toThrow("Couldn't reach Claude.");
 	});
 
 	test.each([
@@ -171,7 +154,7 @@ describe('AGC.ask', () => {
 		[529, 'Claude is busy right now.']
 	])('status %d', async (status, message) => {
 		respond(status, { error: { message: 'raw' } });
-		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+		await expect(AGC.ask({})).rejects.toThrow(message);
 	});
 
 	test.each([
@@ -181,7 +164,7 @@ describe('AGC.ask', () => {
 		['<html>', "Claude couldn't answer (400)."]
 	])('other errors: the reason given (%j)', async (body, message) => {
 		respond(400, body);
-		await expect(AGC.ask('app', {})).rejects.toThrow(message);
+		await expect(AGC.ask({})).rejects.toThrow(message);
 	});
 });
 
@@ -206,7 +189,7 @@ describe('AGC.ask under the desktop app (it keeps the key and sends the request)
 			status: 200,
 			answer: { content: [{ type: 'text', text: 'hi' }] }
 		});
-		const answer = await AGC.ask('app', { model: 'm' });
+		const answer = await AGC.ask({ model: 'm' });
 		expect(hostCall).toHaveBeenCalledWith('claude', { request: { model: 'm' } });
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(AGC.text(answer)).toBe('hi');
@@ -214,15 +197,15 @@ describe('AGC.ask under the desktop app (it keeps the key and sends the request)
 
 	test('the host’s statuses give the same readable errors', async () => {
 		hostCall.mockResolvedValueOnce({ status: 401, answer: null });
-		await expect(AGC.ask('app', {})).rejects.toThrow("That Claude API key isn't accepted");
+		await expect(AGC.ask({})).rejects.toThrow("That Claude API key isn't accepted");
 		hostCall.mockResolvedValueOnce({ status: 529, answer: null });
-		await expect(AGC.ask('app', {})).rejects.toThrow('Claude is busy');
+		await expect(AGC.ask({})).rejects.toThrow('Claude is busy');
 	});
 
 	test('a host error (no key, no connection) comes through as it is', async () => {
 		hostCall.mockResolvedValueOnce({
 			error: "Couldn't reach Claude. Check the internet connection."
 		});
-		await expect(AGC.ask('app', {})).rejects.toThrow("Couldn't reach Claude");
+		await expect(AGC.ask({})).rejects.toThrow("Couldn't reach Claude");
 	});
 });

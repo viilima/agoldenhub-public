@@ -78,3 +78,21 @@ describe('download', () => {
 		await expect(download('timer', `${base}/file`, dir)).rejects.toThrow(/EISDIR/);
 	});
 });
+
+describe('download redirect', () => {
+	test('the hop after the first redirect may not redirect again', async () => {
+		const spy = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(
+				new Response(null, { status: 302, headers: { location: 'https://objects.example/f' } })
+			)
+			.mockRejectedValueOnce(new TypeError('fetch failed'));
+		try {
+			await expect(download('timer', `${base}/x`, path.join(root, 'r.bin'))).rejects.toThrow();
+			expect(spy.mock.calls[1]?.[0]).toBe('https://objects.example/f');
+			expect(spy.mock.calls[1]?.[1]).toMatchObject({ redirect: 'error' });
+		} finally {
+			spy.mockRestore();
+		}
+	});
+});

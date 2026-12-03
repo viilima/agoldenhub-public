@@ -135,3 +135,10 @@ describe('settings', () => {
 		expect(M.forgetUsage).toHaveBeenCalledOnce();
 	});
 });
+
+test('changes refuses a repo that is not in the catalog', async () => {
+	const r = (await call('changes', { repo: 'someone-else', from: '1', to: '2' })) as {
+		error?: string;
+	};
+	expect(r.error).toMatch(/repository/);
+});

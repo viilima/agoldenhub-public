@@ -1,4 +1,16 @@
-import { confirmBox, D, findApp, findExe, folderKey, isHere, save } from '../core/index.js';
+import {
+	C_ROOT,
+	confirmBox,
+	D,
+	DEFAULT_ROOT,
+	findApp,
+	findExe,
+	folderKey,
+	installRoot,
+	isHere,
+	LEGACY,
+	save
+} from '../core/index.js';
 import {
 	errorCode,
 	errorMessage,
@@ -16,6 +28,7 @@ import fs from 'node:fs/promises';
 import { app } from 'electron';
 import { linux, parseRegQuery, runEntryExe } from '../platform/index.js';
 import { progress } from './download.js';
+import { busy } from './install.js';
 import { closeApp, closeGently } from './processes.js';
 import { shortcutPath } from './system.js';
 /** the settings folders an app keeps (deleted too when asked) */
@@ -39,12 +52,26 @@ async function question(a: HereApp, exe: string): Promise<string> {
 
 /**
  * Is the exe's folder the app's own (<install folder>\<app folder>\<app exe>), whose other files go with it? Only
- * when both the folder and the file have the app's own names: a file located by hand under another name (Settings →
- * Locate) never takes its folder with it.
+ * when both the folder and the file have the app's own names and the folder sits in one of the install folders: a file
+ * located by hand under another name (Settings → Locate), or an aGoldenTimer folder in Downloads, never takes its folder
+ * with it. `roots`: the install folders (the current one, C:\Users\<you>\aGolden, C:\aGolden, the old place).
  */
-export const wipesFolder = (a: HereApp, exe: string): boolean =>
-	path.basename(path.dirname(exe)).toLowerCase() === folderKey(a) &&
-	path.basename(exe).toLowerCase() === a.win.exe.toLowerCase();
+export const wipesFolder = (a: HereApp, exe: string, roots: string[]): boolean => {
+	const dir = path.dirname(exe);
+	const parent = path.resolve(path.dirname(dir)).toLowerCase();
+	return (
+		path.basename(dir).toLowerCase() === folderKey(a) &&
+		path.basename(exe).toLowerCase() === a.win.exe.toLowerCase() &&
+		roots.some((r) => !!r && path.resolve(r).toLowerCase() === parent)
+	);
+};
+/** every folder apps are installed in (wipesFolder's `roots`) */
+const installRoots = async (): Promise<string[]> => [
+	await installRoot(),
+	DEFAULT_ROOT(),
+	C_ROOT(),
+	LEGACY()
+];
 
 /** Windows: closes it, removes its startup entry, Start menu shortcut, exe and folder (never its Files folder) */
 async function removeWindows(a: HereApp, exe: string): Promise<void> {
@@ -82,7 +109,7 @@ async function removeWindows(a: HereApp, exe: string): Promise<void> {
 		);
 	// its own folder (only the app's usual folder, never Desktop / Downloads where you may have put it yourself), but
 	// never its Files folder: what you saved with the app stays (<install folder>\<app>\Files), and so does the folder then
-	if (wipesFolder(a, exe)) {
+	if (wipesFolder(a, exe, await installRoots())) {
 		const dir = path.dirname(exe);
 		const list = await fs.readdir(dir).catch((): string[] => []);
 		await Promise.all(
@@ -111,6 +138,10 @@ type UninstallResult = { cancelled: true } | { note: string };
 async function uninstall(key: string): Promise<UninstallResult> {
 	const a = findApp(key);
 	if (!isHere(a) || key === 'hub') throw new Error("That can't be uninstalled from here.");
+	if (busy(key))
+		throw new Error(
+			`${a.name} is being installed or updated. Wait until it's done, then try again.`
+		);
 	const exe = await findExe(a);
 	if (!exe) throw new Error(`${a.name} isn't installed on this ${THIS_MACHINE}.`);
 	const dataDirs = dataFolders(a);

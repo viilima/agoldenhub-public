@@ -91,6 +91,14 @@ describe('under the desktop app (it keeps the key)', () => {
 		expect(key.message).toMatch(/no keyring/);
 	});
 
+	test('a save the app keeps also drops an earlier version’s localStorage copy', async () => {
+		localStorage.setItem('agc.key', 'sk-old');
+		hostCall.mockResolvedValueOnce({ has: true });
+		const key = await load();
+		await key.save('sk-new');
+		expect(localStorage.getItem('agc.key')).toBeNull();
+	});
+
 	test('removing: the app deletes it', async () => {
 		hostCall.mockResolvedValueOnce({ has: false });
 		const key = await load();

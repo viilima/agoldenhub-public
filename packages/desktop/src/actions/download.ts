@@ -67,7 +67,11 @@ async function download(key: string, url: string, dest: string): Promise<void> {
 		});
 		if (res.status >= 300 && res.status < 400) {
 			alive();
-			res = await fetch(redirectTarget(res.headers.get('location'), url), { signal: stop.signal });
+			// one hop only: a second redirect would skip redirectTarget()'s https check, so it fails instead
+			res = await fetch(redirectTarget(res.headers.get('location'), url), {
+				redirect: 'error',
+				signal: stop.signal
+			});
 		}
 		if (!res.ok) throw new Error(`The download failed (${res.status}).`);
 		if (!res.body) throw new Error('The download failed (no data).');

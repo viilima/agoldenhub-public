@@ -202,7 +202,7 @@ export const whatsNew = (key: string): Promise<void> =>
 				show({ kind: 'none' });
 				return;
 			}
-			const reply = await AGC.ask('agoldenhub', {
+			const reply = await AGC.ask({
 				model: 'claude-haiku-5-5',
 				max_tokens: 900,
 				messages: [

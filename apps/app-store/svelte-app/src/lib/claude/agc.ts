@@ -2,9 +2,9 @@
  * sent only to api.anthropic.com: by the desktop app's main process when it keeps the key (the `claude` call), else
  * from here.
  *   AGC.ready()             is there a key?
- *   AGC.ask(app, request)   one Messages API request -> the answer (JSON); throws with a readable message
- *   AGC.text(answer) / AGC.tool(answer)   the answer's text / its tool input
- *   AGC.md(markdown)        the answer's light Markdown as safe HTML
+ *   AGC.ask(request)        one Messages API request -> the answer (JSON); throws with a readable message
+ *   AGC.text(answer)        the answer's text
+ *   AGC.md(markdown)        the answer's light Markdown as blocks to draw (text only, never markup)
  * The key is held by key.svelte.js; its field (Settings → Claude) is ClaudeKeyField.svelte. */
 import { isRecord } from '@agoldenhub/types';
 import { callRecord } from '#lib/bridge.js';
@@ -13,10 +13,7 @@ import { claudeKey, hostKeepsKey } from './key.svelte.js';
 /** a Messages API request, as it is sent */
 type ClaudeRequest = Record<string, unknown>;
 
-type ContentBlock =
-	| { type: 'text'; text: string }
-	| { type: 'tool_use'; input: Record<string, unknown> }
-	| { type: 'other' };
+type ContentBlock = { type: 'text'; text: string } | { type: 'other' };
 
 /** the part of a Messages API answer that is used here */
 interface ClaudeAnswer {
@@ -24,13 +21,9 @@ interface ClaudeAnswer {
 }
 
 function parseBlock(raw: unknown): ContentBlock {
-	if (isRecord(raw)) {
-		if (raw.type === 'text' && typeof raw.text === 'string')
-			return { type: 'text', text: raw.text };
-		if (raw.type === 'tool_use')
-			return { type: 'tool_use', input: isRecord(raw.input) ? raw.input : {} };
-	}
-	return { type: 'other' };
+	return isRecord(raw) && raw.type === 'text' && typeof raw.text === 'string'
+		? { type: 'text', text: raw.text }
+		: { type: 'other' };
 }
 
 /** what the Messages API answered; anything that isn't an answer has no content */
@@ -82,7 +75,7 @@ async function askDirectly(request: ClaudeRequest): Promise<Reply> {
 	return { status: response.status, answer: await response.json().catch(() => null) };
 }
 
-async function ask(app: string, request: ClaudeRequest): Promise<ClaudeAnswer> {
+async function ask(request: ClaudeRequest): Promise<ClaudeAnswer> {
 	if (!claudeKey.has) throw new Error('Add your Claude API key first (Settings → Claude).');
 	const { status, answer } = await (hostKeepsKey() ? askThroughHost : askDirectly)(request);
 	if (status === 401)
@@ -99,11 +92,6 @@ const text = (answer: ClaudeAnswer): string =>
 		.map((block) => (block.type === 'text' ? block.text : ''))
 		.join('')
 		.trim();
-
-const tool = (answer: ClaudeAnswer): Record<string, unknown> => {
-	for (const block of answer.content) if (block.type === 'tool_use') return block.input;
-	throw new Error("Claude's answer couldn't be read.");
-};
 
 /** a piece of a line: plain, or **bold** */
 export interface MdPart {
@@ -146,4 +134,4 @@ function md(markdown: string): MdBlock[] {
 	return blocks;
 }
 
-export const AGC = { ready, ask, text, tool, md };
+export const AGC = { ready, ask, text, md };

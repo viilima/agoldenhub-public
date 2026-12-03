@@ -50,6 +50,7 @@ class ClaudeKey {
 		this.message = key ? 'Saving…' : 'Removing…';
 		try {
 			const answer = await callRecord('claudeKey', { key });
+			remove(STORAGE_KEY); // an earlier version's copy, if load() couldn't move it
 			this.has = answer.has === true;
 			this.message = this.has ? SAVED_BY_HOST : 'Key removed.';
 		} catch (error) {

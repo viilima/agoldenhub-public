@@ -178,6 +178,7 @@ export async function findSelf(): Promise<void> {
 export {
 	C_ROOT,
 	DEFAULT_ROOT,
+	LEGACY,
 	assetOf,
 	defaultPath,
 	exeOf,

@@ -70,11 +70,11 @@ At run time the app uses `resources/native/aghelper.exe` when packaged, else `na
 **Job `build`** (windows-latest):
 
 1. Node 22, `npm clean-install`, `npx turbo run build`.
-2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), or a one-off key with a warning (such an APK can't update an earlier install).
+2. Java 17 + Gradle 8.9; the signing key from secrets (`PUBLIC_KEYSTORE_*`), decoded inside the APK step and deleted when it ends; without it the build fails (an APK signed with another key can't update an earlier install).
 3. `npm run apk` → `aGoldenHub.apk`.
 4. Writes `apps/app-store/windows/update-config.json`, sets the version, `npm run helper -w @agoldenhub/app-store-windows`, `npm run dist` → `aGoldenHub.exe`.
 5. Release notes: [RELEASE-NOTES.md](../../../RELEASE-NOTES.md), the files changed since the previous release, SHA-256 sums, VirusTotal links (with `VIRUSTOTAL_API_KEY`), and `gh attestation verify` commands.
-6. Build provenance attestation, `gh release create v1.<run>` with the APK and EXE, then deletes all but the 3 newest releases.
+6. Build provenance attestation, `gh release create v1.<run>` with the APK and EXE, then deletes all but the 3 newest releases (their tags stay: the next release notes compare against them).
 
 **Job `linux`** (ubuntu-latest, after `build`): the same steps for `apps/app-store/linux-appimage` with `npm run dist:linux`, attests the AppImage, uploads it to the same release and appends a Linux section to its notes.
 

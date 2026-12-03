@@ -68,6 +68,29 @@ describe('install', () => {
 		expect(result.ok).toBe(false);
 		expect(toastState.shown).toBe(false);
 	});
+
+	test('already busy: does nothing, and leaves the other run’s busy mark', async () => {
+		hub.busy.gif = true;
+		const result = await install('gif');
+		expect(result.skipped).toBe(true);
+		expect(installed()).toEqual([]);
+		expect(hub.busy.gif).toBe(true);
+		delete hub.busy.gif;
+	});
+});
+
+describe('updateAll skips busy apps', () => {
+	test('an app already installing is left to that run', async () => {
+		apps = [
+			app({ key: 'a', name: 'A', updatable: true }),
+			app({ key: 'b', name: 'B', updatable: true })
+		];
+		hub.receive({ ...emptyHubInfo(), platform: 'windows', apps });
+		hub.busy.a = true;
+		await updateAll();
+		expect(installed()).toEqual(['b']);
+		delete hub.busy.a;
+	});
 });
 
 describe('updateAll', () => {

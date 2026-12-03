@@ -9,6 +9,8 @@ import { call, callRecord } from '#lib/bridge.js';
 
 /** installs or updates one app. `all`: part of "Update all", which says what happened itself. */
 export async function install(key: string, all?: boolean): Promise<InstallResult> {
+	// already going (a click, the tray, Update all): this run must not clear that one's busy mark
+	if (hub.busy[key]) return { ok: false, skipped: true, note: 'Already installing.' };
 	hub.busy[key] = true;
 	let result: InstallResult;
 	try {
@@ -36,7 +38,7 @@ let updatingAll = false;
 export async function updateAll(): Promise<void> {
 	if (updatingAll) return;
 	updatingAll = true;
-	const wanted = [...hub.updatable];
+	const wanted = hub.updatable.filter((app) => !hub.busy[app.key]);
 	const others = wanted.filter((app) => app.key !== 'hub'),
 		ownApp = wanted.find((app) => app.key === 'hub');
 	const done: string[] = [],

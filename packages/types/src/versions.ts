@@ -2,7 +2,7 @@
 
 const numbers = (version: string | null | undefined): number[] =>
 	(version ?? '')
-		.replace(/^v/, '')
+		.replace(/^[vV]/, '')
 		.split('.')
 		.map((part) => parseInt(part, 10) || 0);
 
@@ -20,7 +20,7 @@ export function compareVersions(a: string, b: string): number {
 
 /** "v1.2.0" -> "1.2": no leading v, no trailing ".0" past the second part */
 export function tidyVersion(version: string | null | undefined): string {
-	const parts = (version ?? '').trim().replace(/^v/, '').split('.');
+	const parts = (version ?? '').trim().replace(/^[vV]/, '').split('.');
 	while (parts.length > 2 && parts[parts.length - 1] === '0') parts.pop();
 	return parts.join('.');
 }

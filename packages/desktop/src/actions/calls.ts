@@ -1,4 +1,5 @@
 import {
+	APPS,
 	adminCan,
 	askClaude,
 	bucket,
@@ -310,8 +311,11 @@ const calls: CallTable = {
 /** the message of one commit in GitHub's compare answer, '' when it has none */
 const commitMessage = (c: unknown): string => asString(prop(prop(c, 'commit'), 'message'));
 calls['changes'] = async (a) => {
-	const repo = argStr(a, 'repo').replace(/[^\w.-]/g, ''),
-		from = argStr(a, 'from').replace(/[^\w.]/g, ''),
+	const repo = argStr(a, 'repo');
+	// only a repo from the catalog: the page's value is never put into a GitHub path otherwise
+	if (!repo || !APPS.some((x) => x.repo === repo))
+		throw new Error("That isn't an app's repository.");
+	const from = argStr(a, 'from').replace(/[^\w.]/g, ''),
 		to = argStr(a, 'to').replace(/[^\w.]/g, '');
 	const r = await ghFetch(`${repo}/compare/v${from}...v${to}`);
 	if (!r.ok) throw new Error(`GitHub answered ${r.status}`);

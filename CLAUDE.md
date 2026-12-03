@@ -1,59 +1,59 @@
 # aGoldenHub monorepo
 
-aGoldenHub lists every aGolden app with its installed and newest version, and installs, updates, opens and uninstalls them. One SvelteKit page ([apps/app-store/svelte-app](apps/app-store/svelte-app/README.md)) runs inside two hosts: an Electron app for Windows and Linux (code in [packages/desktop](packages/desktop/README.md), packaged by [apps/app-store/windows](apps/app-store/windows/README.md) and [apps/app-store/linux-appimage](apps/app-store/linux-appimage/README.md)) and an Android WebView app ([apps/app-store/android](apps/app-store/android/README.md)). npm workspaces + Turborepo.
+aGoldenHub lists every aGolden app with its installed and newest version, and installs, updates, opens and uninstalls them. One SvelteKit page ([apps/app-store/svelte-app](apps/app-store/svelte-app/README.md)) runs inside two hosts: Electron app for Windows and Linux (code in [packages/desktop](packages/desktop/README.md), packaged by [apps/app-store/windows](apps/app-store/windows/README.md) and [apps/app-store/linux-appimage](apps/app-store/linux-appimage/README.md)) and Android WebView app ([apps/app-store/android](apps/app-store/android/README.md)). npm workspaces + Turborepo.
 
 ## Documentation rule
 
-**When you change code, update the one doc that owns that topic in the same change.** Each topic is documented in exactly one file (the index below says which); every other file links to it instead of repeating it. When you add a topic, give it a home (the workspace's `README.md` or a file in its `docs/`) and add a line for it to this index. Never copy a topic's content into a second file; link to it.
+**When you change code, update one doc that owns that topic in same change.** Each topic is documented in exactly one file (the index below says which); every other file links to it instead of repeating it. When you add topic, give it home (the workspace's `README.md` or file in its `docs/`) and add line for it to this index. Never copy topic's content into second file; link to it.
 
 ## Doc index
 
 Root
 
-- [README.md](README.md): the user-facing product readme (features, downloads, privacy). Not developer docs.
+- [README.md](README.md): user-facing product readme (features, downloads, privacy). Not developer docs.
 - [CHANGELOG.md](CHANGELOG.md): user-facing history, newest first.
-- [RELEASE-NOTES.md](RELEASE-NOTES.md): the text at the top of the next GitHub release.
-- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, turbo tasks, caching, env vars, the pre-commit hook, adding a workspace.
-- [.github/SECURITY.md](.github/SECURITY.md): how to report a vulnerability.
+- [RELEASE-NOTES.md](RELEASE-NOTES.md): text at top of next GitHub release.
+- [docs/monorepo.md](docs/monorepo.md): workspace dependencies, turbo tasks, caching, env vars, pre-commit hook, adding workspace.
+- [.github/SECURITY.md](.github/SECURITY.md): how to report vulnerability.
 
-apps/app-store/svelte-app (`@agoldenhub/app-store-svelte-app`): the page
+apps/app-store/svelte-app (`@agoldenhub/app-store-svelte-app`): page
 
-- [apps/app-store/svelte-app/README.md](apps/app-store/svelte-app/README.md): what the page is, build settings, commands, folder layout, import conventions.
-- [apps/app-store/svelte-app/docs/state.md](apps/app-store/svelte-app/docs/state.md): the runes state modules, who writes them, `localStorage` keys.
-- [apps/app-store/svelte-app/docs/contract.md](apps/app-store/svelte-app/docs/contract.md): the `status` answer both hosts send (`HubInfo`, `AppEntry`, `updatable`), how desktop imports its types, how to change it.
-- [apps/app-store/svelte-app/docs/catalog.md](apps/app-store/svelte-app/docs/catalog.md): `catalog.json` and `admin-can.json`, who reads them, adding an app.
-- [apps/app-store/svelte-app/docs/errors-and-csp.md](apps/app-store/svelte-app/docs/errors-and-csp.md): where page errors go (`<svelte:boundary>`, `hooks.client.ts`, the `log` call) and the Content Security Policy in `vite.config.mjs`.
-- [apps/app-store/svelte-app/docs/host-bridge.md](apps/app-store/svelte-app/docs/host-bridge.md): every name between page and host: `HUBW`, `trayOpt`, `HUBA`, `AGDanger`, `agAndroid`, the call table, the `window.*` functions hosts call.
+- [apps/app-store/svelte-app/README.md](apps/app-store/svelte-app/README.md): what page is, build settings, commands, folder layout, import conventions.
+- [apps/app-store/svelte-app/docs/state.md](apps/app-store/svelte-app/docs/state.md): runes state modules, who writes them, `localStorage` keys.
+- [apps/app-store/svelte-app/docs/contract.md](apps/app-store/svelte-app/docs/contract.md): `status` answer both hosts send (`HubInfo` `AppEntry` `updatable`), how desktop imports its types, how to change it.
+- [apps/app-store/svelte-app/docs/catalog.md](apps/app-store/svelte-app/docs/catalog.md): `catalog.json`  `admin-can.json`who reads them, adding app.
+- [apps/app-store/svelte-app/docs/errors-and-csp.md](apps/app-store/svelte-app/docs/errors-and-csp.md): where page errors go (`<svelte:boundary>` `hooks.client.ts` `log` call) and Content Security Policy in `vite.config.mjs`.
+- [apps/app-store/svelte-app/docs/host-bridge.md](apps/app-store/svelte-app/docs/host-bridge.md): every name between page and host: `HUBW` `trayOpt` `HUBA` `AGDanger` `agAndroid`call table, `window.*` functions hosts call.
 
-apps/app-store: aGoldenHub, its page and three platforms (a folder, not a workspace)
+apps/app-store: aGoldenHub, its page and three platforms (a folder, not workspace)
 
-- [apps/app-store/README.md](apps/app-store/README.md): the four workspaces side by side.
+- [apps/app-store/README.md](apps/app-store/README.md): four workspaces side by side.
 
-apps/app-store/windows (`@agoldenhub/app-store-windows`) and apps/app-store/linux-appimage (`@agoldenhub/app-store-linux-appimage`): the desktop apps
+apps/app-store/windows (`@agoldenhub/app-store-windows`) and apps/app-store/linux-appimage (`@agoldenhub/app-store-linux-appimage`): desktop apps
 
-- [apps/app-store/windows/README.md](apps/app-store/windows/README.md): the portable `.exe`: what is Windows-only here (helper, afterPack), commands.
-- [apps/app-store/linux-appimage/README.md](apps/app-store/linux-appimage/README.md): the AppImage, commands.
+- [apps/app-store/windows/README.md](apps/app-store/windows/README.md): portable `.exe`what is Windows-only here (helper, afterPack), commands.
+- [apps/app-store/linux-appimage/README.md](apps/app-store/linux-appimage/README.md): AppImage, commands.
 
 apps/app-store/android (`@agoldenhub/app-store-android`)
 
 - [apps/app-store/android/README.md](apps/app-store/android/README.md): what it is, build requirements, env vars, source files.
-- [apps/app-store/android/docs/architecture.md](apps/app-store/android/docs/architecture.md): loading the page from assets, the Java bridges, reading `catalog.json`, `status`, stored preferences.
+- [apps/app-store/android/docs/architecture.md](apps/app-store/android/docs/architecture.md): loading page from assets, Java bridges, reading `catalog.json` `status`stored preferences.
 - [apps/app-store/android/docs/updates.md](apps/app-store/android/docs/updates.md): APK installs, root installs, background checks, auto-update, permissions.
 
 packages
 
-- [packages/desktop/README.md](packages/desktop/README.md): the Electron main process both desktop apps run, commands, generated folders.
-- [packages/desktop/docs/architecture.md](packages/desktop/docs/architecture.md): folders, layer rules, start-up, IPC and security, data on disk, the Windows helper protocol.
-- [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, the CI release workflow.
-- [packages/types/README.md](packages/types/README.md): what `@agoldenhub/types` exports, the "nothing app-specific" rule, runtime rules, commands.
-- [packages/svelte-components/README.md](packages/svelte-components/README.md): using the component library, what belongs in it, commands.
-- [packages/svelte-components/docs/components.md](packages/svelte-components/docs/components.md): each component's props and snippets, the theme CSS variables.
-- [packages/tsconfig/README.md](packages/tsconfig/README.md): the TypeScript presets and which tsconfig extends which.
-- [packages/eslint-config/README.md](packages/eslint-config/README.md): the shared lint rules and how a workspace config uses them.
+- [packages/desktop/README.md](packages/desktop/README.md): Electron main process both desktop apps run, commands, generated folders.
+- [packages/desktop/docs/architecture.md](packages/desktop/docs/architecture.md): folders, layer rules, start-up, IPC and security, data on disk, Windows helper protocol.
+- [packages/desktop/docs/packaging.md](packages/desktop/docs/packaging.md): build → copy-page → electron-builder (shared base + per-app config), asar contents, native helper build, versions, CI release workflow.
+- [packages/types/README.md](packages/types/README.md): what `@agoldenhub/types` exports, "nothing app-specific" rule, runtime rules, commands.
+- [packages/svelte-components/README.md](packages/svelte-components/README.md): using component library, what belongs in it, commands.
+- [packages/svelte-components/docs/components.md](packages/svelte-components/docs/components.md): each component's props and snippets, theme CSS variables.
+- [packages/tsconfig/README.md](packages/tsconfig/README.md): TypeScript presets and which tsconfig extends which.
+- [packages/eslint-config/README.md](packages/eslint-config/README.md): shared lint rules and how workspace config uses them.
 
 ## Using the monorepo
 
-Install once at the root with npm (the `packageManager` field pins its version): `npm install`. It installs every workspace and links them to each other.
+Install once at root with npm (the `packageManager` field pins its version): `npm install`. It installs every workspace and links them to each other.
 
 | Root command              | What                                                                                                                                |
 | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,9 +69,9 @@ Install once at the root with npm (the `packageManager` field pins its version):
 | `npm run format`          | Prettier over the repo (tabs, single quotes, width 100: [prettier.config.mjs](prettier.config.mjs))                                 |
 | `npm run check-format`    | Prettier in check mode: lists unformatted files, fails if any (CI runs it with `lint`, `typecheck`, `test:workspaces`)              |
 
-Before committing: `npm run format`, then `lint`, `typecheck`, `test`. The [pre-commit hook](docs/monorepo.md#pre-commit-hook) checks the same on staged and affected files.
+Before committing: `npm run format`then `lint` `typecheck` `test`. [pre-commit hook](docs/monorepo.md#pre-commit-hook) checks same on staged and affected files.
 
-Narrow a task to some workspaces with turbo's `--filter` (by package name); turbo still runs the `^build` of their dependencies first:
+Narrow task to some workspaces with turbo's `--filter` (by package name); turbo still runs `^build` of their dependencies first:
 
 ```sh
 npx turbo run test --filter=@agoldenhub/desktop        # desktop tests only
@@ -80,20 +80,20 @@ npx turbo run lint --filter='./packages/*'             # by folder
 npx turbo run build --filter=@agoldenhub/types...      # types and everything that depends on it
 ```
 
-`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app`, `@agoldenhub/desktop`, `@agoldenhub/app-store-windows`, `@agoldenhub/app-store-linux-appimage`, `@agoldenhub/app-store-android`, `@agoldenhub/types`, `@agoldenhub/svelte-components`.
+`npm run <script> -w <name>` runs one workspace's script directly, without turbo and without building its dependencies. Package names: `@agoldenhub/app-store-svelte-app` `@agoldenhub/desktop` `@agoldenhub/app-store-windows` `@agoldenhub/app-store-linux-appimage` `@agoldenhub/app-store-android` `@agoldenhub/types` `@agoldenhub/svelte-components`.
 
 ## Running turbo as an agent
 
-- Run turbo through `npx turbo …` from the repo root, never `cd` into a workspace first: turbo resolves `--filter` and the task graph from the root.
-- Narrow first: `--filter=<package>` for one workspace, `--affected` for everything changed since `main`. A full `npm run test` / `lint` rebuilds nothing that is cached, but its log is long.
+- Run turbo through `npx turbo …` from repo root, never `cd` into workspace first: turbo resolves `--filter` and task graph from root.
+- Narrow first: `--filter=<package>` for one workspace, `--affected` for everything changed since `main`. full `npm run test` / `lint` rebuilds nothing that is cached, but its log is long.
 - Keep output short: `--output-logs=errors-only` prints only failing tasks; `--log-order=grouped` stops parallel logs interleaving.
-- `--ui=stream` is the default outside a TTY; never pass `--ui=tui` (needs a terminal). Persistent tasks (`dev`, `start`, `vitest:watch`) never exit: run them in the background or not at all.
+- `--ui=stream` is default outside TTY; never pass `--ui=tui` (needs terminal). Persistent tasks (`dev` `start` `vitest:watch`) never exit: run them in background or not at all.
 - Look before running: `npx turbo ls` lists workspaces, `npx turbo ls <package>` shows its tasks and dependencies, `npx turbo run <task> --filter=<package> --dry=json` shows what would run and which cache hits.
-- A cache hit replays the old log (`cache hit, replaying logs`). If a result looks stale, rerun with `--force`, then check `turbo.json` inputs/`env` ([monorepo.md](docs/monorepo.md#caching)).
+-  cache hit replays old log (`cache hit, replaying logs`). If result looks stale, rerun with `--force`then check `turbo.json` inputs/`env` ([monorepo.md](docs/monorepo.md#caching)).
 
 ## Starting a new app
 
-`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`, the same four workspaces `apps/app-store` has: a SvelteKit page (static adapter, hash routing, one inlined `index.html`) and three minimal shells that show its build (the desktop ones copy it into `page/`, Android reads it as its assets). Versions are copied from `packages/desktop` and `apps/app-store/svelte-app`, so they never drift.
+`turbo gen app` ([turbo/generators/config.ts](turbo/generators/config.ts), templates in `turbo/generators/templates/app/`) scaffolds `apps/<name>/{svelte-app,windows,linux-appimage,android}`same four workspaces `apps/app-store` has: SvelteKit page (static adapter, hash routing, one inlined `index.html`) and three minimal shells that show its build (the desktop ones copy it into `page/`Android reads it as its assets). Versions are copied from `packages/desktop`  `apps/app-store/svelte-app`so they never drift.
 
 ```sh
 npx turbo gen app                                     # interactive: asks name, then product title
@@ -102,10 +102,10 @@ npx turbo run build typecheck lint --filter='./apps/golden-notes/*'   # check th
 npx agoldenhub-start golden-notes                     # see the window (this system's shell: -windows or -linux-appimage)
 ```
 
-- `name`: kebab-case folder and package name (`@agoldenhub/<name>-svelte-app`, `-windows`, `-linux-appimage`, `-android`); the Java package and app id use it without dashes (`com.agolden.goldennotes`). `title`: product name for window, `.exe` and AppImage (default: PascalCase of `name`).
-- It refuses an existing `apps/<name>/`, then runs `npm install` to link the new workspaces (the `apps/*/*` workspace glob finds them) and prettier over them.
-- Afterwards: add the new READMEs to the doc index above and rows to the workspace table in [monorepo.md](docs/monorepo.md#workspaces-and-their-dependencies). The app's screen is `apps/<name>/svelte-app/src/routes/+page.svelte`; `npx turbo run dev --filter=@agoldenhub/<name>-svelte-app` serves it in a browser.
-- Changing what new apps get: edit the templates (Handlebars; helpers `{{flat name}}`, `{{ver "<devDependency>"}}`) or the generator, then scaffold a throwaway app to check it and delete it.
+- `name`kebab-case folder and package name (`@agoldenhub/<name>-svelte-app` `-windows` `-linux-appimage` `-android`); Java package and app id use it without dashes (`com.agolden.goldennotes`). `title`product name for window, `.exe` and AppImage (default: PascalCase of `name`).
+- It refuses existing `apps/<name>/`then runs `npm install` to link new workspaces (the `apps/*/*` workspace glob finds them) and prettier over them.
+- Afterwards: add new READMEs to doc index above and rows to workspace table in [monorepo.md](docs/monorepo.md#workspaces-and-their-dependencies). app's screen is `apps/<name>/svelte-app/src/routes/+page.svelte` `npx turbo run dev --filter=@agoldenhub/<name>-svelte-app` serves it in browser.
+- Changing what new apps get: edit templates (Handlebars; helpers `{{flat name}}` `{{ver "<devDependency>"}}`) or generator, then scaffold throwaway app to check it and delete it.
 
 ## Where new code goes
 
@@ -125,15 +125,16 @@ npx agoldenhub-start golden-notes                     # see the window (this sys
 
 ## Conventions
 
-- **Tests** live in each workspace's `tests/` folder, mirroring the source path (`packages/desktop/src/core/status.ts` → `packages/desktop/tests/core/status.test.ts`), and run with Vitest: `npx turbo run test`. Pure logic is tested in Node; Svelte components in jsdom with Testing Library.
-- **TypeScript** is strict everywhere: every tsconfig extends a preset from [packages/tsconfig](packages/tsconfig/README.md) (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`…). Node-resolved workspaces write relative imports with `.js`. Don't loosen a preset to make an error go away.
+- **Tests** live in each workspace's `tests/` folder, mirroring source path (`packages/desktop/src/core/status.ts` → `packages/desktop/tests/core/status.test.ts`), and run with Vitest: `npx turbo run test`. Pure logic is tested in Node; Svelte components in jsdom with Testing Library.
+- **TypeScript** is strict everywhere: every tsconfig extends preset from [packages/tsconfig](packages/tsconfig/README.md) (`strict` `noUncheckedIndexedAccess` `exactOptionalPropertyTypes` `verbatimModuleSyntax`…). Node-resolved workspaces write relative imports with `.js`. Don't loosen preset to make error go away.
 - **Lint**: each workspace has its own `eslint.config.js` built from [packages/eslint-config](packages/eslint-config/README.md); `npm run lint` must pass.
-- **Barrels**: a folder with an `index.ts` is imported through it from outside; files inside it import each other directly.
-- **Desktop layers**: `base → platform → core → actions → shell`; a folder imports only from layers below it, through their barrels; importing a file starts nothing. Full rules: [architecture.md](packages/desktop/docs/architecture.md#layer-rules).
-- **Untrusted values**: everything from the other side of the host bridge, from disk or from GitHub is `unknown` until narrowed with the guards in `@agoldenhub/types` (or `argStr` / `argBool` in desktop call handlers).
-- **Hosts decide, the page shows**: version comparison, the app list and anything touching the machine belong to the hosts; the page renders the `status` answer.
-- Don't hand-edit generated folders: `apps/app-store/svelte-app/build`, `packages/desktop/{out,page}`, `apps/*/{windows,linux-appimage}/{out,dist}`, `apps/*/windows/native`, `packages/types/dist`.
+- **Barrels**: folder with `index.ts` is imported through it from outside; files inside it import each other directly.
+- **Desktop layers**: `base → platform → core → actions → shell`folder imports only from layers below it, through their barrels; importing file starts nothing. Full rules: [architecture.md](packages/desktop/docs/architecture.md#layer-rules).
+- **Untrusted values**: everything from other side of host bridge, from disk or from GitHub is `unknown` until narrowed with guards in `@agoldenhub/types` (or `argStr` / `argBool` in desktop call handlers).
+- **Hosts decide, page shows**: version comparison, app list and anything touching machine belong to hosts; page renders `status` answer.
+- Don't hand-edit generated folders: `apps/app-store/svelte-app/build` `packages/desktop/{out,page}` `apps/*/{windows,linux-appimage}/{out,dist}` `apps/*/windows/native` `packages/types/dist`.
 
 ## Pre-commit
 
-- **Always configure githooks if fresh clone**: use `git config core.hooksPath .githooks` to set the correct githooks
+- **Always configure githooks if fresh clone**: use `git config core.hooksPath .githooks` to set correct githooks
+

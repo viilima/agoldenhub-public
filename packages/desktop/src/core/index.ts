@@ -15,6 +15,7 @@ export {
 	findExeAnywhere,
 	findSelf,
 	installRoot,
+	LEGACY,
 	lockDown,
 	selfExe
 } from './locations.js';

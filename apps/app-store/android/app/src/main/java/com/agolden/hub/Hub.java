@@ -72,14 +72,21 @@ final class Hub {
     }
 
     // ------------------------------------------------------------------ root: installs without any prompt
-    /** Runs a command as root and returns what it printed ("" without root). */
+    /** Runs a command as root and returns what it printed ("" without root, or when it hung for 30 s and was stopped). */
     static String su(String cmd) {
+        Process p = null;
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd});
-            String out = readAll(p.getInputStream());
-            p.waitFor();
-            return out;
+            p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            final Process fp = p;
+            final String[] out = {""};
+            Thread rd = new Thread(() -> { try { out[0] = readAll(fp.getInputStream()); } catch (Exception ignored) { } });
+            rd.start();
+            if (!p.waitFor(30, TimeUnit.SECONDS)) return "";
+            rd.join(3000);
+            return out[0];
         } catch (Exception e) { return ""; }
+        finally { if (p != null) p.destroy(); }
     }
 
     static boolean useRoot(Context c) { return prefs(c).getBoolean("root", false); }
@@ -89,14 +96,19 @@ final class Hub {
         List<String> out = new ArrayList<>();
         if (!useRoot(c)) return out;
         StringBuilder cmd = new StringBuilder();
-        for (String[] a : apps(c)) if (!"hub".equals(a[0])) cmd.append("pidof ").append(a[5]).append(" >/dev/null && echo ").append(a[0]).append(";");
-        for (String line : su(cmd.toString()).split("\n")) if (!line.trim().isEmpty()) out.add(line.trim());
+        List<String> keys = new ArrayList<>();
+        for (String[] a : apps(c)) if (!"hub".equals(a[0])) { keys.add(a[0]); cmd.append("pidof ").append(a[5]).append(" >/dev/null && echo ").append(a[0]).append(";"); }
+        // su merges stderr into the output: keep only lines that are app keys
+        for (String line : su(cmd.toString()).split("\n")) if (keys.contains(line.trim())) out.add(line.trim());
         return out;
     }
 
+    /** Held around download + root install, so the background auto-update and a tap in the page never overlap. */
+    static final Object INSTALL_LOCK = new Object();
+
     interface Progress { void at(int pct); }
 
-    /** Downloads the newest APK of an app into a file. */
+    /** Downloads the newest APK of an app into a new temporary file (the caller deletes it). */
     static java.io.File download(Context c, String key, Progress pr) throws Exception {
         String[] app = find(c, key);
         JSONObject l = latestCache(c).optJSONObject(key);
@@ -117,7 +129,7 @@ final class Hub {
         }
         if (code != 200) throw new Exception("The download failed (" + code + ").");
         long total = h.getContentLengthLong(), done = 0;
-        java.io.File f = new java.io.File(c.getCacheDir(), key + ".apk");
+        java.io.File f = java.io.File.createTempFile(key, ".apk", c.getCacheDir());
         try (InputStream in = h.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(f)) {
             byte[] buf = new byte[65536];
             int n, last = -1;
@@ -128,7 +140,7 @@ final class Hub {
                 if (pct != last && pr != null) { last = pct; pr.at(pct); }
             }
         }
-        if (f.length() < 10000) throw new Exception("The download came back empty.");
+        if (f.length() < 10000) { f.delete(); throw new Exception("The download came back empty."); }
         return f;
     }
 
@@ -147,6 +159,13 @@ final class Hub {
         String out = "";
         boolean timedOut = false;
         Process p = null;
+        // the file must really be this app: a wrong or broken APK is never handed to pm as root
+        android.content.pm.PackageInfo info = c.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+        if (info == null || !pkg.equals(info.packageName)) {
+            apk.delete();
+            log("root install " + pkg + ": refused, the download is " + (info == null ? "not an APK" : info.packageName));
+            return "the downloaded file isn't " + pkg;
+        }
         try {
             p = new ProcessBuilder("su", "-c", "pm install -r -S " + apk.length() + " -i " + c.getPackageName() + " < '" + apk.getAbsolutePath() + "' 2>&1").redirectErrorStream(true).start();
             p.getOutputStream().close();
@@ -175,12 +194,16 @@ final class Hub {
     static List<String> autoUpdate(Context c) {
         List<String> did = new ArrayList<>();
         List<String[]> ups = updates(c);
+        List<String> busy = running(c);          // an app in use is left alone; the next run updates it
         ups.sort((x, y) -> Boolean.compare("hub".equals(x[0]), "hub".equals(y[0])));
         for (String[] u : ups) {
+            if (busy.contains(u[0])) continue;
+            if ("hub".equals(u[0])) CheckReceiver.updated(c, did);   // replacing aGoldenHub ends this process: tell first
             try {
-                java.io.File f = download(c, u[0], null);
-                if ("hub".equals(u[0])) prefs(c).edit().putString("autoDid", String.join(", ", did)).apply();
-                if (rootInstall(c, find(c, u[0])[5], f).isEmpty()) did.add(u[1] + " " + u[2]);
+                synchronized (INSTALL_LOCK) {
+                    java.io.File f = download(c, u[0], null);
+                    if (rootInstall(c, find(c, u[0])[5], f).isEmpty()) did.add(u[1] + " " + u[2]);
+                }
             } catch (Exception ignored) { }
         }
         return did;

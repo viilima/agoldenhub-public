@@ -42,6 +42,7 @@ import { tidyVersion } from '@agoldenhub/types';
 /** aGoldenHub updated itself: it closes in a moment so the new copy can take over */
 function quitSoon(): void {
 	state.quitting = true;
+	// app.quit() goes through 'before-quit' (shell/start.ts), which waits for other installs still running
 	setTimeout(() => {
 		app.quit();
 	}, 400);
@@ -70,6 +71,11 @@ function install(key: string, all: boolean): Promise<InstallResult> {
 	inflight.set(key, job);
 	return job;
 }
+/** is this app being installed or updated right now? (uninstall waits for it to end) */
+const busy = (key: string): boolean => inflight.has(key);
+/** resolves once every install running now has ended, or after `cap` ms (the quit waits for it) */
+const settled = (cap = 60000): Promise<void> =>
+	Promise.race([Promise.allSettled(inflight.values()).then(() => {}), sleep(cap)]);
 async function installLogged(key: string, all: boolean): Promise<InstallResult> {
 	const t0 = Date.now(),
 		L = D.latest[key] || {};
@@ -185,6 +191,8 @@ async function updateSelf(f: Fetched, L: Latest): Promise<InstallResult> {
 			'set /a tries+=1',
 			'if %tries% lss 60 goto wait',
 			`>>"${lg}" echo %date% %time%  hub: COULDN'T REPLACE the exe after 60 tries (still open?)`,
+			// the old copy starts again, so aGoldenHub doesn't just vanish
+			`start "" "${selfExe}"`,
 			'exit /b 1',
 			':run',
 			`>>"${lg}" echo %date% %time%  hub: replaced after %tries% tries, starting it`,
@@ -252,7 +260,11 @@ async function place(a: HereApp, f: Fetched, target: string, zipped: boolean): P
 			try {
 				if (LNX) await linux.place(from, target);
 				else if (zipped) await fs.cp(from, path.dirname(target), { recursive: true, force: true });
-				else await fs.copyFile(from, target);
+				else {
+					// written beside it first, then swapped in: a failed copy never leaves a half-written exe
+					await fs.copyFile(from, `${target}.new`);
+					await fs.rename(`${target}.new`, target);
+				}
 				lastErr = null;
 				break;
 			} catch (e) {
@@ -271,7 +283,8 @@ async function place(a: HereApp, f: Fetched, target: string, zipped: boolean): P
 	} finally {
 		await Promise.all([
 			f.drop(),
-			zipped && fs.rm(unzRoot, { recursive: true, force: true }).catch(() => {})
+			zipped && fs.rm(unzRoot, { recursive: true, force: true }).catch(() => {}),
+			!LNX && !zipped && fs.unlink(`${target}.new`).catch(() => {})
 		]);
 	}
 }
@@ -359,4 +372,4 @@ async function installCore(key: string): Promise<InstallResult> {
 	return { note: doneNote(a, L, target, !!existing, wasRunning) };
 }
 
-export { install };
+export { busy, install, settled };

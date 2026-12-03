@@ -5,9 +5,7 @@ on:
     paths-ignore: ['**.md', '.github/workflows/cleanup.yml']
   workflow_dispatch:
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 defaults:
   run:
     shell: bash
@@ -19,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -35,6 +35,10 @@ jobs:
   build:
     needs: check
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
 
@@ -55,28 +59,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Signing key (the public editions' own)
-        env:
-          KS_B64: ${{ secrets.PUBLIC_KEYSTORE_B64 }}
-          KS_PASS_SECRET: ${{ secrets.PUBLIC_KEYSTORE_PASS }}
-          KS_ALIAS_SECRET: ${{ secrets.PUBLIC_KEYSTORE_ALIAS }}
-        run: |
-          if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "KS_PASS=$KS_PASS_SECRET" >> "$GITHUB_ENV"
-            echo "KS_ALIAS=${KS_ALIAS_SECRET:-agoldenpublic}" >> "$GITHUB_ENV"
-          else
-            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -storepass oneoffkey -keypass oneoffkey \
-              -alias oneoff -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=aGoldenHub"
-            echo "KS_PASS=oneoffkey" >> "$GITHUB_ENV"
-            echo "KS_ALIAS=oneoff" >> "$GITHUB_ENV"
-            echo "::warning::No signing key secret: this build is signed with a one-off key, so it can't update over an earlier install."
-          fi
-          echo "KS_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Build aGoldenHub.apk
+        # the signing key lives only in this step: decoded here, deleted when it ends (also on failure)
         env:
           UPDATE_TOKEN: ''
-        run: npm run apk
+          KS_B64: ${{ secrets.PUBLIC_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.PUBLIC_KEYSTORE_PASS }}
+          KS_ALIAS_SECRET: ${{ secrets.PUBLIC_KEYSTORE_ALIAS }}
+        run: |
+          # every run publishes a release: one signed with another key couldn't update earlier installs
+          if [ -z "$KS_B64" ]; then echo "::error::No PUBLIC_KEYSTORE_B64 secret: can't sign the APK."; exit 1; fi
+          export KS_PATH="$RUNNER_TEMP/release.jks" KS_ALIAS="${KS_ALIAS_SECRET:-agoldenpublic}"
+          trap 'rm -f "$KS_PATH"' EXIT
+          echo "$KS_B64" | base64 -d > "$KS_PATH"
+          npm run apk
       - run: cp apps/app-store/android/app/build/outputs/apk/release/app-release.apk aGoldenHub.apk
 
       - name: Build aGoldenHub.exe
@@ -162,18 +158,23 @@ jobs:
           gh release create "v1.${{ github.run_number }}" aGoldenHub.apk aGoldenHub.exe -R "${{ github.repository }}" \
             --title "aGoldenHub 1.${{ github.run_number }}" --latest --notes-file release-body.md
       - name: Keep only the 3 newest versions
+        # releases only: their tags stay, the next release compares against them (v<from>...v<to>)
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release list -L 300 --exclude-drafts --json tagName,createdAt -q 'sort_by(.createdAt) | reverse | .[3:] | .[].tagName' -R "$GITHUB_REPOSITORY" |
           while read -r t; do
-            [ -n "$t" ] && gh release delete "$t" --yes --cleanup-tag -R "$GITHUB_REPOSITORY" || true
+            [ -n "$t" ] && gh release delete "$t" --yes -R "$GITHUB_REPOSITORY" || true
           done
 
   linux:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -46,6 +46,14 @@ describe('loadData', () => {
 			expect(D).toEqual(DEFAULTS);
 		}
 	});
+	test('a hub.json that is not JSON is kept as hub.json.bad', async () => {
+		fs.mkdirSync(path.dirname(hubJson), { recursive: true });
+		fs.writeFileSync(hubJson, '{broken');
+		await loadData();
+		expect(fs.existsSync(hubJson)).toBe(false);
+		expect(fs.readFileSync(`${hubJson}.bad`, 'utf8')).toBe('{broken');
+		expect(D).toEqual(DEFAULTS);
+	});
 });
 
 describe('parseSettings', () => {

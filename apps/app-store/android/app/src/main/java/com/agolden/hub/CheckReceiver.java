@@ -26,6 +26,8 @@ public class CheckReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent i) {
+        String act = String.valueOf(i.getAction());
+        if (!act.equals("check") && !act.equals(Intent.ACTION_BOOT_COMPLETED) && !act.equals(Intent.ACTION_MY_PACKAGE_REPLACED)) return;
         if (!Hub.prefs(c).getBoolean("notify", false) && !Hub.prefs(c).getBoolean("auto", false)) return;   // nothing turned on: no wake-ups, no checks
         arm(c);
         final boolean auto = Hub.useRoot(c) && Hub.prefs(c).getBoolean("auto", false), tellUpdates = !auto && Hub.prefs(c).getBoolean("notify", false);
@@ -36,11 +38,10 @@ public class CheckReceiver extends BroadcastReceiver {
                         .setRequiredNetworkType(android.app.job.JobInfo.NETWORK_TYPE_ANY).setOverrideDeadline(15 * 60000L).build());
             } catch (Exception ignored) { }
         }
-        final boolean news = false;
-        if (!tellUpdates && !news) return;
-        final PendingResult done = goAsync();                           // once per wake-up: both checks run in this one thread
+        if (!tellUpdates) return;
+        final PendingResult done = goAsync();
         new Thread(() -> {
-            try { if (tellUpdates) { Hub.fetchLatest(c); tell(c); } } catch (Exception ignored) { }
+            try { Hub.fetchLatest(c); tell(c); } catch (Exception ignored) { }
             finally { done.finish(); }
         }, "check").start();
     }
