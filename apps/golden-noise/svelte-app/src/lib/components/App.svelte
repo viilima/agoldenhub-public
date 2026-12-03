@@ -14,8 +14,9 @@
 	import { HubBar } from '#lib/components/hub/index.js';
 	import { soundChanged as playChange } from '#lib/components/listen/index.js';
 	import { texts as setupTexts, walkthrough } from '#lib/components/setup/index.js';
+	import { holdToSpeakers } from '#lib/components/sound/index.js';
 	import { claudeKey } from '#lib/components/speakers/index.js';
-	import { check, UpdateLine } from '#lib/components/updates/index.js';
+	import { check, UpdateLine, updateTexts, VersionFooter } from '#lib/components/updates/index.js';
 	import { installHostApi } from '#lib/host.js';
 	import {
 		heardParams,
@@ -34,6 +35,8 @@
 	const OPEN_CHECK_DELAY_MS = 1500;
 
 	loadSaved();
+	// a held setting saved past its speaker's safe line (an older version, an edited speaker) comes back inside it
+	holdToSpeakers();
 	history.load();
 	const stopHost = installHostApi();
 
@@ -88,12 +91,21 @@
 	/>
 	<MakeTab />
 	<SettingsTab />
+	<VersionFooter />
 </main>
 <HubBar />
 <Toast message={toast.message} shown={toast.shown} />
 <TextSizeToast visible={textSize.toastVisible} percent={textSize.percent} />
 {#if hostInfo.platform === 'android'}
-	<PullToRefresh onrefresh={() => check()} />
+	<!-- only checks, like opening the app: "Install right away" is for the button. A touch on a slider or field never pulls -->
+	<PullToRefresh
+		onrefresh={() => check(false)}
+		pullText={updateTexts.pull}
+		releaseText={updateTexts.release}
+		busyText={updateTexts.checking}
+		threshold={130}
+		ignore="input, textarea, select"
+	/>
 {/if}
 {#if walkthrough.isOpen}
 	<SetupScreen {walkthrough} texts={setupTexts} />

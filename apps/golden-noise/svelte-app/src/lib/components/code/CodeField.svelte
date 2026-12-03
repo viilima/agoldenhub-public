@@ -9,6 +9,7 @@
 
 	const current = $derived(codeOf(sound.params));
 	let typed = $state<string | null>(null);
+	let field: HTMLInputElement | undefined = $state();
 	const shown = $derived(typed ?? current);
 	const readable = $derived(typed === null ? null : codeRead(typed));
 	const bad = $derived(typed !== null && typed.trim() !== '' && !readable);
@@ -33,6 +34,7 @@
 
 <div class="row">
 	<input
+		bind:this={field}
 		class="field code"
 		class:bad
 		type="text"
@@ -63,7 +65,17 @@
 			if (!offerLoad) typed = null;
 		}}
 	/>
-	<Button onclick={() => void copyCode(current)}>{texts.copy}</Button>
+	<Button
+		onclick={async () => {
+			if (await copyCode(current)) return;
+			// no clipboard: the code, selected in its field, to copy by hand
+			typed = null;
+			field?.focus();
+			field?.select();
+		}}
+	>
+		{texts.copy}
+	</Button>
 	{#if offerLoad}
 		<Button
 			variant="gold"

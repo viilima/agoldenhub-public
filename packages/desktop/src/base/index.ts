@@ -32,7 +32,9 @@ export {
 	isWebUrl,
 	LNX,
 	mapLimit,
+	keepBackup,
 	readJson,
+	readJsonKept,
 	readJsonSync,
 	run,
 	serial,
@@ -43,7 +45,13 @@ export {
 	writeFileAtomic,
 	writeFileAtomicSync
 } from '@agoldenhub/desktop-kit/base';
-export type { CallArgs, CallTable, RunResult, Serial } from '@agoldenhub/desktop-kit/base';
+export type {
+	CallArgs,
+	CallTable,
+	KeptJson,
+	RunResult,
+	Serial
+} from '@agoldenhub/desktop-kit/base';
 
 // Where the files the app loads from itself live, relative to this package's root folder (packages/desktop, or
 // node_modules/@agoldenhub/desktop in the asar when packaged). page/ is the SvelteKit page from apps/app-store/svelte-app, copied in by
