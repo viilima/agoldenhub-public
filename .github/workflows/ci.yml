@@ -118,11 +118,28 @@ jobs:
           npx turbo run build --filter="@agoldenhub/$APP-svelte-app" --output-logs=errors-only
           node nix/android/apk.mjs "apps/$APP/android"
 
+  # each app's page built by Nix (flake.nix's <app>-page, docs/nix.md), so the Nix build keeps working as the
+  # migration moves the release builds onto it. Pushes to the Cachix cache: node_modules (shared by all pages) is
+  # rebuilt only when package-lock.json or a package.json changes.
+  nix-pages:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/nix
+        with:
+          cachix-name: ${{ vars.CACHIX_NAME }}
+          cachix-token: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          push: true
+      - name: Build the pages
+        run: nix build .#app-store-page .#golden-timer-page .#golden-noise-page --no-link --print-out-paths
+
   # the one required check: fails when any job above failed or was cancelled (a skipped job is fine)
   ok:
     name: CI ok
     if: always()
-    needs: [rules, check, e2e, android-toolchain, android]
+    needs: [rules, check, e2e, android-toolchain, android, nix-pages]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

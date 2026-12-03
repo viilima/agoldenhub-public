@@ -1,6 +1,8 @@
 {
-  # aGoldenHub, built by Nix (docs/nix.md: what is here so far and the migration plan). So far, the Android toolchain,
-  # pinned (docs/android-testing.md), as two shells:
+  # aGoldenHub, built by Nix (docs/nix.md: what is here so far and the migration plan). So far:
+  # - `nix build .#<app>-page` (app-store, golden-timer, golden-noise): that app's page, built with one shared
+  #   node_modules from package-lock.json (nix/npm.nix).
+  # The Android toolchain, pinned (docs/android-testing.md), as two shells:
   # - `nix develop .#android`: what an APK build needs and nothing else: JDK 17, Gradle 9, Node and the Android SDK
   #   (platform 34, build-tools 36.0.0, platform-tools). nix/android/apk.mjs and CI use it; CI keeps it in the Cachix
   #   cache (packages/desktop/docs/packaging.md#ci).
@@ -54,8 +56,17 @@
             echo "aGolden Android: JDK 17, $(gradle --version 2>/dev/null | grep -m1 "^Gradle "), SDK in \$ANDROID_HOME"
           '';
         };
+      npm = import ./nix/npm.nix {
+        inherit pkgs;
+        root = ./.;
+      };
     in
     {
+      # `nix build .#<app>-page`: that app's page (its svelte-app's build/), as the hosts ship it
+      packages.${system} = {
+        node-modules = npm.nodeModules;
+      }
+      // pkgs.lib.mapAttrs' (app: drv: pkgs.lib.nameValuePair "${app}-page" drv) npm.pages;
       devShells.${system} = {
         android = shellWith false;
         android-emulator = shellWith true;
