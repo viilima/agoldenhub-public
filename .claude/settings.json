@@ -6,5 +6,25 @@
 	},
 	"enabledPlugins": {
 		"svelte@svelte": true
+	},
+	"permissions": {
+		"allow": [
+			"Bash(npx turbo run lint)",
+			"Bash(npx turbo run lint *)",
+			"Bash(npx vitest run)",
+			"Bash(npx vitest run *)",
+			"Bash(npx prettier --check *)",
+			"Bash(npm run typecheck)",
+			"Bash(npx turbo run typecheck)",
+			"Bash(npx turbo run typecheck *)",
+			"Bash(npx turbo run test)",
+			"Bash(npx turbo run test *)",
+			"Bash(npm run test)",
+			"Bash(npm run lint)",
+			"Bash(npm run check-format)",
+			"Bash(npx prettier --find-config-path *)",
+			"mcp__nix__nix",
+			"mcp__svelte__svelte-autofixer"
+		]
 	}
 }
