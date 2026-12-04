@@ -25,9 +25,14 @@ test('the loudness in the file is not part of what makes a sound the same', () =
 });
 
 test('a new sound goes on top, named, without the loudness', () => {
-	const list = remember([], { ...DEFAULTS, tilt: -3 }, 'Pink', 1000);
+	const list = remember([], { ...DEFAULTS, tilt: -3 }, 'Pink', 1000, () => 0);
 	expect(list).toHaveLength(1);
-	expect(list[0]).toMatchObject({ id: (1000).toString(36), fav: false, t: 1000, name: 'Pink' });
+	expect(list[0]).toMatchObject({
+		id: `${(1000).toString(36)}00000`,
+		fav: false,
+		t: 1000,
+		name: 'Pink'
+	});
 	expect(list[0]?.p.level).toBeUndefined();
 });
 

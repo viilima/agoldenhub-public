@@ -1,8 +1,8 @@
 // The alarm sounds: one or several (Settings → Alarm sound). The sound that rings next is always also kept in
 // `ff.asound` (raw) and `ff.asoundName`, where the ringing code (and, later, Android's background alarm) reads it;
 // after each alarm the next one takes its place, in order or at random. The list itself is in IndexedDB.
-import { read, readJson, remove, write, writeJson } from '@agoldenhub/page';
-import { fixNext, followingSound, moveSound, soundId, withLegacySound } from './model.js';
+import { newId, read, readJson, remove, write, writeJson } from '@agoldenhub/page';
+import { fixNext, followingSound, moveSound, withLegacySound } from './model.js';
 import { cryptoRandom } from '@agoldenhub/types';
 import {
 	type AlarmSound,
@@ -57,7 +57,7 @@ class AlarmSounds {
 		const list = withLegacySound(
 			saved,
 			{ data: read(SOUND_KEY), name: read(SOUND_NAME_KEY) },
-			soundId(now, cryptoRandom),
+			newId(now, cryptoRandom),
 			texts.customSound
 		);
 		this.list = list;
@@ -90,7 +90,7 @@ class AlarmSounds {
 	/** adds a sound (a data: URL); false when the list is full */
 	add(name: string, data: string, now = Date.now()): boolean {
 		if (this.full) return false;
-		this.#change([...this.list, { id: soundId(now, cryptoRandom), name, data }]);
+		this.#change([...this.list, { id: newId(now, cryptoRandom), name, data }]);
 		return true;
 	}
 

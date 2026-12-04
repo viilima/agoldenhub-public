@@ -1,4 +1,5 @@
-// History: which sound is which, keeping the list, describing an entry. Pure: the time comes in.
+// History: which sound is which, keeping the list, describing an entry. Pure: the time and randomness come in.
+import { newId } from '@agoldenhub/page';
 import {
 	db,
 	DEFAULTS,
@@ -28,12 +29,13 @@ export function remember(
 	list: readonly HistoryEntry[],
 	p: SoundParams,
 	name: string,
-	now: number
+	now: number,
+	random: () => number = Math.random
 ): HistoryEntry[] {
 	const sig = signature(p);
 	const old = list.find((entry) => signature(entry.p) === sig);
 	const entry: HistoryEntry = {
-		id: old?.id ?? now.toString(36),
+		id: old?.id ?? newId(now, random),
 		p: pick(p),
 		fav: old?.fav ?? false,
 		t: now,

@@ -2,9 +2,8 @@
 // next ring: the timers ring it through time's up (or log it missed when the app was closed long past its time) and
 // tell this module, which switches a one-time alarm off and arms the next countdown. Cancel on a countdown switches
 // its alarm off.
-import { readJson, writeJson } from '@agoldenhub/page';
+import { newId, readJson, writeJson } from '@agoldenhub/page';
 import { cryptoRandom } from '@agoldenhub/types';
-import { newId } from '#lib/state/index.js';
 import { lit } from '#lib/components/timesup/index.js';
 import { timers } from '#lib/components/timers/index.js';
 import {

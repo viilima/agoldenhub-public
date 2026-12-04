@@ -3,7 +3,6 @@ import {
 	fixNext,
 	followingSound,
 	moveSound,
-	soundId,
 	volumeLevel,
 	withLegacySound
 } from '#lib/components/timesup/model.js';
@@ -61,8 +60,4 @@ test('withLegacySound turns the one sound the earlier app kept into the list', (
 	const list = [sound('a')];
 	expect(withLegacySound(list, { data: 'data:x', name: 'bell' }, 'id1', 'Custom sound')).toBe(list);
 	expect(withLegacySound([], { data: null, name: null }, 'id1', 'Custom sound')).toEqual([]);
-});
-
-test('soundId is the time in base 36 and a few random letters', () => {
-	expect(soundId(36, () => 0.5)).toBe(`10${(0.5).toString(36).slice(2, 7)}`);
 });

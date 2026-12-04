@@ -54,3 +54,18 @@ export {
 	type HostBridgeOptions,
 	hostBridge
 } from './bridge.js';
+export {
+	type Saved,
+	newId,
+	savedBoolean,
+	savedFrom,
+	savedList,
+	savedListById,
+	savedNumber,
+	savedNumberText,
+	savedObject,
+	savedPick,
+	savedRecord,
+	savedText,
+	savedTrue
+} from './saved.js';

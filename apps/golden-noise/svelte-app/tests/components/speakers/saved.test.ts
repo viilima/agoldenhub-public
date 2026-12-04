@@ -74,3 +74,23 @@ test('the settings: everything starts off, and the speakers in use must exist', 
 		model: 'claude-haiku-5-5'
 	});
 });
+
+test('a list is no speaker, and a missing field is its empty value', () => {
+	expect(parseSpeaker([{ id: 'a' }])).toBeNull();
+	expect(parseSpeaker({ id: 'a' })).toMatchObject({
+		name: '',
+		kind: null,
+		rms_w: null,
+		sources: [],
+		at: 0,
+		manual: false,
+		edited: false
+	});
+});
+
+test('settings stored as a list or with a list as the locks: nothing held', () => {
+	expect(parseSpeakerSettings({ spk: [{ id: 'a' }], spkOn: 'a', spkLock: [true] })).toMatchObject({
+		inUse: 'a',
+		held: { low: false, tilt: false }
+	});
+});

@@ -2,7 +2,19 @@
 // the parsers that turn a stored value (unknown) into a valid one, and pure functions on entries. Every timer writes
 // here (the random timer, custom timers), the log page reads it. No clock, storage or state in this file: `now` and
 // ids come in as arguments.
-import { asNumber, asString, isRecord } from '@agoldenhub/types';
+import {
+	type Saved,
+	savedFrom,
+	savedList,
+	savedListById,
+	savedNumber,
+	savedPick,
+	savedRecord,
+	savedText,
+	savedTrue
+} from '@agoldenhub/page';
+import { asNumber, isRecord } from '@agoldenhub/types';
+import * as v from 'valibot';
 
 export const LOG_KEY = 'ff.tlog';
 export const CATS_KEY = 'ff.tcats';
@@ -99,69 +111,96 @@ export const DEFAULT_CATEGORIES: readonly Category[] = [
 const category = (id: string): Category =>
 	DEFAULT_CATEGORIES.find((c) => c.id === id) ?? { id, name: id, color: 0 };
 
-const time = (value: unknown): number | null => {
-	const n = asNumber(value, Number.NaN);
-	return Number.isFinite(n) && n > 0 ? n : null;
-};
-const ms = (value: unknown): number => Math.max(0, asNumber(value));
+/** a time (epoch ms): a number above 0, else null */
+const Time: Saved<number | null> = savedFrom(
+	(value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null),
+	null
+);
+/** a length of time, 0 or more */
+const Ms: Saved<number> = v.fallback(
+	v.pipe(
+		savedNumber(),
+		v.transform((ms) => Math.max(0, ms))
+	),
+	0
+);
+
+/** an entry's own fields, in the order they are written */
+const EntryFields = v.object({
+	id: v.pipe(v.string(), v.nonEmpty()),
+	src: savedText('custom'),
+	label: savedText(),
+	cat: v.fallback(
+		v.pipe(
+			savedText('custom'),
+			v.transform((cat) => cat || 'custom')
+		),
+		'custom'
+	),
+	dur: Ms,
+	start: v.pipe(v.number(), v.finite(), v.gtValue(0)),
+	end: Time,
+	status: savedPick(STATUSES, 'completed'),
+	ran: savedFrom(
+		(ran) => (ran === null || ran === undefined ? null : Math.max(0, asNumber(ran))),
+		null
+	),
+	pausedMs: Ms,
+	pauseAt: Time,
+	notes: savedText(),
+	archived: savedTrue,
+	autoArch: savedTrue,
+	restoredAt: Time
+});
+
+/** a stored entry with an id and a start; unknown fields are kept as they are, where they are */
+const EntrySchema: Saved<LogEntry> = v.pipe(
+	savedRecord,
+	v.check((stored) => v.is(EntryFields, stored)),
+	v.transform((stored) => {
+		const { autoArch, restoredAt, ...fields } = v.parse(EntryFields, stored);
+		// the optional fields are only added back when valid: an unchecked copy must not ride along in `...extras`
+		const extras = Object.fromEntries(
+			Object.entries(stored).filter(([key]) => key !== 'autoArch' && key !== 'restoredAt')
+		);
+		return {
+			...extras,
+			...fields,
+			...(autoArch ? { autoArch } : {}),
+			...(restoredAt === null ? {} : { restoredAt })
+		};
+	})
+);
 
 /** one stored entry, or null when it has no id or no start; unknown fields are kept as they are */
 export function parseEntry(value: unknown): LogEntry | null {
-	if (!isRecord(value)) return null;
-	const id = asString(value['id']);
-	const start = time(value['start']);
-	if (!id || start === null) return null;
-	const status = STATUSES.find((s) => s === value['status']) ?? 'completed';
-	const ran = value['ran'] === null || value['ran'] === undefined ? null : ms(value['ran']);
-	const restoredAt = time(value['restoredAt']);
-	// the optional fields are only added back when valid: an unchecked copy must not ride along in `...extras`
-	const extras = Object.fromEntries(
-		Object.entries(value).filter(([key]) => key !== 'autoArch' && key !== 'restoredAt')
-	);
-	return {
-		...extras,
-		id,
-		src: asString(value['src'], 'custom'),
-		label: asString(value['label']),
-		cat: asString(value['cat'], 'custom') || 'custom',
-		dur: ms(value['dur']),
-		start,
-		end: time(value['end']),
-		status,
-		ran,
-		pausedMs: ms(value['pausedMs']),
-		pauseAt: time(value['pauseAt']),
-		notes: asString(value['notes']),
-		archived: value['archived'] === true,
-		...(value['autoArch'] === true ? { autoArch: true } : {}),
-		...(restoredAt === null ? {} : { restoredAt })
-	};
+	const entry = v.safeParse(EntrySchema, value);
+	return entry.success ? entry.output : null;
 }
 
 /** the stored log: oldest first, entries that make no sense dropped, at most LOG_CAP */
-export function parseLog(value: unknown): LogEntry[] {
-	if (!Array.isArray(value)) return [];
-	return capped(value.map(parseEntry).filter((e): e is LogEntry => e !== null));
-}
+export const parseLog = (value: unknown): LogEntry[] =>
+	capped(v.parse(savedList(EntrySchema), value));
+
+const CategorySchema: Saved<Category> = v.pipe(
+	savedRecord,
+	v.object({
+		id: v.pipe(v.string(), v.nonEmpty()),
+		name: savedText(),
+		color: v.fallback(
+			v.pipe(
+				savedNumber(),
+				v.transform((color) => Math.max(0, Math.floor(color)))
+			),
+			0
+		)
+	}),
+	v.transform((c) => ({ ...c, name: c.name || c.id }))
+);
 
 /** the stored categories, or null when there are none (a new device gets DEFAULT_CATEGORIES) */
-export function parseCategories(value: unknown): Category[] | null {
-	if (!Array.isArray(value)) return null;
-	const seen = new Set<string>();
-	const out: Category[] = [];
-	for (const c of value) {
-		if (!isRecord(c)) continue;
-		const id = asString(c['id']);
-		if (!id || seen.has(id)) continue;
-		seen.add(id);
-		out.push({
-			id,
-			name: asString(c['name']) || id,
-			color: Math.max(0, Math.floor(asNumber(c['color'])))
-		});
-	}
-	return out;
-}
+export const parseCategories = (value: unknown): Category[] | null =>
+	Array.isArray(value) ? v.parse(savedListById(CategorySchema), value) : null;
 
 /** the newest LOG_CAP entries */
 export const capped = (log: readonly LogEntry[]): LogEntry[] =>
@@ -300,8 +339,3 @@ export function categoryById(cats: readonly Category[], id: string): Category {
 /** a category's colour */
 export const categoryColor = (cats: readonly Category[], id: string): string =>
 	CATEGORY_COLORS[categoryById(cats, id).color % CATEGORY_COLORS.length] ?? CATEGORY_COLORS[0];
-
-/** a new id: the time in base 36 and five random letters (the earlier app's shape) */
-export const newId = (now: number, random: () => number): string =>
-	now.toString(36) +
-	Array.from({ length: 5 }, () => Math.floor(random() * 36).toString(36)).join('');

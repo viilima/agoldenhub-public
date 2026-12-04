@@ -1,7 +1,7 @@
 // The timer log (`ff.tlog`) and the categories (`ff.tcats`) every timer and the log page share. Loaded once, with the
 // earlier app's one-time category steps; every change is saved at once, whole. Entries are replaced, never edited in
 // place, so the log is `$state.raw`.
-import { readJson, writeJson } from '@agoldenhub/page';
+import { newId, readJson, writeJson } from '@agoldenhub/page';
 import { cryptoRandom } from '@agoldenhub/types';
 import {
 	ACTIVE_KEY,
@@ -25,7 +25,6 @@ import {
 	MAX_MS,
 	migrateCategories,
 	newEntry,
-	newId,
 	parseCategories,
 	parseLog,
 	pauseEntry,

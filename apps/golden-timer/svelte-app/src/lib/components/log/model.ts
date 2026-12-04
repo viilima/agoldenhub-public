@@ -1,13 +1,7 @@
 // The log page's logic: pure functions on entries and categories. The time (`now`), randomness and category names
 // come in as arguments; nothing here reads storage, the DOM or state.
-import {
-	CATEGORY_COLORS,
-	type Category,
-	isDone,
-	isLive,
-	type LogEntry,
-	newId
-} from '#lib/state/index.js';
+import { CATEGORY_COLORS, type Category, isDone, isLive, type LogEntry } from '#lib/state/index.js';
+import { newId } from '@agoldenhub/page';
 import { nextMidnight } from './format.js';
 import {
 	CSV_COLUMNS,

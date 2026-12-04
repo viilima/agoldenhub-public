@@ -1,5 +1,15 @@
 // History as stored in `agn.s` (`hist`, `histView`), checked entry by entry.
-import { asBoolean, asNumber, asString, isRecord } from '@agoldenhub/types';
+import {
+	type Saved,
+	savedBoolean,
+	savedFrom,
+	savedList,
+	savedNumber,
+	savedPick,
+	savedRecord,
+	savedText
+} from '@agoldenhub/page';
+import * as v from 'valibot';
 import { parseParamsPartial, type SoundParams } from '#lib/components/sound/data.js';
 import { type HistoryView, NAME_MAX, VIEWS } from './presets.js';
 
@@ -13,22 +23,24 @@ export interface HistoryEntry {
 	readonly name: string;
 }
 
-function parseEntry(raw: unknown): HistoryEntry | null {
-	if (!isRecord(raw)) return null;
-	const id = asString(raw.id);
-	if (!id) return null;
-	return {
-		id,
-		p: parseParamsPartial(raw.p),
-		fav: asBoolean(raw.fav),
-		t: asNumber(raw.t),
-		name: asString(raw.name).slice(0, NAME_MAX)
-	};
-}
+const EntrySchema: Saved<HistoryEntry> = v.pipe(
+	savedRecord,
+	v.object({
+		id: v.pipe(v.string(), v.nonEmpty()),
+		p: savedFrom(parseParamsPartial, () => ({})),
+		fav: savedBoolean(),
+		t: savedNumber(),
+		name: v.fallback(
+			v.pipe(
+				savedText(),
+				v.transform((name) => name.slice(0, NAME_MAX))
+			),
+			''
+		)
+	})
+);
 
-export function parseHistory(raw: unknown): HistoryEntry[] {
-	if (!Array.isArray(raw)) return [];
-	return raw.map(parseEntry).filter((entry): entry is HistoryEntry => entry !== null);
-}
+export const parseHistory = (raw: unknown): HistoryEntry[] => v.parse(savedList(EntrySchema), raw);
 
-export const parseView = (raw: unknown): HistoryView => VIEWS.find((view) => view === raw) ?? 'all';
+const ViewSchema = savedPick(VIEWS, 'all');
+export const parseView = (raw: unknown): HistoryView => v.parse(ViewSchema, raw);

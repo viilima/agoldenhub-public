@@ -57,7 +57,3 @@ export function withLegacySound(
 	if (list.length || !legacy.data) return list;
 	return [{ id: newId, name: legacy.name || fallbackName, data: legacy.data }];
 }
-
-/** a new sound's id, as the earlier app made them */
-export const soundId = (now: number, random: () => number): string =>
-	now.toString(36) + random().toString(36).slice(2, 7);

@@ -230,8 +230,3 @@ export function shownEnd(
 	if (!entry || entry.pausedMs) return Math.ceil(endAt / MINUTE) * MINUTE;
 	return Math.floor(entry.start / MINUTE) * MINUTE + Math.ceil(dur / MINUTE) * MINUTE;
 }
-
-/** a new preset id: the time in base 36 and five random letters (the earlier app's shape) */
-export const newId = (now: number, random: () => number): string =>
-	now.toString(36) +
-	Array.from({ length: 5 }, () => Math.floor(random() * 36).toString(36)).join('');

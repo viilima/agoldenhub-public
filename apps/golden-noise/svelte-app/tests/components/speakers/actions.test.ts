@@ -156,10 +156,10 @@ test('found speakers are added, used, and the name field cleared', async () => {
 	const { lookUp, lookup, speakers } = await loadWithKey();
 	lookup.name = 'mevosto ds19';
 	await lookUp('mevosto ds19', undefined, () => 1000);
-	expect(speakers.list).toEqual([
-		expect.objectContaining({ id: (1000).toString(36), name: 'MEVOSTO DS19', low_hz: 60 })
-	]);
-	expect(speakers.inUseId).toBe((1000).toString(36));
+	expect(speakers.list).toEqual([expect.objectContaining({ name: 'MEVOSTO DS19', low_hz: 60 })]);
+	// the time in base 36, then five random characters
+	expect(speakers.list[0]?.id).toMatch(/^rs[0-9a-z]{5}$/);
+	expect(speakers.inUseId).toBe(speakers.list[0]?.id);
 	expect(lookup.name).toBe('');
 	expect(lookup.message).toMatch(/^Found MEVOSTO DS19\./);
 	expect(lookup.busy).toBe(false);
@@ -276,7 +276,9 @@ test('addByHand adds the speakers by hand, uses them and opens their specs', asy
 	const { addByHand, lookup, speakers } = await load();
 	lookup.name = 'My shelf speakers';
 	addByHand('  My shelf speakers ', () => 2000);
-	const id = (2000).toString(36);
+	const id = speakers.list[0]?.id ?? '';
+	// the time in base 36, then five random characters
+	expect(id).toMatch(new RegExp(`^${(2000).toString(36)}[0-9a-z]{5}$`));
 	expect(speakers.list).toEqual([
 		expect.objectContaining({ id, name: 'My shelf speakers', manual: true, low_hz: null })
 	]);
